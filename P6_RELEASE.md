@@ -107,9 +107,9 @@ python scripts/check_release.py dist/installer-payload --pages dist --installer 
 
 ### 公開時に確認すること
 
-GitHubには[公開用ソースの切り出し手順](SECURITY.md#ソース公開の手順)で用意した内容を使います。[README](README.md)から[画面付き導入ガイド](GETTING_STARTED.md)に進み、画像が表示されるか確認します。GitHub Pages用の静的ページは `public-site/` の中身だけを公開対象にします。フォルダー内の `index.html` を直接開いて事前に確認できます。作業ツリー全体は公開しません。
+GitHubには[公開用ソースの切り出し手順](SECURITY.md#ソース公開の手順)で用意したファイルだけを登録します。[README](README.md)から[画面付き導入ガイド](GETTING_STARTED.md)を開き、画像が表示されることを確認します。リポジトリの「Website」とREADMEの公式サイトへのリンクは、どちらも [tanokami.tooluu.co.uk](https://tanokami.tooluu.co.uk/) にそろえます。
 
-GitHub Releasesの本文へ原稿を移す場合は、相対リンクと画像を公開先の該当タグのURLに変更し、ログアウト状態で確認します。公開条件を満たした時点で下書きの注意書きを外し、README・画面付き導入ガイド・静的ページの準備中表示を実際の配布ページへのリンクに変更します。
+GitHub Releasesの本文へ原稿を移す場合は、相対リンクと画像を公開先の該当タグのURLに変更し、ログアウト状態で確認します。公開条件を満たしたら下書きの注意書きを外し、READMEと画面付き導入ガイドの「準備中」を配布ページへのリンクに置き換えます。[公式サイトの更新](#公式サイトの更新)に従い、日本語版と英語版にも同じ配布先を掲載します。
 
 [配布ページの下書き](WINDOWS_BETA_RELEASE.md)に公開日、ダウンロード先、完成品の照合値、発行元、連絡先を入れます。実機試験で確認したビルドと公開するファイルが同じことを確認します。
 
@@ -124,14 +124,18 @@ GitHub Releasesの本文へ原稿を移す場合は、相対リンクと画像�
 
 ### 公式サイトの更新
 
-[公式サイト](https://tanokami.tooluu.co.uk/)はCloudflare Pagesの `tanokami` プロジェクトで配信します。リポジトリのルートで次のコマンドを実行します。既存のZIPを上書きしないよう、出力先には新しいファイル名を指定してください。
+[公式サイト](https://tanokami.tooluu.co.uk/)の日本語版と英語版は、Cloudflare Pagesの `tanokami` プロジェクトだけで配信します。GitHubに変更を反映しても、公式サイトは自動で更新されません。
+
+リポジトリのルートで次のコマンドを実行し、両言語をまとめた公開用ZIPを作ります。既存のZIPを上書きしないよう、出力先には新しいファイル名を指定してください。
 
 ```sh
 python -m unittest discover -s tests -p test_site_package.py
 python scripts/package_site.py --output TANOKAMI-site.zip
 ```
 
-このZIPだけを[ダイレクトアップロード](https://developers.cloudflare.com/pages/get-started/direct-upload/)で本番に反映します。受信機、書き込みツール、ファームウェア、実測データは含めません。公開後は[日本語版](https://tanokami.tooluu.co.uk/)と[英語版](https://tanokami.tooluu.co.uk/en/)で、導入ガイド、対応センサー、測定値の見方を開きます。スマホ幅で画像を拡大し、各言語でセンサーを項目名と型番から検索します。画面別ガイドで言語を切り替えたときに、同じ画面の説明が開くことも確認します。`/writer/` は404です。
+このZIPだけをCloudflare Pagesの[ダイレクトアップロード](https://developers.cloudflare.com/pages/get-started/direct-upload/)で本番に反映します。作業フォルダーや `public-site/` をそのままアップロードしないでください。受信機、書き込みツール、ファームウェア、実測データは含めません。
+
+公開後は[日本語版](https://tanokami.tooluu.co.uk/)と[英語版](https://tanokami.tooluu.co.uk/en/)で、導入ガイド、対応センサー、測定値の見方を開きます。スマホ幅で画像を拡大し、各言語でセンサーを項目名と型番から検索します。画面別ガイドで言語を切り替えたときに、同じ画面の説明が開くことも確認します。`/writer/` は404です。
 
 `public-site/index.html` の手順とセンサー一覧を各ページで再利用します。編集箇所は [サイトの構成と本文](scripts/site_pages.py) と [ZIP生成処理](scripts/package_site.py) です。日本語の本文やセンサー名を変えたら、[英訳の対照表](scripts/site_en.json)の日本語と英語も更新します。[英語版の生成処理](scripts/site_english.py)で対訳が見つからないと、ZIPの作成が止まります。ダッシュボードの画像は両言語で共通です。英語の手順には操作に必要な日本語のボタン名を併記します。
 
