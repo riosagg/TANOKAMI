@@ -254,7 +254,8 @@ def catalog(home):
 def edition(home):
     """Keep the guide steps and the two catalogs identical on both sites."""
     guide = between(home, '<section class="guide"', '<section id="help">')
-    footer = between(home, "<footer>", "</footer>") + "</footer>"
+    # The footer and image viewer are shared. The catalog dialogs belong to the landing page.
+    footer = between(home, "<footer>", '<dialog class="panel"')
     nav = between(home, "<nav ", "</nav>") + "</nav>"
     landing = home.replace(nav, navigation(home, "")).replace(guide, related(""))
     landing = landing.replace('href="#start"', 'href="/guide/"').replace('href="#sensors"', 'href="/sensors/"')

@@ -66,6 +66,18 @@ class SiteTests(unittest.TestCase):
                 # Each screenshot doubles as a link to the full-size PNG.
                 self.assertEqual(guide.links.count(f"/images/{screen}.png"), 2)
 
+    def test_image_viewer_is_shared(self):
+        files = site.production()
+        standalone = (site.SOURCE_ROOT / "public-site/index.html").read_bytes()
+        viewer = standalone.split(b'<dialog id="image-viewer"', 1)[1].split(b'</script>', 1)[0]
+        for path in ("index.html", "guide/index.html", "data/index.html", "sensors/index.html"):
+            with self.subTest(page=path):
+                page = files[path]
+                self.assertIn(viewer, page)
+                ids = Links(page).ids
+                self.assertEqual(ids.count("image-viewer"), 1)
+                self.assertIn("image-zoom", ids)
+
     def test_shared_icon(self):
         # macOS and Linux use PNG frames from the same ICO as the dashboard.
         files = site.production()
