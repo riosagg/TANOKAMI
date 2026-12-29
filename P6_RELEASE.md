@@ -131,9 +131,11 @@ python -m unittest discover -s tests -p test_site_package.py
 python scripts/package_site.py --output TANOKAMI-site.zip
 ```
 
-このZIPだけを[ダイレクトアップロード](https://developers.cloudflare.com/pages/get-started/direct-upload/)で本番に反映します。受信機、書き込みツール、ファームウェア、実測データは含めません。公開後はトップから導入ガイド、対応センサー、測定値の見方を開きます。スマホ幅でも画像とリンクを確認し、センサーを項目名と型番で検索します。`/writer/` は404です。
+このZIPだけを[ダイレクトアップロード](https://developers.cloudflare.com/pages/get-started/direct-upload/)で本番に反映します。受信機、書き込みツール、ファームウェア、実測データは含めません。公開後は[日本語版](https://tanokami.tooluu.co.uk/)と[英語版](https://tanokami.tooluu.co.uk/en/)で、導入ガイド、対応センサー、測定値の見方を開きます。スマホ幅で画像を拡大し、各言語でセンサーを項目名と型番から検索します。画面別ガイドで言語を切り替えたときに、同じ画面の説明が開くことも確認します。`/writer/` は404です。
 
-`public-site/index.html` の手順とセンサー一覧を各ページで再利用します。編集箇所は [サイトの構成と本文](scripts/site_pages.py) と [ZIP生成処理](scripts/package_site.py) です。生成時に `robots.txt`、`sitemap.xml`、`llms.txt`、`index.md` も更新します。公開資料は検索、AIによる参照と学習を許可しています。
+`public-site/index.html` の手順とセンサー一覧を各ページで再利用します。編集箇所は [サイトの構成と本文](scripts/site_pages.py) と [ZIP生成処理](scripts/package_site.py) です。日本語の本文やセンサー名を変えたら、[英訳の対照表](scripts/site_en.json)の日本語と英語も更新します。[英語版の生成処理](scripts/site_english.py)で対訳が見つからないと、ZIPの作成が止まります。ダッシュボードの画像は両言語で共通です。英語の手順には操作に必要な日本語のボタン名を併記します。
+
+生成時に `robots.txt`、両言語の8ページを含む `sitemap.xml`、言語別の `llms.txt` と `index.md` も更新します。公開資料は検索、AIによる参照と学習を許可しています。
 
 ## 1. 配布物の構成
 

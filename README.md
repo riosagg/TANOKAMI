@@ -4,7 +4,7 @@ TANOKAMIは無料のOSS（オープンソースソフトウェア）です。畑
 
 **測定履歴は手元のPCに保存します。** 回答と資料検索の両方を同じPCで行えば、測定値や栽培資料をクラウドに送らずに[ローカルAIに相談](WINDOWS_SETUP.md#測定値や資料をクラウドに送らずに相談する)できます。
 
-**[公式サイト](https://tanokami.tooluu.co.uk/)**　·　[画面付き導入ガイド](GETTING_STARTED.md)　·　[対応センサーを検索](https://tanokami.tooluu.co.uk/sensors/)　·　[測定値の見方](https://tanokami.tooluu.co.uk/data/)　·　[ソースから試す](#ソースから試す)
+**[公式サイト](https://tanokami.tooluu.co.uk/)**　·　[English](https://tanokami.tooluu.co.uk/en/)　·　[画面付き導入ガイド](GETTING_STARTED.md)　·　[対応センサーを検索](https://tanokami.tooluu.co.uk/sensors/)　·　[測定値の見方](https://tanokami.tooluu.co.uk/data/)　·　[ソースから試す](#ソースから試す)
 
 ![TANOKAMIの概要画面。1台の子機から届いた7項目、前日との比較、24時間の水分と地温の推移](public-site/images/dashboard.png)
 

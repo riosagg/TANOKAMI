@@ -163,6 +163,8 @@ CSS = """
 
 SEARCH = r"""<script>
 (() => {
+  const english = document.documentElement.lang === 'en';
+  const profiles = n => english ? n + (n === 1 ? ' profile' : ' profiles') : n + '通り';
   const finder = document.querySelector('.finder');
   const input = document.getElementById('query');
   const result = document.getElementById('result');
@@ -183,15 +185,16 @@ SEARCH = r"""<script>
         li.hidden = !words.every(word => text.includes(word));
         if (!li.hidden) found++;
       }
-      count.textContent = found + '通り';
+      count.textContent = profiles(found);
       section.hidden = !found;
       if (filtering) section.open = found > 0;
       else if (browsing) section.open = browsing[index];
       total += found;
     });
     if (!filtering) browsing = null;
-    result.textContent = !filtering ? '' : total ? total + '通り見つかりました' :
+    const noMatch = english ? 'No matches. Try a shorter term or part of a model number.' :
       '一致する機器がありません。項目名を短くするか、型番の一部で探してください。';
+    result.textContent = !filtering ? '' : total ? profiles(total) + (english ? ' found' : '見つかりました') : noMatch;
   }
   input.addEventListener('input', update);
   finder.querySelectorAll('button').forEach(button => {

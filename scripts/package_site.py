@@ -7,10 +7,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 if __package__:
-    from .site_pages import edition, references
+    from .site_pages import REPO, edition, references
+    from .site_english import english_references, languages
     from .package_source import GUIDE_IMAGES, SOURCE_ROOT, source_files
 else:
-    from site_pages import edition, references
+    from site_pages import REPO, edition, references
+    from site_english import english_references, languages
     from package_source import GUIDE_IMAGES, SOURCE_ROOT, source_files
 
 SITE = "https://tanokami.tooluu.co.uk/"
@@ -41,7 +43,8 @@ def public_pages(entries):
     for path, data in entries:
         if path == "public-site/index.html":
             for name, html in edition(data.decode()):
-                yield "public-site/" + name, html.encode()
+                for route, version in languages(name, html, SITE):
+                    yield "public-site/" + route, version.encode()
         else:
             yield path, data
 
@@ -102,12 +105,18 @@ def write_zip(files, output):
 def production():
     files = build(public_pages(source_files(SOURCE_ROOT)))
     for name, text in references(SITE):
+        files[name] = (text + f"- [English]({SITE}en/)\n").encode()
+    for name, text in english_references(SITE, REPO):
         files[name] = text.encode()
     # Prevent Pages from treating unknown paths such as /writer/ as SPA routes.
     files["404.html"] = ('<!doctype html><html lang="ja"><meta charset="utf-8">'
                          '<meta name="viewport" content="width=device-width,initial-scale=1">'
                          '<meta name="robots" content="noindex"><title>ページが見つかりません｜TANOKAMI</title>'
                          '<h1>ページが見つかりません</h1><p><a href="/">TANOKAMIのトップに戻る</a></p></html>').encode()
+    files["en/404.html"] = ('<!doctype html><html lang="en"><meta charset="utf-8">'
+                            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                            '<meta name="robots" content="noindex"><title>Page not found | TANOKAMI</title>'
+                            '<h1>Page not found</h1><p><a href="/en/">Return to TANOKAMI</a></p></html>').encode()
     return files
 
 

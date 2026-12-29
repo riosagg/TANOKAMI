@@ -78,6 +78,33 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(ids.count("image-viewer"), 1)
                 self.assertIn("image-zoom", ids)
 
+    def test_english_pages(self):
+        files = site.production()
+        for path in ("", "guide/", "sensors/", "data/"):
+            ja = files[path + "index.html"].decode()
+            en = files["en/" + path + "index.html"].decode()
+            self.assertIn('<html lang="en">', en)
+            self.assertIn(f'lang="en" href="/en/{path}">English</a>', ja)
+            self.assertIn(f'lang="ja" href="/{path}">日本語</a>', en)
+            for page in (ja, en):
+                for lang, prefix in (("en", "en/"), ("ja", ""), ("x-default", "")):
+                    self.assertIn(f'hreflang="{lang}" href="{site.SITE}{prefix}{path}"', page)
+            self.assertIn(f'rel="canonical" href="{site.SITE}en/{path}"', en)
+            self.assertEqual(Links(ja.encode()).ids, Links(en.encode()).ids)
+            self.assertEqual(en.count("<img "), ja.count("<img "))
+            self.assertIn('id="image-viewer"', en)
+            self.assertNotIn('href="/guide/', en.replace('lang="ja" href="/guide/"', ''))
+        self.assertIn('data-image-width="832"', files["en/guide/index.html"].decode())
+        self.assertIn("Connect your first node", files["en/guide/index.html"].decode())
+        self.assertIn("Soil moisture", files["en/sensors/index.html"].decode())
+        self.assertIn("percentage points", files["en/data/index.html"].decode())
+        self.assertNotIn("ダッシュボードの使い方", files["en/guide/index.html"].decode())
+
+    def test_untranslated_copy_stops_publication(self):
+        from scripts.site_english import languages
+        with self.assertRaisesRegex(ValueError, "Missing English site copy"):
+            list(languages("index.html", "<p>翻訳されていない見出し</p>", site.SITE))
+
     def test_shared_icon(self):
         # macOS and Linux use PNG frames from the same ICO as the dashboard.
         files = site.production()
@@ -103,8 +130,15 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(set(files), {"index.html", "robots.txt", "sitemap.xml", "_headers",
                                       "llms.txt", "index.md", "404.html", "guide/index.html",
                                       "sensors/index.html", "data/index.html"} |
+                         {"en/" + path for path in ("index.html", "guide/index.html", "sensors/index.html",
+                                                    "data/index.html", "index.md", "llms.txt", "404.html")} |
                          {name.removeprefix("public-site/") for name in site.GUIDE_IMAGES})
-        self.assertEqual(urls(files), [site.SITE + path for path in ("", "data/", "guide/", "sensors/")])
+        routes = ("", "data/", "guide/", "sensors/")
+        self.assertEqual(urls(files), sorted(site.SITE + lang + path
+                                             for lang in ("", "en/") for path in routes))
+        for path in routes[1:]:
+            for name in ("en/llms.txt", "en/index.md"):
+                self.assertIn(site.SITE + "en/" + path, files[name].decode())
         for path in ("data/", "guide/", "sensors/"):
             self.assertIn(f'href="{site.SITE}{path}"', files[path+"index.html"].decode())
             for name in ("llms.txt", "index.md"):
