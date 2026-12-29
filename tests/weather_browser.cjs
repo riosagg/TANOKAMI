@@ -9,7 +9,7 @@ const providers = [
   {id:'weatherapi',name:'WeatherAPI.com',commercial:true,needs_key:true}
 ];
 async function check(browser, theme, width) {
-  const page = await browser.newPage({viewport:{width,height:850},geolocation:{latitude:36.2421,longitude:137.9782},permissions:['geolocation']});
+  const page = await browser.newPage({locale:'ja-JP',viewport:{width,height:850},geolocation:{latitude:36.2421,longitude:137.9782},permissions:['geolocation']});
   const errors = [], writes = [];
   page.setDefaultTimeout(4000);
   page.on('console', m => {if(m.type()==='error') errors.push(m.text());});

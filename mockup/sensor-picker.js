@@ -36,6 +36,11 @@ window.TanokamiSensorPicker = (function () {
     return value.normalize('NFKC').toLowerCase().replace(/[\s‐‑–-]/g, '');
   }
 
+  function searchTerms(value) {
+    const english = window.TANOKAMI_EN?.[value];
+    return english ? [normalize(value), normalize(english)] : [normalize(value)];
+  }
+
   const nutrients = '成分量 栄養分 養分量 肥料成分 NPK 三要素';
   const aliases = new Map(Object.entries({
     moist: '土壌水分量 土の水分 含水率 土の湿り気', temp: '土壌温度 土の温度',
@@ -49,7 +54,7 @@ window.TanokamiSensorPicker = (function () {
   function metricMatches(key, query, label, unit) {
     const item = catalog.get(key);
     const fields = [key, label, unit, item?.group, item?.name, item?.unit, aliases.get(key)]
-      .filter(Boolean).map(normalize);
+      .filter(Boolean).flatMap(searchTerms);
     return query.normalize('NFKC').trim().split(/\s+/).map(normalize)
       .every(term => fields.some(field => field.includes(term)));
   }
@@ -79,7 +84,7 @@ window.TanokamiSensorPicker = (function () {
     if (model.metrics.includes('air-temp') && model.metrics.includes('air-rh')) fields.push('温湿度');
     if (model.port === 'rs485') fields.push('RS485', '485 version');
     const terms = query.normalize('NFKC').trim().split(/\s+/).map(normalize);
-    const searchable = fields.map(normalize);
+    const searchable = fields.flatMap(searchTerms);
     return terms.every(term => searchable.some(field => field.includes(term)));
   }
 

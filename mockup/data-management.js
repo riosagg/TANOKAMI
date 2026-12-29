@@ -42,8 +42,8 @@
     </div>`;
   document.body.append(dialog);
   const el = id => dialog.querySelector('#data' + id);
-  const fmt = n => Number(n).toLocaleString('ja-JP');
-  const date = t => t == null ? '記録なし' : new Date(t).toLocaleString('ja-JP', {
+  const fmt = n => Number(n).toLocaleString(window.TANOKAMI_I18N?.locale || 'ja-JP');
+  const date = t => t == null ? '記録なし' : new Date(t).toLocaleString(window.TANOKAMI_I18N?.locale || 'ja-JP', {
     year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false
   });
   const count = b => '子機 ' + fmt(b.devices) + '台　測定 ' + fmt(b.readings) + '件';

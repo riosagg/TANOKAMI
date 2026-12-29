@@ -32,7 +32,7 @@ func weatherTarget(cfg store.LLMSettings) (weather.Target, bool) {
 	return t, true
 }
 
-const weatherInstructions = evidenceInstructions + "\n現地で確認する点を簡潔に示し、子機の実測、地域の気象の推定値、予報を区別してください。雨や灌水の有無を推測せず、両方の有効値がある時間だけを比較し、因果を断定しないでください。室内・ハウスでは屋外の雨を給水とみなしません。栽培環境が不明なら雨の当たり方を確認してください。1日未満の記録から周期を推測せず、足りない情報を最後に示してください。日本語で回答してください。"
+const weatherInstructions = evidenceInstructions + "\n現地で確認する点を簡潔に示し、子機の実測、地域の気象の推定値、予報を区別してください。雨や灌水の有無を推測せず、両方の有効値がある時間だけを比較し、因果を断定しないでください。室内・ハウスでは屋外の雨を給水とみなしません。栽培環境が不明なら雨の当たり方を確認してください。1日未満の記録から周期を推測せず、足りない情報を最後に示してください。"
 
 func (s *Server) singleNodeContext(ctx context.Context, nodeID string, metrics, periods []string, sample any, days int, end int64) (string, bool, error) {
 	fields := selectedMeasurements(metrics)
@@ -177,6 +177,12 @@ func (s *Server) weatherPreview(w http.ResponseWriter, r *http.Request, req weat
 		}
 		req.HasSources = len(search.Refs) > 0
 		req.Consultation = nil
+	}
+	// Capture the language at preview time. Consent sends exactly this preview.
+	if replyLanguage(r, cfg) == "English" {
+		instructions += englishReply
+	} else {
+		instructions += "\n日本語で回答してください。"
 	}
 	preview, problem := s.weather.CreatePreview(req, target, instructions, sensor)
 	if problem != nil {

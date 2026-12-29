@@ -188,7 +188,7 @@
       const quality = ['n', 'p', 'k', 'salt'].includes(key) ? '（EC由来・参考）' : key === 'ph' ? '（参考）' : '';
       name.textContent = metric.name + quality;
       number.className = 'usb-reading-value';
-      number.textContent = value.toLocaleString('ja-JP');
+      number.textContent = value.toLocaleString(window.TANOKAMI_I18N?.locale || 'ja-JP');
       measurement.append(number, metric.unit);
       entry.append(name, measurement);
       entries.push(entry);

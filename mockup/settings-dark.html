@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="subpages.css">
 <link rel="stylesheet" href="data-management.css">
 <link rel="stylesheet" href="text-scale.css">
+<script src="i18n-en.js"></script>
+<script src="i18n.js"></script>
 <script src="text-size.js"></script>
 <script src="escape.js"></script>
 <script src="api-request.js"></script>
@@ -165,6 +167,17 @@
               <button type="button" data-textsize="xl" aria-pressed="false">特大</button>
             </div>
           </div>
+        </div>
+        <div class="settings-inline">
+          <div class="field">
+            <label for="displayLanguage">表示言語 / Language</label>
+            <select id="displayLanguage" aria-describedby="languageStatus">
+              <option value="auto">自動（ブラウザー）</option>
+              <option value="ja" lang="ja" translate="no">日本語</option>
+              <option value="en" lang="en">English</option>
+            </select>
+          </div>
+          <p class="field-hint" id="languageStatus" role="status">このブラウザーの表示とAI相談の回答に使います。</p>
         </div>
         <div class="settings-inline" id="applyIntervalRow" hidden>
           <button class="btn-quiet" type="button" id="applyIntervalBtn">この間隔を稼働中の全子機に適用</button>

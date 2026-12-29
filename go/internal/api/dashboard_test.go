@@ -50,7 +50,7 @@ func TestDashboardComparisonAndConsultation(t *testing.T) {
 	if previous["moist"] != float64(0) || previous["ph"] != nil || previous["lux"] != float64(21) {
 		t.Fatalf("comparison: %v", previous)
 	}
-	var sent, answer string
+	var sent, answer, language, system string
 	s.LLM.HTTP.Transport = chatTransport(func(r *http.Request) (*http.Response, error) {
 		var req struct {
 			Messages []struct {
@@ -60,7 +60,7 @@ func TestDashboardComparisonAndConsultation(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			t.Fatal(err)
 		}
-		sent = req.Messages[1].Content
+		system, sent = req.Messages[0].Content, req.Messages[1].Content
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"choices":[{"message":{"content":"回答"}}]}`))}, nil
 	})
 	target := dashboardTarget(llmDefaults)
@@ -70,7 +70,11 @@ func TestDashboardComparisonAndConsultation(t *testing.T) {
 		sent = ""
 		raw, _ := json.Marshal(payload)
 		w := httptest.NewRecorder()
-		s.handlePostLLMChat(w, httptest.NewRequest("POST", "/api/v1/llm/chat", bytes.NewReader(raw)))
+		request := httptest.NewRequest("POST", "/api/v1/llm/chat", bytes.NewReader(raw))
+		if language != "" {
+			request.Header.Set("X-Tanokami-Language", language)
+		}
+		s.handlePostLLMChat(w, request)
 		if want == 200 {
 			var response struct{ Answer string }
 			if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
@@ -85,6 +89,15 @@ func TestDashboardComparisonAndConsultation(t *testing.T) {
 	post(200)
 	if !strings.Contains(sent, "node-02") || !strings.Contains(sent, "測定履歴") || !strings.Contains(sent, "21.0") || strings.Contains(sent, "node-01") || strings.Contains(sent, "pH") {
 		t.Fatal(sent)
+	}
+	defaultSystem := system
+	for _, language = range []string{"en", "ja", "unsupported", ""} {
+		post(200)
+		if (language == "en") != strings.HasSuffix(system, englishReply) ||
+			language == "ja" && !strings.HasSuffix(system, "日本語で回答してください。") ||
+			(language == "unsupported" || language == "") && system != defaultSystem {
+			t.Fatalf("unexpected instructions for language %q", language)
+		}
 	}
 	nodes, err := s.nodesSnapshot(context.Background())
 	if err != nil || len(nodes) != 2 {

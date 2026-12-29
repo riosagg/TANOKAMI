@@ -180,7 +180,8 @@
   }
   function sensorChip(type, cls) {
     var unit = unitLabel(type);
-    return '<span class="sensor-chip ' + (cls || '') + '">' + esc(type.name) + (unit ? ' ' + unit : '') + '</span>';
+    const name = window.TANOKAMI_I18N.t(type.name);
+    return '<span class="sensor-chip ' + (cls || '') + '">' + esc(name) + (unit ? ' ' + esc(unit) : '') + '</span>';
   }
   function nextId() {
     var max = 0;
@@ -319,7 +320,7 @@
       var t = typeByKey(s.type);
       if (!t) return '';
       var measuredAt = n.sensorTimes && n.sensorTimes[s.type];
-      var when = measuredAt ? new Date(measuredAt).toLocaleString('ja-JP', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}) + ' 測定' : '';
+      var when = measuredAt ? new Date(measuredAt).toLocaleString(window.TANOKAMI_I18N?.locale || 'ja-JP', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}) + ' 測定' : '';
       var val = '受信待ち';
       if (n.time !== '—' && n.values && Object.hasOwn(n.values, s.type)) {
         val = n.values[s.type] == null ? '欠測' : fmtReading(t, n.values[s.type]);

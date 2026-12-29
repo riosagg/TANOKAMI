@@ -15,7 +15,7 @@ after(async () => { if (browser) await browser.close(); });
 
 for (const file of ['sensors.html', 'sensors-dark.html']) {
   test(file + ' adds just the chosen measurement unless the user explicitly configures a model', async t => {
-    const page = await browser.newPage({viewport: {width: file.includes('dark') ? 375 : 1120, height: 800}});
+    const page = await browser.newPage({locale:'ja-JP',viewport: {width: file.includes('dark') ? 375 : 1120, height: 800}});
     t.after(() => page.close());
     page.setDefaultTimeout(6000);
     const errors = [];
@@ -93,7 +93,7 @@ for (const file of ['sensors.html', 'sensors-dark.html']) {
   });
 
   test(file + ' creates a custom measurement and preselects just one item for manual node registration', async t => {
-    const page = await browser.newPage();
+    const page = await browser.newPage({locale:'ja-JP'});
     t.after(() => page.close());
     page.setDefaultTimeout(6000);
     await page.goto(pathToFileURL(path.join(mockup, file)).href + '#new-metric=water-level');
@@ -117,7 +117,7 @@ for (const file of ['sensors.html', 'sensors-dark.html']) {
   });
 
   test(file + ' counts model IDs, permits edits at capacity and frees a slot on removal', async t => {
-    const page = await browser.newPage();
+    const page = await browser.newPage({locale:'ja-JP'});
     t.after(() => page.close());
     await page.goto(pathToFileURL(path.join(mockup, file)).href);
     const dialog = page.locator('#modelDialog');
@@ -187,7 +187,7 @@ for (const file of ['sensors.html', 'sensors-dark.html']) {
 
   test(file + ' selects several outputs from a single probe and keeps previous registrations', async t => {
     const dark=file.includes('dark');
-    const page=await browser.newPage({viewport:{width:dark?375:1140,height:dark?740:840}});
+    const page=await browser.newPage({locale:'ja-JP',viewport:{width:dark?375:1140,height:dark?740:840}});
     t.after(()=>page.close());
     page.setDefaultTimeout(12000);
     const errors=[], writes=[];
@@ -269,7 +269,7 @@ for (const file of ['sensors.html', 'sensors-dark.html']) {
   });
 
   test(file + ' checks the live preview, manual scaling, endpoint choice and explicit registration', async t => {
-    const page = await browser.newPage({viewport:{width:file.includes('dark')?375:1120,height:820}});
+    const page = await browser.newPage({locale:'ja-JP',viewport:{width:file.includes('dark')?375:1120,height:820}});
     t.after(()=>page.close());
     page.setDefaultTimeout(11000);
     const errors=[], writes=[];
@@ -330,7 +330,7 @@ for (const file of ['sensors.html', 'sensors-dark.html']) {
   });
 
   test(file + ' retains the selection and form on a failed write, then retries once', async t => {
-    const page = await browser.newPage();
+    const page = await browser.newPage({locale:'ja-JP'});
     t.after(() => page.close());
     await page.goto(pathToFileURL(path.join(mockup, file)).href);
     const seed = await page.evaluate(() => ({data: window.TANOKAMI_DATA, models: window.TANOKAMI_MODELS}));

@@ -13,7 +13,7 @@ window.tanokamiWeatherTools = ({call,configure,dark,names,time,openCredit,region
     b.onclick=fn;
     return b;
   };
-  const date = at => new Date(at).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric'});
+  const date = at => new Date(at).toLocaleDateString(window.TANOKAMI_I18N?.locale || 'ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric'});
   const fmt = (v,u='') => Number.isFinite(v) ? Number(v.toFixed(1)) + u : '—';
   const skin = 'wx-ui' + (dark?' wx-dark':'');
   const warn = '気象情報は参考値で、地点や時刻により誤差があります。安全に関わる判断にはこの情報だけを使わず、気象庁など公的機関の情報を確認してください。';
@@ -306,7 +306,9 @@ window.tanokamiWeatherTools = ({call,configure,dark,names,time,openCredit,region
           }
           form.hidden=true;
           const instructions=el('details');
-          instructions.append(el('summary','','モデルへの指示'),el('p','',p.system));
+          const original=el('p','',p.system);
+          original.translate=false;
+          instructions.append(el('summary','','モデルへの指示'),original);
           const data=el('details');
           data.append(el('summary','',seed?.consultation?'送信するデータと資料':'送信する測定値と天気'),el('pre','',p.content));
           if(target.local)instructions.append(el('p','wx-muted',target.endpoint));
@@ -321,12 +323,12 @@ window.tanokamiWeatherTools = ({call,configure,dark,names,time,openCredit,region
             expire(p.retain_until,()=>dialog.close());
             try{
               const res=await fetch('api/v1/llm/chat',{method:'POST',mode:'same-origin',cache:'no-store',redirect:'error',
-                headers:{'Content-Type':'application/json','X-Tanokami-UI':'1'},signal:abort.signal,
+                headers:{'Content-Type':'application/json','X-Tanokami-UI':'1','X-Tanokami-Language':document.documentElement.lang},signal:abort.signal,
                 body:JSON.stringify({weather_preview_id:once,weather_consent:true})});
               const result=await res.json();
               if(!res.ok||!result.used_weather)throw Error(typeof result.detail==='string'?result.detail:'回答を取得できません。');
               if(!dialog.open)return;
-              review.replaceChildren(el('strong','',question.value),el('div','wx-answer',result.answer),
+              review.replaceChildren(el('strong','wx-question',question.value),el('div','wx-answer',result.answer),
                 el('p','wx-muted',result.weather_periods.map(k=>periods[k]).join(' · ')));
               window.tanokamiRenderAnswer(review.querySelector('.wx-answer'),result.answer);
               source(review,result.weather_provider);
@@ -412,9 +414,9 @@ window.tanokamiWeatherTools = ({call,configure,dark,names,time,openCredit,region
         const y=v=>top+(hi===lo?(bar?70:35):70*(hi-v)/(hi-lo));
         const j=Math.floor(i*data.length/n);
         str.push(label+' '+fmt(data[j],unit));
-        ctx.fillStyle=color;ctx.textAlign='left';ctx.fillText(label+'  '+unit+(index?'　1時間':'　'+step+'分'),0,top-9);
+        ctx.fillStyle=color;ctx.textAlign='left';ctx.fillText(window.TANOKAMI_I18N.t(label)+'  '+unit+'  '+window.TANOKAMI_I18N.t(index?'1時間':step+'分'),0,top-9);
         ctx.textAlign='right';
-        if(!vals.length)ctx.fillText('欠測',w-right,top-9);
+        if(!vals.length)ctx.fillText(window.TANOKAMI_I18N.t('欠測'),w-right,top-9);
         else {
           ctx.fillText(fmt(hi),left-7,top+4);
           if(hi!==lo)ctx.fillText(fmt(lo),left-7,top+70);

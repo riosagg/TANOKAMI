@@ -490,6 +490,8 @@ func chatInstructions(settings store.LLMSettings, override string, hasSources bo
 	prompt := advicePrompt(firstNonEmptyString(override, anyToString(settings.Prompt)))
 	if period == "history_chart" && prompt == defaultAdvicePrompt {
 		prompt = "受信機が作成済みの測定結果に、変化の読み方を伝える短い考察を添えてください。"
+	} else if settings.Language == "English" && prompt == defaultAdvicePrompt {
+		prompt = englishAdvicePrompt
 	}
 	lines := []string{prompt}
 	if language := anyToString(settings.Language); language != "" {
@@ -521,6 +523,23 @@ func chatInstructions(settings store.LLMSettings, override string, hasSources bo
 	return strings.Join(lines, "\n")
 }
 
+// A display preference belongs to this browser, not the shared provider
+// settings. Only these two constant values may reach a system instruction.
+func replyLanguage(r *http.Request, settings store.LLMSettings) string {
+	switch r.Header.Get("X-Tanokami-Language") {
+	case "en":
+		return "English"
+	case "ja":
+		return "日本語"
+	default:
+		return anyToString(settings.Language)
+	}
+}
+
+const englishAdvicePrompt = "Help interpret the readings and documents. Answer directly, explain the evidence and uncertainty, and suggest specific checks in the field. For watering questions, explain where to check the soil and what to compare under wet and dry conditions. Give the actual duration of observations once and compare like with like."
+
+const englishReply = "\nAnswer in English, even if the data, instructions, previous turns or question are in Japanese. Keep proper names, source titles and identifiers unchanged."
+
 // handlePostLLMChat は POST /api/v1/llm/chat（RAG 付きの回答）。
 func (s *Server) handlePostLLMChat(w http.ResponseWriter, r *http.Request) {
 	payload, err := readJSONBody(r)
@@ -546,6 +565,7 @@ func (s *Server) handlePostLLMChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	settings := s.loadLLMSettings(r.Context())
+	settings.Language = replyLanguage(r, settings)
 	provider := firstNonEmptyString(stringOf(dict["provider"]), settings.Provider)
 	model := firstNonEmptyString(stringOf(dict["model"]), settings.Model)
 	endpoint := requestEndpoint(dict, provider, settings)
@@ -626,7 +646,7 @@ func (s *Server) handlePostLLMChat(w http.ResponseWriter, r *http.Request) {
 	var citations []map[string]any
 	sensorPeriod := ""
 	usedHistory := false
-	var chartResults chartReport
+	chartResults := chartReport{english: settings.Language == "English"}
 
 	if truthyDefault(dict["use_sensors"], true) {
 		scope := firstNonEmptyString(stringOf(dict["node_scope"]), anyToString(settings.NodeScope))
@@ -746,6 +766,11 @@ func (s *Server) handlePostLLMChat(w http.ResponseWriter, r *http.Request) {
 	}
 	if !fromChart && dashboard && dict["use_sensors"] == true {
 		systemPrompt += "\n画面の回答欄に合わせ、見出し記号なしで短い3段落にする。質問への答え、記録から分かること、現地で確かめる点の順にまとめる。測定履歴が不足するときはその範囲を明示する。"
+	}
+	if settings.Language == "English" {
+		systemPrompt += englishReply
+	} else if settings.Language == "日本語" {
+		systemPrompt += "\n日本語で回答してください。"
 	}
 	userContent := question
 	if len(parts) > 0 {

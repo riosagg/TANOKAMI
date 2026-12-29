@@ -50,7 +50,6 @@
     period: 'latest',
     agg: 'raw',
     prompt: $('llmPrompt').value,
-    language: '日本語',
     tone: '簡潔な箇条書き',
     citations: true,
     docs: defaultDocs.slice()
@@ -287,7 +286,7 @@
     $('llmPayloadNote').textContent = scopeCount() + '台 ・ ' + state.metrics.length + '項目 ・ ' + periodLabel();
     $('llmPayload').textContent = JSON.stringify({
       source: 'tanokami/field',
-      nodes: scopeLabel() + ' (' + scopeCount() + '/' + nodeData().total + ')',
+      nodes: window.TANOKAMI_I18N.t(scopeLabel()) + ' (' + scopeCount() + '/' + nodeData().total + ')',
       metrics: state.metrics.slice(),
       period: state.period,
       aggregate: state.agg,
@@ -303,7 +302,7 @@
     if (kind === 'ok') box.classList.add('is-ok');
     if (kind === 'error') box.classList.add('is-error');
     $('llmTestText').textContent = text;
-    var tested = liveApi ? new Date().toLocaleTimeString('ja-JP') : stamp;
+    var tested = liveApi ? new Date().toLocaleTimeString(window.TANOKAMI_I18N?.locale || 'ja-JP') : stamp;
     $('llmTestTime').textContent = kind === 'idle' ? '—' : tested;
     $('llmStatusTest').textContent = kind === 'idle' ? '未テスト' : tested;
     $('llmStatusLatency').textContent = latency || '—';
@@ -420,6 +419,7 @@
       var copy = document.createElement('div');
       copy.className = 'llm-doc-copy';
       var name = document.createElement('strong');
+      name.translate = !liveApi;
       name.textContent = doc.name;
       var meta = document.createElement('span');
       meta.textContent = doc.meta;
@@ -629,7 +629,7 @@
       window.showToast?.('資料の検索設定を保存しました');
     });
     $('ragReindex').onclick=()=>{
-      if(!confirm('有効な登録資料の本文を '+saved().endpoint+' に送り、検索用のデータを作り直しますか？'))return;
+      if(!confirm(window.TANOKAMI_I18N.t('有効な登録資料の本文を ')+saved().endpoint+window.TANOKAMI_I18N.t(' に送り、検索用のデータを作り直しますか？')))return;
       perform('再索引中…',async()=>{
         const response=await window.tanokamiRequest('POST','api/v1/llm/reindex',{},320000);
         applyServerDocs(await liveApi.refresh());
@@ -685,7 +685,6 @@
     state.period = s.period || state.period;
     state.agg = s.aggregate || state.agg;
     state.prompt = s.prompt || state.prompt;
-    state.language = s.language || state.language;
     state.tone = s.tone || state.tone;
     state.citations = s.citations != null ? !!s.citations : state.citations;
     if (data.providers) {
@@ -769,10 +768,18 @@
     return lines.join('\n');
   }
 
+  // Display the built-in prompt in this browser's language. A settings save
+  // must not replace the shared default unless the prompt was actually edited.
+  const localDefault = window.TANOKAMI_I18N.t(defaults.prompt);
+  function promptValue() {
+    const value = $('llmPrompt').value;
+    return value === localDefault && state.prompt === defaults.prompt ? defaults.prompt : value;
+  }
   function openPreview() {
     if (!requireModel()) return;
     $('llmPreviewPayload').textContent = $('llmPayload').textContent;
     if (liveApi) {
+      $('llmPreviewAnswer').translate = true;
       $('llmPreviewAnswer').textContent = '回答を生成しています…';
       $('llmPreviewDialog').showModal();
       liveApi.ask(previewQuestion(), {
@@ -781,7 +788,7 @@
         endpoint: $('llmEndpoint').value.trim(),
         use_sensors: true,
         use_rag: true,
-        prompt: $('llmPrompt').value,
+        prompt: promptValue(),
         node_scope: state.nodeScope,
         metrics: state.metrics.slice(), period: state.period, aggregate: state.agg,
         timeout_sec: ['lmstudio', 'unsloth'].includes(state.provider) ? undefined : Number($('llmTimeout').value) || 90,
@@ -797,6 +804,7 @@
           });
         }
         lines.push('', '（' + result.provider + ' / ' + result.model + ' / ' + (result.latency_ms || 0) + ' ms）');
+        $('llmPreviewAnswer').translate = false;
         $('llmPreviewAnswer').textContent = lines.join('\n');
       }).catch(function (err) {
         $('llmPreviewAnswer').textContent = '回答を取得できませんでした: ' + err.message;
@@ -808,7 +816,7 @@
   }
 
   function previewQuestion() {
-    return '測定記録から分かることと、現地で確認したいことを理由とともに教えてください。';
+    return window.TANOKAMI_I18N.t('測定記録から分かることと、現地で確認したいことを理由とともに教えてください。');
   }
 
   function closePreview() {
@@ -954,11 +962,6 @@
     markDirty();
   });
 
-  $('llmLanguage').addEventListener('change', function () {
-    state.language = this.value;
-    markDirty();
-  });
-
   $('llmTone').addEventListener('change', function () {
     state.tone = this.value;
     markDirty();
@@ -1006,7 +1009,7 @@
   $('llmSave').addEventListener('click', function (event) {
     event.preventDefault();
     if (!requireModel()) return;
-    state.prompt = $('llmPrompt').value;
+    state.prompt = promptValue();
     if (liveApi) {
       var payload = {
         mode: state.mode,
@@ -1022,12 +1025,11 @@
         period: state.period,
         aggregate: state.agg,
         prompt: state.prompt,
-        language: $('llmLanguage').value,
         tone: $('llmTone').value,
         citations: !!$('llmCitations').checked
       };
       liveApi.save(payload).then(function () {
-        stamp = new Date().toLocaleTimeString('ja-JP');
+        stamp = new Date().toLocaleTimeString(window.TANOKAMI_I18N?.locale || 'ja-JP');
         markSaved();
         if (window.showToast) window.showToast('LLM設定を保存しました');
       }).catch(function (err) {
@@ -1070,8 +1072,8 @@
   $('llmTemp').value = state.temp;
   $('llmEffort').value = state.effort || 'none';
   $('llmLocalPriority').checked = !!state.localPriority;
-  $('llmPrompt').value = state.prompt;
-  $('llmLanguage').value = state.language;
+  $('llmPrompt').value = state.prompt === defaults.prompt ? localDefault : state.prompt;
+  $('llmLanguage').textContent = window.TANOKAMI_I18N.en ? 'English · Change in Settings' : '日本語 · 設定で変更';
   $('llmTone').value = state.tone;
   $('llmCitations').checked = !!state.citations;
   if (liveApi && liveApi.config.supports_sensor_trends) {

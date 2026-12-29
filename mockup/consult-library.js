@@ -134,7 +134,9 @@ window.TanokamiLibrary = (dialog, onChange, onResume) => {
         if(box.checked)selected.add(doc.id);else selected.delete(doc.id);
         refresh();
       };
-      row.append(box,make('span',doc.name),make('small',doc.kind||''));
+      const docName=make('span',doc.name);
+      docName.translate=false;
+      row.append(box,docName,make('small',doc.kind||''));
       choices.append(row);
     }
     if(!docs.length)choices.append(make('p','有効な登録資料がありません。'));
@@ -178,7 +180,7 @@ window.TanokamiLibrary = (dialog, onChange, onResume) => {
   }
   function resume(t){
     if((files.length||turns.length&&!save.checked||$('#question').value&& !$('.topics [aria-pressed=true]:not([data-key=""])'))&&
-      !confirm('保存していない会話、下書き、添付をクリアしますか？'))return;
+      !confirm(window.TANOKAMI_I18N.t('保存していない会話、下書き、添付をクリアしますか？')))return;
     reset(t);
     onResume();
   }
@@ -196,9 +198,9 @@ window.TanokamiLibrary = (dialog, onChange, onResume) => {
         const row=make('div','','chatRow');
         const last=t.turns.at(-1);
         const open=button('',()=>resume(t));
-        open.append(make('b',t.turns[0].question),make('small',[t.legacy?'以前の会話':last.label,new Date(t.updatedAt).toLocaleString('ja-JP'),t.turns.length+'往復'].filter(Boolean).join('　')));
+        open.append(make('b',t.turns[0].question),make('small',[t.legacy?'以前の会話':last.label,new Date(t.updatedAt).toLocaleString(window.TANOKAMI_I18N?.locale || 'ja-JP'),t.turns.length+'往復'].filter(Boolean).join('　')));
         const del=button('削除',()=>{
-          if(!confirm('この会話の保存履歴を削除しますか？'))return;
+          if(!confirm(window.TANOKAMI_I18N.t('この会話の保存履歴を削除しますか？')))return;
           try{
             if(t.legacy)window.tanokamiDeleteLegacy(t.id);
             else write(read().filter(x=>x.id!==t.id));

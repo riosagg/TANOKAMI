@@ -52,6 +52,7 @@
   & .chart svg {width:100%;max-height:25px;display:block;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}
   & .chart rect {stroke:none;fill:var(--ink-2);opacity:.13}
   & .signal::after {content:'網掛けは記録なし';margin-left:auto}
+  & .signal:lang(en)::after {content:'Shaded = no data'}
   & .selection {font-size:var(--fs-13);color:var(--ink-2);padding-bottom:8px}
   & .signal,& .quality {font-size:var(--fs-12);color:var(--ink-2)}
   & .signal {gap:4px 9px;margin-top:10px;border-top:1px solid var(--sage-line);padding-top:10px;flex-wrap:wrap}

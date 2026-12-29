@@ -49,7 +49,7 @@
     if (intervalSelect && farm.interval_minutes) {
       var wanted = String(farm.interval_minutes) + '分';
       var matched = Array.from(intervalSelect.options).some(function (option) {
-        if (option.textContent.trim() === wanted) {
+        if (option.value === wanted) {
           intervalSelect.value = option.value;
           return true;
         }
@@ -71,6 +71,7 @@
       remote.crops.forEach(function (crop) {
         var option = document.createElement('option');
         option.value = crop.crop;
+        option.translate = false;
         option.textContent = crop.label;
         if (crop.crop === currentKey) option.selected = true;
         cropSelect.appendChild(option);

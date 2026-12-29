@@ -75,6 +75,16 @@ func TestChartTrendUsesDisplayedUnits(t *testing.T) {
 			t.Fatalf("missing %q in %q", want, got)
 		}
 	}
+	en := chartReport{english: true}
+	_, status = s.chartContext(context.Background(), chart, "", []string{"temp", "ec"}, &en)
+	if status != 200 {
+		t.Fatal(status)
+	}
+	for _, want := range []string{"### Measurements (60-minute averages)", "Soil temperature", "68°F → last 59°F (down 9°F)", "0.2mS/cm (fell then rose)", "### AI interpretation"} {
+		if !strings.Contains(en.render(""), want) {
+			t.Fatalf("missing %q in %q", want, en.render(""))
+		}
+	}
 }
 
 func TestChartReportOwnsNumbers(t *testing.T) {

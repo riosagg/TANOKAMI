@@ -891,6 +891,7 @@
   .sensor-row .bed-name { font-size: var(--fs-12); }
   .sensor-row .bed-sub { font-size: var(--fs-10-5); }
   .sensor-row .sensor-row-status { font-size: var(--fs-11); }
+  .sensor-row .cal-cell:lang(en)::before { content: "Last calibration "; }
   .sensor-row .cal-cell::before { content: "最終校正 "; color: var(--ink-3); font-family: var(--font-ui); font-weight: 500; }
   .sensor-row .sensor-cal { font-size: var(--fs-10-5); }
   .sensor-toolbar { gap: 6px; }

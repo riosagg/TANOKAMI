@@ -16,8 +16,8 @@ let browser;
 before(async () => { browser = await chromium.launch({executablePath: process.env.CHROME_PATH || undefined}); });
 after(async () => { if (browser) await browser.close(); });
 
-async function openPage(t, expectedConsole = []) {
-  const page = await browser.newPage();
+async function openPage(t, expectedConsole = [], locale = 'ja-JP') {
+  const page = await browser.newPage({locale});
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
@@ -101,6 +101,48 @@ async function receiver(page) {
   });
   return state;
 }
+
+test('display language is local, persists across all pages and preserves form values', async t => {
+  const page = await openPage(t, [], 'en-US');
+  const state = await receiver(page);
+  const go = name => page.goto(origin + '/' + name + '.html');
+  const change = value => Promise.all([page.waitForEvent('load'), page.selectOption('#displayLanguage', value)]);
+  await go('settings');
+  assert.equal(await page.inputValue('#displayLanguage'), 'auto');
+  assert.equal(await page.getAttribute('html', 'lang'), 'en');
+  assert.equal(await page.inputValue('#interval'), '17分');
+  assert.equal(await page.innerText('#interval option:checked'), '17 min');
+  assert.equal(await page.innerText('#crop option:checked'), 'ほうれん草');
+  await change('ja');
+  await go('settings-dark');
+  assert.equal(await page.inputValue('#displayLanguage'), 'ja');
+  assert.equal(await page.getAttribute('html', 'lang'), 'ja');
+  await change('en');
+  for (const name of ['index','history','alerts','devices','sensors','llm','settings']) {
+    for (const suffix of ['', '-dark']) {
+      await go(name+suffix);
+      assert.equal(await page.getAttribute('html','lang'), 'en');
+      assert.doesNotMatch(await page.title(), /[ぁ-ヿ一-龯]/);
+      assert.equal(await page.innerText('[data-goto="settings'+suffix+'.html"]'), 'Settings');
+      if (name==='llm') {
+        assert.match(await page.innerText('#llmLanguage'), /English/);
+        assert.doesNotMatch(JSON.parse(await page.textContent('#llmPayload')).nodes, /[ぁ-ヿ一-龯]/);
+        assert.equal(await page.inputValue('#llmTone'), '簡潔な箇条書き');
+      }
+    }
+  }
+  await go('sensor-setup');
+  await page.fill('#modelSearch', 'illuminance');
+  await page.locator('.model-card').first().waitFor();
+  assert.match(await page.innerText('.model-card'), /BH1750/);
+  await go('usb-setup');
+  assert.equal(await page.getAttribute('html','lang'), 'en');
+  assert.doesNotMatch(await page.title(), /[ぁ-ヿ一-龯]/);
+  await page.locator('#pairMetric option[value="n"]').waitFor({state:'attached'});
+  assert.equal(await page.textContent('#pairMetric option[value="n"]'), 'Nitrogen N (mg/kg)');
+  assert.doesNotMatch(await page.textContent('#pairMetric'), /[ぁ-ヿ一-龯]/);
+  assert.deepEqual(state.writes, []);
+});
 
 test('USB receipt link selects a registered child and distinguishes missing and zero', async t => {
   const page = await openPage(t);
@@ -902,7 +944,7 @@ for (const theme of ['', '-dark']) {
     const state = await receiver(page);
     await page.goto(origin + '/' + file('llm'));
     await page.waitForSelector('#llmStatusAuth');
-    const pdfPage=await page.context().browser().newPage();
+    const pdfPage=await page.context().browser().newPage({locale:'ja-JP'});
     await pdfPage.setContent('<div style="break-after:page">栽培資料</div><p>水やりの手順</p>');
     const pdfFile={name:'手順.pdf',mimeType:'application/pdf',buffer:await pdfPage.pdf()};
     await pdfPage.close();

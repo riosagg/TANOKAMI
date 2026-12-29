@@ -2,6 +2,16 @@
 // Resolve locally before consent. Only the chosen number of days is needed for the chart.
 function consultationDays(question) {
   const q=question.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  const duration=question.match(/\b(\d+)\s*(hours?|days?|weeks?|months?)\b/i);
+  if(duration && Number(duration[1])>0){
+    const scale={h:1/24,d:1,w:7,m:30}[duration[2][0].toLowerCase()];
+    return Math.min(90,Math.ceil(Number(duration[1])*scale));
+  }
+  if(/season|long.term|quarter|year/i.test(q))return 90;
+  if(/month|fertili[sz]|howoften|frequency/i.test(q))return 30;
+  if(/lastweek|fortnight/i.test(q))return 14;
+  if(/today|sudden|rightafter/i.test(q))return 1;
+  if(/dryingrate|howfast/i.test(q))return 3;
   const explicit=q.match(/(?:過去|直近|ここ|この|最近|さかのぼって)?(\d+)(日間|週間?|か月|カ月|ヶ月|ヵ月|時間|日(?!おき|ごと|毎|に|前|目|後|[0-9]))/);
   if(explicit){
     const unit=explicit[2];
@@ -19,6 +29,7 @@ const consultationLabel=days=>days===1?'24時間':days+'日間';
 
 window.TanokamiConsult = () => {
   if(window.fieldConsultController)return window.fieldConsultController;
+  const {en, t} = window.TANOKAMI_I18N;
   const fields = {moist:'soil_moisture_pct',temp:'soil_temperature_c',ph:'soil_ph',ec:'soil_ec_us_cm',
     n:'nitrogen_est_mg_kg',p:'phosphorus_est_mg_kg',k:'potassium_est_mg_kg',salt:'salt_est_raw'};
   const bar = document.createElement('section');
@@ -155,7 +166,7 @@ window.TanokamiConsult = () => {
     const chosen=defaults.length?defaults:available.slice(0,3);
     current={node,available:[...chosen,...available.filter(item=>!chosen.includes(item))],chosen};
     const label=node?.cropLabel||node?.crop||node?.id;
-    bar.querySelector('strong').textContent=label?label+'の土壌環境について AI に相談':'AIに相談';
+    bar.querySelector('strong').textContent=label?label+t('の土壌環境について AI に相談'):'AIに相談';
     bar.querySelector('p').textContent=chosen.length?[node.id,chosen.map(m=>m.name).join('・')].join('　／　'):
       '質問や資料だけでも相談できます';
     for(const b of bar.querySelectorAll('button'))b.disabled=false;
@@ -201,7 +212,7 @@ window.TanokamiConsult = () => {
     const keys=checked();
     const refreshable=!session.general&&(session.changed||session.failed)&&current?.node?.id===session.node.id&&current.available.length>0;
     $('.refreshValues').hidden=!refreshable||pending;
-    $('#scope').textContent=(reply.hidden?'相談に使う項目':'使用した項目')+'　'+keys.length+' / '+session.available.length;
+    $('#scope').textContent=t(reply.hidden?'相談に使う項目':'使用した項目')+'　'+keys.length+' / '+session.available.length;
     $('.selectAll').textContent=keys.length===session.available.length?'すべて解除':'すべて選択';
     $('.selectAll').disabled=pending;
     $('.selection').textContent=session.available.filter(m=>keys.includes(m.key)).map(m=>m.name).join('・')||'未選択';
@@ -209,7 +220,7 @@ window.TanokamiConsult = () => {
     const used=reply.hidden?session.available:session.available.filter(m=>keys.includes(m.key));
     const refs=used.filter(m=>m.quality.includes('EC由来')).map(m=>({n:'N',p:'P',k:'K',salt:'塩分'})[m.key]);
     $('.quality').textContent=[used.some(m=>m.key==='ph')?'pHは参考値':'',
-      refs.length?refs.join('・')+'はEC由来の参考値':''].filter(Boolean).join('、');
+      refs.length?refs.map(t).join(en?', ':'・')+t('はEC由来の参考値'):''].filter(Boolean).map(t).join(en?'. ':'、');
     showCoverage();
     $('.analysis').hidden=!!session.chart||!keys.length;
     library.showDestination();
@@ -229,14 +240,18 @@ window.TanokamiConsult = () => {
       else if(session.changed)issue=refreshable?'測定データが更新されました。':'子機の状態が変わりました。閉じてもう一度確認してください。';
     }
     if(!issue&&!question.value.trim())issue='質問を入力してください。';
-    $('#hint').textContent=issue||(session.chart?session.period+'・'+session.step+'ごと、選択した'+keys.length+'項目の推移を最大48区間に集計して送信':!keys.length?(session.general?'':'新しい測定値は送信しません。'):'最新値と推移（'+keys.length+'項目）、子機ID、作物名、判定結果を送信');
+    if(en && !issue) {
+      $('#hint').textContent=session.chart ? t(session.period)+' · '+t(session.step)+' intervals. Sends trends for '+keys.length+' metrics in up to 48 intervals.'
+        : keys.length ? 'Sends the latest values and trends for '+keys.length+' metrics, node ID, crop and checks.'
+        : session.general ? '' : 'No new readings will be sent.';
+    } else $('#hint').textContent=issue||(session.chart?session.period+'・'+session.step+'ごと、選択した'+keys.length+'項目の推移を最大48区間に集計して送信':!keys.length?(session.general?'':'新しい測定値は送信しません。'):'最新値と推移（'+keys.length+'項目）、子機ID、作物名、判定結果を送信');
     $('#hint').classList.toggle('issue',!!issue);
     answer.disabled=!!issue||pending||(keys.length>0&&session.loading)||!target||(!target.local&&!$('.cloud input').checked);
     $('.weatherChoice').disabled=pending||session.loading||!!library.issue()||!!issue&&!session.general;
   }
   function choose(key,text) {
     active=key;
-    if(text!==undefined)question.value=text;
+    if(text!==undefined)question.value=key?window.TANOKAMI_I18N.t(text):text;
     syncPeriod();
     all('.topics button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.key===key)));
     validate();
@@ -259,7 +274,7 @@ window.TanokamiConsult = () => {
     }
     const first=choices.find(([key])=>checked().includes(key));
     if(session.chart){
-      session.draft='この期間に目立った変化と、現地で確認したい点を教えてください。欠測や参考値も考慮してください。';
+      session.draft=window.TANOKAMI_I18N.t('この期間に目立った変化と、現地で確認したい点を教えてください。欠測や参考値も考慮してください。');
       choose('',session.draft);
     }else choose(first?.[0]||'',first?.[3]||'');
   }
@@ -323,7 +338,7 @@ window.TanokamiConsult = () => {
     return svg;
   }
   const period=$('#analysisPeriod'), custom=$('#analysisDays');
-  const date=at=>new Date(at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'});
+  const date=at=>new Date(at).toLocaleString(window.TANOKAMI_I18N?.locale || 'ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'});
   function showCoverage(){
     const panel=$('.coverage'),data=session.report;
     const metrics=session.available.filter(m=>checked().includes(m.key));
@@ -457,7 +472,9 @@ window.TanokamiConsult = () => {
     pending=false;
     target=null;
     $('.problem').textContent='';
+    $('.location span').translate = !!session.chart;
     $('.location span').textContent=[session.node.bed,session.node.id].filter(Boolean).join('　/　');
+    $('.plant').translate = Boolean(session.chart || !session.node.cropLabel && !session.node.crop);
     $('.plant').textContent=session.node.cropLabel||session.node.crop||'作物未設定';
     $('.plant').title=$('.plant').textContent;
     $('.received').textContent='最終受信 '+(session.node.time||'—');
@@ -549,7 +566,7 @@ window.TanokamiConsult = () => {
       const periodLabel=!sensors?'':view.chart?view.period+'・'+view.step+'ごと':consultationLabel(view.days);
       library.add(payload.question,data.answer,data.citations,data.search_method,data.search_note,!sensors?'測定値なし':[view.node.id||(view.chart?'圃場全体':''),view.node.cropLabel,periodLabel].filter(Boolean).join(' ・ '));
       $('.note').textContent=!sensors||view.chart?periodLabel:
-        periodLabel+'を指定 ・ '+(data.used_trends?$('.coverage summary').textContent:'比較できる履歴が不足しています。');
+        periodLabel+(en?' selected · ':'を指定 ・ ')+(data.used_trends?$('.coverage summary').textContent:'比較できる履歴が不足しています。');
       pending=false;
       mode(true);
       $('#advice').focus({preventScroll:true});

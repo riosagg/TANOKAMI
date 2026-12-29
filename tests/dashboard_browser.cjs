@@ -15,14 +15,14 @@ function node(id,count) {
 const points=Array.from({length:96},(_,i)=>({ts:new Date(Date.now()-(95-i)*900000).toISOString(),count:3,
   soil_temperature_c:19-Math.cos(i/16),soil_moisture_pct:i===37?null:35-i/30+Math.sin(i/10)*.4}));
 async function check(b) {
-  const page=await b.newPage(), errors=[], calls=[];
+  const page=await b.newPage({locale:'ja-JP'}), errors=[], calls=[];
   page.setDefaultTimeout(3500);
   page.setDefaultNavigationTimeout(30000);
   page.on('pageerror',e=>{ console.error(e.stack); errors.push(e.message); });
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   let nodes=[node(1,16),node(2,7)], pcOnly=false;
   let target={provider:'unsloth',model:'Local test',local:true,endpoint:'http://127.0.0.1:8888/v1'};
-  const questions=[], documents=[];
+  const questions=[], documents=[], languages=[];
   let alerts=[{device_id:'soil-node-01',severity:'注意',title:'土壌水分が目安を下回りました',detected_at:'2026-11-20T05:30:04+09:00'},
     {device_id:'soil-node-02',severity:'情報',title:'pH電極の校正期限が接近',detected_at:'2026-11-20T05:15:00+09:00'}];
   await page.route('**/*',route=>{
@@ -33,6 +33,7 @@ async function check(b) {
     if(p.endsWith('/settings'))return route.fulfill({headers:{'X-Tanokami-Management':'windows'},json:{crops:[{crop:'spinach',ranges:{ph:[6.4,7]}}]}});
     if(p.endsWith('/llm/config'))return route.fulfill({json:{dashboard_target:target,documents,providers:{unsloth:{label:'Unsloth Studio'}}}});
     if(p.endsWith('/llm/chat')){
+      languages.push(route.request().headers()['x-tanokami-language']);
       questions.push(route.request().postDataJSON());
       return route.fulfill({json:{citations:documents.length?[{document_name:'資料<em>1</em>',chunk:1,page:2}]:[],answer:'まず土の中の湿り気を確認しましょう。\n\n試験用の回答です。<b>確認用</b>\n\n測定した場所の近くで、土の表面と少し下の湿り具合を比べてください。',used_trends:true}});
     }
@@ -311,7 +312,7 @@ async function check(b) {
   const upload=(name,text)=>page.setInputFiles('#consultFiles',{name,mimeType:'text/plain',buffer:Buffer.from(text)});
   await upload('bad.pdf','unsupported');
   await page.getByText(/添付できません/).waitFor();
-  const pdfPage=await page.context().browser().newPage();
+  const pdfPage=await page.context().browser().newPage({locale:'ja-JP'});
   await pdfPage.setContent('<div style="break-after:page">栽培資料</div><p>水やりの手順</p>');
   const pdfFile={name:'手順.pdf',mimeType:'application/pdf',buffer:await pdfPage.pdf()};
   await pdfPage.close();
@@ -387,6 +388,23 @@ async function check(b) {
   await click('.conversation');
   await click('.chatRow .quiet');
   assert.match(await page.innerText('.prior'),/以前の回答/);
+  assert(languages.length && languages.every(value=>value==='ja'));
+  await page.evaluate(()=>localStorage.setItem('tanokami.language.v1','en'));
+  await visit(true);
+  await page.setViewportSize({width:1366,height:820});
+  await click('#odAssistFab');
+  await page.waitForSelector('#answer:enabled');
+  assert.equal(await page.innerText('#consultTitle'), 'Ask AI');
+  assert.equal(await page.innerText('.plant'), 'ほうれん草');
+  assert.doesNotMatch(await page.inputValue('#question'), /[ぁ-ヿ一-龯]/);
+  await page.fill('#question','How did soil moisture change over the last 3 weeks?');
+  await page.waitForSelector('#answer:enabled');
+  assert.equal(await page.innerText('#analysisLabel'), '21 days');
+  await click('#answer');
+  await page.waitForSelector('#advice');
+  assert.equal(languages.at(-1),'en');
+  assert.equal(questions.at(-1).analysis_days,21);
+  assert.match(await page.innerText('#advice'), /試験用の回答です/);
   assert.deepEqual(errors,[]);
   console.log('OK light/dark layouts, 16 metrics, zero, unsupported, persistence, cancel/reset, map, empty, weather off');
 }

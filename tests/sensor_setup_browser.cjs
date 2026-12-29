@@ -110,6 +110,6 @@ async function verify(page) {
 
 (async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROME_PATH || undefined});
-  try { await verify(await browser.newPage()); }
+  try { await verify(await browser.newPage({locale:'ja-JP'})); }
   finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

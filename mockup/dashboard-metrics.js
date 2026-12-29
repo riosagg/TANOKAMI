@@ -59,7 +59,7 @@ window.TanokamiDashboardMetrics = function (data, live) {
     const quality = unsupported ? '非対応' : number === '—' ? '未取得' :
       ['n','p','k','salt'].includes(key) ? 'EC由来の参考値' : key === 'ph' ? '参考値' : '未検証';
     const stamp = node.sensorTimes?.[key];
-    const when = stamp ? new Date(stamp).toLocaleString('ja-JP', {
+    const when = stamp ? new Date(stamp).toLocaleString(window.TANOKAMI_I18N?.locale || 'ja-JP', {
       month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'
     }) : '';
     return {key,name,unit,number,quality,when,unsupported};

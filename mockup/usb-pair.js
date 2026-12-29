@@ -221,7 +221,9 @@
         section.label=item.group;
         metricSelect.append(section);
       }
-      section.append(new Option(item.name+'（'+item.unit+'）',item.key));
+      const {en, t} = window.TANOKAMI_I18N;
+      const label = en ? t(item.name)+' ('+t(item.unit)+')' : item.name+'（'+item.unit+'）';
+      section.append(new Option(label,item.key));
     }
     if(keys.has(selected)) metricSelect.value=selected;
     el('Manual').hidden = firstRun || list.length > 0;
@@ -415,7 +417,7 @@
     if (!el('Bed').value.trim()||!el('Crop').value) throw Error('設置場所と作物を入力してください。');
     if (radio()==='wifi'&&!el('Profiles').value&&(!el('SSID').value||el('Password').value.length<8)) throw Error('Wi-Fi名と8文字以上のパスワードを入力してください。');
     const summary=el('Summary');
-    summary.replaceChildren(pairRow('子機',!radioMode && method()==='ready' && hardware ? hardware : title(child)),pairRow('設置場所',el('Bed').value),pairRow('作物',el('Crop').selectedOptions[0].text));
+    summary.replaceChildren(pairRow(window.TANOKAMI_I18N.en?'Node':'子機',!radioMode && method()==='ready' && hardware ? hardware : title(child)),pairRow('設置場所',el('Bed').value),pairRow('作物',el('Crop').selectedOptions[0].text));
     if (radio()==='wifi') summary.append(pairRow('Wi-Fi',el('Profiles').value?el('Profiles').selectedOptions[0].text:el('SSID').value));
     else summary.append(pairRow('LoRa中継機',hub?el('Hub').selectedOptions[0].text:title(gateway)));
     summary.append(pairRow('センサー',later()?metric(el('Metric').value).name+'（接続後に試し読み）':lastPlan.map(item=>models.find(m=>m.id===item.ID).name).join('、')));
@@ -597,7 +599,7 @@
         if(key==='ph')box.append(element('span','参考値'));
         el('Values').append(box);
       }
-      const stamp=state.received?' ・ '+new Date(state.received).toLocaleTimeString('ja-JP')+' 受信':'';
+      const stamp=state.received?' ・ '+new Date(state.received).toLocaleTimeString(window.TANOKAMI_I18N?.locale || 'ja-JP')+' 受信':'';
       el('Receipt').textContent=state.bed+stamp+(state.transport==='lora'?'。中継機はPCにつないだままにしてください。':'');
       const slow=stage==='wifi_error'||Date.now()-started>95000;
       el('Retry').hidden=state.transport!=='wifi'||!slow||!!state.received;

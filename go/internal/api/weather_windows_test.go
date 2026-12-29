@@ -79,7 +79,7 @@ func TestWeatherChatOnce(t *testing.T) {
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(fmt.Sprintf(`{"current":{"time":%d,"temperature_2m":3,"relative_humidity_2m":72},"current_units":{"temperature_2m":"°C","relative_humidity_2m":"%%"}}`, time.Now().Unix())))}, nil
 	}))
 	calls := 0
-	var content string
+	var content, language string
 	s.LLM.HTTP.Transport = chatTransport(func(r *http.Request) (*http.Response, error) {
 		calls++
 		var body struct{ Messages []struct{ Content string } }
@@ -89,12 +89,18 @@ func TestWeatherChatOnce(t *testing.T) {
 		if body.Messages[1].Content != content {
 			t.Fatal("preview changed")
 		}
+		if (language == "en") != strings.HasSuffix(body.Messages[0].Content, englishReply) {
+			t.Fatal("weather reply language changed after consent")
+		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"choices":[{"message":{"content":"回答"}}]}`))}, nil
 	})
 	h := s.RequestScope(s.Mux())
 	post := func(path, body string, desktop bool, status int) string {
 		t.Helper()
 		r := httptest.NewRequest("POST", "https://127.0.0.1/api/v1/"+path, strings.NewReader(body))
+		if path == "weather/preview" {
+			r.Header.Set("X-Tanokami-Language", language)
+		}
 		if desktop {
 			r = r.WithContext(context.WithValue(r.Context(), desktopGrant{}, true))
 		}
@@ -107,6 +113,10 @@ func TestWeatherChatOnce(t *testing.T) {
 	}
 	post("weather/save", `{"usage":"noncommercial","provider":"open-meteo","source":"browser","lat":36.25,"lon":139.87,"consent":true}`, true, 200)
 	for _, env := range []string{"field", "indoor", "house", "unknown"} {
+		language = "ja"
+		if env == "indoor" {
+			language = "en"
+		}
 		result := post("weather/preview", fmt.Sprintf(`{"version":1,"node":"node-01","metrics":["moist"],"analysis_days":30,"environment":"%s","periods":["current"],"weather_metrics":["temperature_c"],"consent":true,"question":"質問"}`, env), true, 200)
 		var p weather.Preview
 		if err := json.Unmarshal([]byte(result), &p); err != nil {

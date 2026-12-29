@@ -24,22 +24,29 @@ window.TanokamiCrops = (function () {
   function farmName(name) {
     var value = name || '圃場';
     document.querySelectorAll('.site-text strong, .settings-farm .pill').forEach(function (el) {
+      el.translate = !name;
       el.textContent = value;
     });
     var title = document.querySelector('.eyebrow');
-    if (title && title.dataset.farmTitle) title.textContent = title.dataset.farmTitle + ' ・ ' + value;
+    if (title && title.dataset.farmTitle) {
+      const namePart = document.createElement('span');
+      namePart.translate = !name;
+      namePart.textContent = value;
+      title.replaceChildren(title.dataset.farmTitle + ' ・ ', namePart);
+    }
   }
   function header(nodes) {
     var label = document.querySelector('.site-text span');
     if (!label) return;
     var names = new Set(nodes.map(function (n) { return n.cropLabel || n.crop_label || n.crop; }).filter(Boolean));
+    label.translate = names.size !== 1;
     label.textContent = names.size > 1 ? '複数の作物' : (Array.from(names)[0] || '作物未設定');
   }
+  const originalTitle = document.querySelector('.eyebrow');
+  if (originalTitle?.textContent.endsWith('第一圃場')) originalTitle.dataset.farmTitle = originalTitle.textContent.split(' ・ ')[0];
   document.addEventListener('DOMContentLoaded', function () {
     if (location.protocol === 'file:' || window.TANOKAMI_LOAD_FAILED) return;
     if (window.TANOKAMI_DATA) header(window.TANOKAMI_DATA.nodes);
-    var title = document.querySelector('.eyebrow');
-    if (title && title.textContent.endsWith('第一圃場')) title.dataset.farmTitle = title.textContent.split(' ・ ')[0];
     farmName(window.TANOKAMI_SETTINGS?.farm?.farm_name);
     if (!window.TANOKAMI_SETTINGS) load();
     if (document.querySelector('#llmSaveState, #saveState, #sensorDetailTitle')) {

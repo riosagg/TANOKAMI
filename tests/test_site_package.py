@@ -100,6 +100,33 @@ class SiteTests(unittest.TestCase):
         self.assertIn("percentage points", files["en/data/index.html"].decode())
         self.assertNotIn("ダッシュボードの使い方", files["en/guide/index.html"].decode())
 
+    def test_beta2_guide_uses_localized_images_and_controls(self):
+        files = site.production()
+        guide = files["en/guide/index.html"].decode()
+        self.assertIn('id="language"', guide)
+        self.assertIn("Sampling &amp; display", guide)
+        self.assertIn("v1.0.0-beta.2-source", guide)
+        for path in ("index.html", "guide/index.html", "data/index.html"):
+            ja = files[path].decode()
+            en = files["en/" + path].decode()
+            self.assertNotIn('/images/en/', ja)
+            self.assertNotIn("in Japanese, so", en)
+            for link in Links(files[path]).links:
+                if not link.startswith("/images/") or link.split("/")[-1] in (
+                        "install.png", "lan.png", "tanokami.png", "garden.png"):
+                    continue
+                self.assertNotIn(f'"{link}"', en)
+                translated = link.replace("/images/", "/images/en/")
+                self.assertEqual(en.count(f'"{translated}"'), ja.count(f'"{link}"'))
+                png = files[translated.lstrip("/")]
+                width, height = struct.unpack(">II", png[16:24])
+                if f'src="{link}"' in ja:
+                    self.assertIn(f'src="{translated}" width="{width}" height="{height}"', en)
+                self.assertNotEqual(png, files[link.lstrip("/")])
+        self.assertIn('/images/install.png', guide)
+        self.assertIn('/images/lan.png', guide)
+        self.assertNotIn("Japanese dashboard", files["en/index.md"].decode())
+
     def test_untranslated_copy_stops_publication(self):
         from scripts.site_english import languages
         with self.assertRaisesRegex(ValueError, "Missing English site copy"):

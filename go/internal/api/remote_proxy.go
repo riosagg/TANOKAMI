@@ -21,6 +21,7 @@ const remoteLoginPage = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TANOKAMI | ログイン</title>
 <link rel="stylesheet" href="/pages.css"><link rel="stylesheet" href="/text-scale.css">
+<script src="/i18n-en.js"></script><script src="/i18n.js"></script>
 <script defer src="/api-request.js"></script></head>
 <body><main style="padding:10vh 24px;text-align:center"><h1>TANOKAMI</h1>
 <button type="button" class="btn-primary" id="remoteLogin">ログイン</button></main></body></html>`
@@ -58,7 +59,7 @@ func remoteHandler(next http.Handler, p *passwordStore, host string) http.Handle
 		path := r.URL.Path
 		read := r.Method == "GET" || r.Method == "HEAD"
 		login := path == "/api/v1/auth/login" && r.Method == "POST"
-		public := read && (path == "/api-request.js" || path == "/pages.css" || path == "/text-scale.css" || path == "/favicon.ico")
+		public := read && (path == "/api-request.js" || path == "/i18n.js" || path == "/i18n-en.js" || path == "/pages.css" || path == "/text-scale.css" || path == "/favicon.ico")
 		if !public && !login && !p.session(r) {
 			if read && (path == "/" || strings.HasSuffix(path, ".html")) {
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")

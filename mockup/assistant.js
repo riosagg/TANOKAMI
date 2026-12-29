@@ -4,6 +4,7 @@
   // Only construct known elements. Treat every part of the reply as untrusted text.
   window.tanokamiRenderAnswer = function (area, text, highlight) {
     const lines = String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    area.translate = false;
     area.replaceChildren();
     let list;
     const lead = highlight && lines.length >= 2 && lines[0].length <= 65 && !/^[-*] /.test(lines[0]);
@@ -1038,7 +1039,7 @@
     if (!editingProjectId || state.projects.length <= 1) return;
     var project = projectById(editingProjectId);
     if (!project) return;
-    if (!window.confirm('「' + project.name + '」と、このプロジェクトの会話を削除しますか？')) return;
+    if (!window.confirm(window.TANOKAMI_I18N.en ? 'Delete “' + project.name + '” and all its chats?' : '「' + project.name + '」と、このプロジェクトの会話を削除しますか？')) return;
 
     state.projects = state.projects.filter(function (item) { return item.id !== project.id; });
     state.threads = state.threads.filter(function (thread) { return thread.projectId !== project.id; });

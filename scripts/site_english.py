@@ -7,7 +7,7 @@ from pathlib import Path
 
 MESSAGES = json.loads(Path(__file__).with_name("site_en.json").read_text(encoding="utf-8"))
 JAPANESE = re.compile(r"[\u3001-\u30ff\u3400-\u9fff\uff00-\uffef]")
-ATTRIBUTE = re.compile(r'\b(alt|aria-label|content|placeholder|title|href|src)="([^"]*)"')
+ATTRIBUTE = re.compile(r'\b(alt|aria-label|content|placeholder|title|href|src|width|height|data-image-width|data-image-height)="([^"]*)"')
 
 
 def translate(value):
@@ -19,13 +19,17 @@ def translate(value):
     return value.replace(value.strip(), escape(MESSAGES[key]))
 
 
-def attribute(match):
+def attribute(match, screenshot=None):
     name, value = match.groups()
-    if name in ("href", "src"):
+    if screenshot and name in ("width", "height", "data-image-width", "data-image-height"):
+        value = screenshot[0 if name.endswith("width") else 1]
+    elif name in ("href", "src"):
         if value.startswith("images/"):
             value = "/" + value
         elif value.startswith("/") and not value.startswith("/images/"):
             value = "/en" + value
+        if screenshot:
+            value = value.replace("/images/", "/images/en/", 1)
     else:
         value = translate(value)
     return f'{name}="{value}"'
@@ -34,14 +38,17 @@ def attribute(match):
 class EnglishHTML(HTMLParser):
     """Edit text and accessible labels while preserving the shared scripts, SVG and CSS."""
 
-    def __init__(self):
+    def __init__(self, screenshots):
         super().__init__(convert_charrefs=False)
+        self.screenshots = screenshots
         self.out = []
         self.verbatim = False
 
     def handle_starttag(self, tag, attrs):
         self.verbatim = tag in ("style", "script")
-        self.out.append(ATTRIBUTE.sub(attribute, self.get_starttag_text()))
+        image = next((v for k, v in attrs if k in ("src", "href") and v), "")
+        size = self.screenshots.get("/" + image.lstrip("/"))
+        self.out.append(ATTRIBUTE.sub(lambda match: attribute(match, size), self.get_starttag_text()))
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
@@ -66,14 +73,14 @@ class EnglishHTML(HTMLParser):
         self.out.append(f"&#{name};")
 
 
-def languages(name, japanese, site):
+def languages(name, japanese, site, screenshots=None):
     """Link the two static documents for a route. Assets remain in /images/."""
     path = name.removesuffix("index.html")
     alternate = "".join(
         f'<link rel="alternate" hreflang="{lang}" href="{site}{prefix}{path}">\n'
         for lang, prefix in (("ja", ""), ("en", "en/"), ("x-default", ""))
     )
-    parser = EnglishHTML()
+    parser = EnglishHTML(screenshots or {})
     parser.feed(japanese)
     parser.close()
     english = "".join(parser.out).replace('<html lang="ja">', '<html lang="en">', 1)
@@ -89,7 +96,7 @@ def languages(name, japanese, site):
 def english_references(site, repo):
     home = site + "en/"
     summary = ("TANOKAMI is free, open-source software for field and greenhouse monitoring. "
-               "Keep sensor readings on your own computer and compare changes over time.")
+               "Keep readings on your own computer and follow changes in English or Japanese.")
     links = f"""- [Getting started]({home}guide/)
 - [Dashboard screens]({home}guide/#screens)
 - [Sensors and connections]({home}sensors/)
@@ -104,7 +111,9 @@ def english_references(site, repo):
 ## Getting started
 
 Source code is available now. The Windows installer is still in preparation.
-You can open the Japanese dashboard without a sensor. Use the dashboard on the receiver computer to flash Wi-Fi nodes over USB.
+You can open the dashboard without a sensor. Use Settings → Sampling & display → Language to choose English or Japanese.
+The dashboard asks the AI to reply in the selected language. Saved names and previous conversations stay as entered.
+Use the dashboard on the receiver computer to flash Wi-Fi nodes over USB.
 
 ## Readings and records
 

@@ -6,6 +6,12 @@ TANOKAMIは無料のOSS（オープンソースソフトウェア）です。畑
 
 **[公式サイト](https://tanokami.tooluu.co.uk/)**　·　[English](https://tanokami.tooluu.co.uk/en/)　·　[画面付き導入ガイド](GETTING_STARTED.md)　·　[対応センサーを検索](https://tanokami.tooluu.co.uk/sensors/)　·　[測定値の見方](https://tanokami.tooluu.co.uk/data/)　·　[ソースから試す](#ソースから試す)
 
+**[ベータ2のソースと変更点](https://github.com/riosagg/TANOKAMI/releases/tag/v1.0.0-beta.2-source)**　日本語と英語でダッシュボードを使えます。[表示言語の切り替え方](#ダッシュボードを英語で使う)
+
+**English**　[Get started](https://tanokami.tooluu.co.uk/en/guide/#source) · [Dashboard tour](https://tanokami.tooluu.co.uk/en/guide/#screens) · [English screenshot](public-site/images/en/dashboard.png)
+
+Open **Settings → Sampling & display → Language** to choose English or Japanese. The dashboard asks the AI to reply in the same language. Beta 2 includes source code only. The Windows installer is still in preparation.
+
 ![TANOKAMIの概要画面。1台の子機から届いた7項目、前日との比較、24時間の水分と地温の推移](public-site/images/dashboard.png)
 
 *ほうれん草を例に、土壌計の7項目を表示した試験画面です。測定値は模擬データです。子機やセンサーがなくてもダッシュボードを開けます。*
@@ -76,6 +82,12 @@ Windows版では、別の端末から設定を変更するときに[管理パス
 E220のUSB設定版は、受信機が子機と中継機に鍵を設定します。複数子機の無線通信と中継機の更新は実機未試験です。[LoRa実機の簡単セットアップ](firmware/E220_SETUP.md#ダッシュボードからのusbセットアップ)
 
 </details>
+
+### ダッシュボードを英語で使う
+
+［設定］→［更新間隔と表示］→［表示言語 / Language］で［English］を選びます。選ぶと画面が再読み込みされ、次のAI相談から英語で回答するようモデルに伝えます。日本語に戻すには、［Settings］→［Sampling & display］→［Language］で［日本語］を選びます。
+
+初期値は［自動］です。ブラウザーの優先言語が日本語なら日本語、それ以外なら英語で表示します。言語の選択は接続先ごとにブラウザーに保存されます。別の端末の設定や、登録した圃場名・作物名、過去の会話は変わりません。画面の翻訳には受信機に同梱した辞書を使います。
 
 ## 開発と配布
 

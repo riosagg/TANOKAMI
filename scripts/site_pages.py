@@ -9,6 +9,9 @@ PAGES = {
 GUIDE = f"""<section class="reading">
 <p><a href="#screens">ダッシュボードの使い方を見る ↓</a></p>
 <p class="notice"><a href="#source">ソースコードから試せます</a>。Windows用インストーラーは準備中です。</p>
+<h2 id="language">表示言語とAIの回答言語</h2>
+<p>初期設定では、ブラウザーの優先言語が日本語なら日本語、それ以外なら英語で開きます。英語で開いたら、［Settings］を開き、［Language］で［日本語］を選びます。</p>
+<p>選択は接続先ごとにブラウザーに保存され、次のAI相談から回答言語の指定にも使われます。登録した圃場名や作物名、過去の会話はそのままです。<a href="#screen-settings">設定画面を見る</a></p>
 <h2>測定に必要なもの</h2>
 <dl class="list">
 <div><dt>受信するパソコン</dt><dd>画面例ではWindows 11（x64）を使います。子機の設定には、ChromeかEdgeを使います。</dd></div>
@@ -16,8 +19,9 @@ GUIDE = f"""<section class="reading">
 <div><dt>通信と書き込み</dt><dd>子機を2.4 GHzのWi-Fiにつなぎます。パソコンは同じネットワークなら有線でも使えます。初回の書き込みにはデータ転送用のUSBケーブルが必要です。</dd></div>
 </dl>
 <details class="source" id="source"><summary>ソースコードから画面を開く</summary>
+<p><a href="{REPO}/releases/tag/v1.0.0-beta.2-source">ベータ2のソースと変更点</a></p>
 <p>GitとGo 1.27.5を用意し、ターミナルで次のコマンドを順に実行します。</p>
-<pre><code>git clone https://github.com/riosagg/TANOKAMI.git
+<pre><code>git clone --branch v1.0.0-beta.2-source --depth 1 https://github.com/riosagg/TANOKAMI.git
 cd TANOKAMI/go
 go run ./cmd/tanokami -addr 127.0.0.1:8000 -mockup ../mockup -db ./dev.db</code></pre>
 <p>ブラウザーで <code>http://127.0.0.1:8000/</code> を開きます。終了時はターミナルで Ctrl+C を押します。</p>
@@ -284,7 +288,7 @@ def edition(home):
 
 def references(site):
     summary = ("TANOKAMI（タノカミ）は、畑やハウスのセンサーの測定値を手元のパソコンに保存し、"
-               "変化をグラフで確認できる無料のオープンソースソフトウェアです。")
+               "変化をグラフで確認できる無料のオープンソースソフトウェアです。ダッシュボードは日本語と英語に対応しています。")
     links = "".join(f"- [{title}]({site}{key}/)　{desc}\n" for key, (title, desc) in PAGES.items())
     links += f"- [ダッシュボードの使い方]({site}guide/#screens)\n"
     links += f"- [ソースコードと開発手順]({REPO})\n- [セキュリティ報告]({REPO}/blob/main/SECURITY.md)\n"
@@ -295,6 +299,7 @@ def references(site):
 ## 導入
 
 現在はソース公開版です。Windows用インストーラーは準備中です。
+［設定］→［更新間隔と表示］で表示言語を選ぶと、次のAI相談から回答言語の指定にも使われます。
 子機がなくてもダッシュボードを開けます。新しいWi-Fi子機のUSB書き込みは、手元の受信機のダッシュボードで行います。
 
 ## 測定と記録

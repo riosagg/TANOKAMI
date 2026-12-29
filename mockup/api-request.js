@@ -174,6 +174,7 @@
     var secure = location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
     async function send(key) {
       var headers = { Accept: 'application/json' };
+      if (chat) headers['X-Tanokami-Language'] = document.documentElement.lang;
       if (write && location.protocol === 'https:' && !key) headers['X-Tanokami-UI'] = '1';
       if (body != null) headers['Content-Type'] = 'application/json';
       if (write && secure && key) headers['X-Api-Key'] = key;

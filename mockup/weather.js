@@ -9,7 +9,7 @@
   const headers = { 'X-Tanokami-UI': '1' };
   const local = { mode: 'same-origin', redirect: 'error', cache: 'no-store' };
   const names = { clear: '晴れ', partly_cloudy: '晴れ時々曇り', cloudy: '曇り', fog: '霧', rain: '雨', snow: '雪', sleet: 'みぞれ', thunder: '雷' };
-  const time = value => new Date(value).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
+  const time = value => new Date(value).toLocaleTimeString(window.TANOKAMI_I18N?.locale || 'ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
   const link = (url, text) => '<a target="_blank" rel="noreferrer" href="' + url + '">' + text + '</a>';
   const openCredit = link('https://open-meteo.com/', 'Open-Meteo') + ' · ' +
     link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0') + '（日本語化・丸め）';
@@ -33,7 +33,7 @@
     if (rain) {
       const info=document.createElement('span');
       info.className='wx-brief';
-      const stamp=new Date(rain.start_at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',day:'numeric',hour:'numeric'});
+      const stamp=new Date(rain.start_at).toLocaleString(window.TANOKAMI_I18N?.locale || 'ja-JP',{timeZone:'Asia/Tokyo',day:'numeric',hour:'numeric'});
       info.textContent=stamp+' 雨予報'+(Number.isFinite(rain.probability_pct)?' '+rain.probability_pct+'%':'');
       weatherButton.append(info);
     }
@@ -50,7 +50,8 @@
 
   async function call(action, body = {}) {
     const res = await fetch('api/v1/weather/' + action, { ...local, method: 'POST', signal: AbortSignal.timeout(15000),
-      headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      headers: { ...headers, 'Content-Type': 'application/json',
+        ...(action === 'preview' ? {'X-Tanokami-Language': document.documentElement.lang} : {}) }, body: JSON.stringify(body) });
     const data = await res.json();
     if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : '天気の設定を確認してください。');
     return data;
@@ -185,7 +186,7 @@
       const keep = p?.id === status.provider && usage.value === status.usage && source.value === 'saved';
       $('#wxFuture').checked = feature === 'forecast' || (keep && status.forecast_enabled);
       $('#wxPast').checked = feature === 'history' || (keep && status.history_enabled);
-      $('#wxPast + span').textContent = '過去の天気と比較（最大' + caps?.history_days + '日）';
+      $('#wxPast + span').textContent = window.TANOKAMI_I18N.en ? 'Compare past weather (up to ' + caps?.history_days + ' days)' : '過去の天気と比較（最大' + caps?.history_days + '日）';
       $('#wxSince').value = '';
       $('#wxSince').max = new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});
       $('#wxPast').onchange = () => {
@@ -194,7 +195,10 @@
       };
       $('#wxPast').onchange();
       $('#wxFuture').onchange = () => { consent.checked = false; };
-      $('#wxConsent + span').textContent = p ? p.name + ' に' +
+      $('#wxConsent + span').textContent = p && window.TANOKAMI_I18N.en ?
+        'I agree to send ' + (source.value === 'city' ? 'the place name when searching and ' : '') +
+        'approximate coordinates (two decimal places) when saving or refreshing to ' + p.name + '.' :
+        p ? p.name + ' に' +
         (source.value === 'city' ? '検索時に地名、' : '') + '保存時と更新時に概略位置（小数2桁）を送信することに同意します。' : '先に利用目的を選んでください。';
       notice(status.paused || (status.provider === 'open-meteo' && usage.value === 'commercial') ?
         '商用で検索または保存すると、切り替えが完了するまで無料版の取得を停止します。' : '');
@@ -309,7 +313,7 @@
       });
     };
     $('#wxDisable').onclick = () => {
-      if (!confirm('登録地点と天気のAPIキーを削除し、天気の取得を停止しますか？')) return;
+      if (!confirm(window.TANOKAMI_I18N.t('登録地点と天気のAPIキーを削除し、天気の取得を停止しますか？'))) return;
       perform('停止しています…', async () => {
         await call('disable', {version:status.version});
         finish({state:'off'}, '登録地点とキーを削除し、天気の取得を停止しました。');

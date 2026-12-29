@@ -63,13 +63,24 @@ func mainTurn(points []trendPoint, step int64, resolution float64) (trendPoint, 
 type trendReport struct{ change, detail, pattern string }
 
 func describeTrend(points []trendPoint, step int64, unit string, resolution float64) trendReport {
+	return describeTrendFor(points, step, unit, resolution, false)
+}
+
+func describeTrendFor(points []trendPoint, step int64, unit string, resolution float64, english bool) trendReport {
+	word := func(ja, en string) string {
+		if english {
+			return en
+		}
+		return ja
+	}
 	value := func(p trendPoint) string { return trendNumber(p.value) + unit }
 	at := func(p trendPoint) string { return timeutil.DateTimeText(p.at) }
 	if len(points) == 0 {
-		return trendReport{change: "記録なし", pattern: "記録なし"}
+		empty := word("記録なし", "No readings")
+		return trendReport{change: empty, pattern: empty}
 	}
 	if len(points) == 1 {
-		return trendReport{change: at(points[0]) + " " + value(points[0]) + "の1枠のみ。推移は不明", pattern: "記録が少なく推移は不明"}
+		return trendReport{change: at(points[0]) + " " + value(points[0]) + word("の1枠のみ。推移は不明", " (only one interval, no trend)"), pattern: word("記録が少なく推移は不明", "Insufficient data for a trend")}
 	}
 	first, last := points[0], points[len(points)-1]
 	low, high := first, first
@@ -87,43 +98,46 @@ func describeTrend(points []trendPoint, step int64, unit string, resolution floa
 	}
 	diffUnit := unit
 	if unit == "%" {
-		diffUnit = "ポイント"
+		diffUnit = word("ポイント", " percentage points")
 	}
 	diff := math.Round((last.value-first.value)*1e6) / 1e6
-	change := "始点と終点は同値"
+	change := word("始点と終点は同値", "no net change")
 	pattern := change
 	switch {
 	case diff > 0:
-		pattern = "期間全体では上昇"
-		change = trendNumber(diff) + diffUnit + "上昇"
+		pattern = word("期間全体では上昇", "Overall increase")
+		change = word("", "up ") + trendNumber(diff) + diffUnit + word("上昇", "")
 	case diff < 0:
-		pattern = "期間全体では低下"
-		change = trendNumber(-diff) + diffUnit + "低下"
+		pattern = word("期間全体では低下", "Overall decrease")
+		change = word("", "down ") + trendNumber(-diff) + diffUnit + word("低下", "")
 	case high.value == low.value && continuous:
-		change = "横ばい"
+		change = word("横ばい", "steady")
 		pattern = change
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "%s〜%s。最初 %s → 最後 %s（%s）", at(first), at(last), value(first), value(last), change)
+	fmt.Fprintf(&out, word("%s〜%s。最初 %s → 最後 %s（%s）", "%s – %s JST. First %s → last %s (%s)"), at(first), at(last), value(first), value(last), change)
 	if !continuous {
-		pattern += "。欠測中は不明"
-		out.WriteString("。途中に欠測あり。空白中の変化は不明")
+		pattern += word("。欠測中は不明", ". Unknown during gaps")
+		out.WriteString(word("。途中に欠測あり。空白中の変化は不明", ". Gaps in readings. Changes during gaps are unknown"))
 	}
 	if high.value != low.value {
 		if turn, direction := mainTurn(points, step, resolution); direction != "" {
-			pattern += "。途中で" + direction
-			if diff < 0 {
-				pattern += "。終点は始点を下回っています"
-			} else if diff > 0 {
-				pattern += "。終点は始点を上回っています"
+			if english {
+				direction = map[string]string{"上昇後に低下": "rose then fell", "低下後に上昇": "fell then rose"}[direction]
 			}
-			fmt.Fprintf(&out, "。主な転換点 %s %s（%s）", at(turn), value(turn), direction)
+			pattern += word("。途中で", ". Within the period, readings ") + direction
+			if diff < 0 {
+				pattern += word("。終点は始点を下回っています", ". Ended lower than it began")
+			} else if diff > 0 {
+				pattern += word("。終点は始点を上回っています", ". Ended higher than it began")
+			}
+			fmt.Fprintf(&out, word("。主な転換点 %s %s（%s）", ". Main turning point %s JST, %s (%s)"), at(turn), value(turn), direction)
 		}
 	}
 	report := trendReport{change: out.String(), pattern: pattern}
 	out.Reset()
 	if high.value != low.value {
-		fmt.Fprintf(&out, "。最小 %s（%s）、最大 %s（%s）", value(low), at(low), value(high), at(high))
+		fmt.Fprintf(&out, word("。最小 %s（%s）、最大 %s（%s）", ". Min %s (%s), max %s (%s)"), value(low), at(low), value(high), at(high))
 		// Compare equal-length windows without reading beyond the user's selection.
 		if n := len(points) / 2; continuous && n >= 2 {
 			var early, late float64
@@ -131,7 +145,7 @@ func describeTrend(points []trendPoint, step int64, unit string, resolution floa
 				early += points[i].value
 				late += points[len(points)-n+i].value
 			}
-			fmt.Fprintf(&out, "。先頭と末尾の各%d枠の平均 %s%s → %s%s", n, trendNumber(early/float64(n)), unit, trendNumber(late/float64(n)), unit)
+			fmt.Fprintf(&out, word("。先頭と末尾の各%d枠の平均 %s%s → %s%s", ". First and last %d intervals, mean %s%s → %s%s"), n, trendNumber(early/float64(n)), unit, trendNumber(late/float64(n)), unit)
 		}
 	}
 	report.detail = out.String()

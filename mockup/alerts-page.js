@@ -64,6 +64,7 @@
     if (weekLabel) weekLabel.textContent = '直近7日';
     var weekValue = document.getElementById('sumWeek');
     if (weekValue) weekValue.textContent = week;
+    if (weekValue && window.TANOKAMI_I18N.en) weekValue.nextElementSibling.textContent = week === 1 ? 'alert' : 'alerts';
     var weekMeta = document.querySelector('[data-od-id="alert-summary-week"] .summary-meta');
     if (weekMeta) {
       var diff = week - prev;
@@ -85,7 +86,9 @@
   }
   function updateSummary() {
     var c = counts();
-    document.getElementById('sumUnconfirmed').textContent = c.unconfirmed;
+    const unconfirmed = document.getElementById('sumUnconfirmed');
+    unconfirmed.textContent = c.unconfirmed;
+    if (window.TANOKAMI_I18N.en) unconfirmed.nextElementSibling.textContent = c.unconfirmed === 1 ? 'alert' : 'alerts';
     document.getElementById('sumUnconfirmedMeta').textContent = c.unconfirmed ? 'うち注意 ' + c.warn + '件' : '対応待ちなし';
     document.getElementById('sumResolvedMeta').textContent = '解決済み ' + c.resolved + '件';
     var openAll = c.unconfirmed + c.holding;
@@ -228,7 +231,7 @@
     else timeline.push(['現在', stateMap[st][0] + '。']);
     return {
       node: node && disp,
-      title: disp + ' ' + a.title,
+      title: disp + ' ' + window.TANOKAMI_I18N.t(a.title),
       meta: bed + ' ・ 検知 ' + shortTs(a.detected_at),
       sev: sev,
       sevClass: sev === '情報' ? 'info' : '',
@@ -253,7 +256,7 @@
     var cls = 'alert-row' + (st !== 'resolved' && sev === '注意' ? ' is-warn' : '');
     return '<div class="' + cls + '" data-alert="' + esc(a.id) + '" data-state="' + st + '" data-sev="' + (sev === '注意' ? 'warn' : 'info') + '" tabindex="0" role="button" aria-pressed="false">' +
       '<span class="alert-sev' + sevCls + '">' + sev + '</span>' +
-      '<div><p class="alert-row-title">' + esc(disp) + ' ' + esc(a.title) + '</p><p class="alert-row-meta">' + esc(bed) + ' ・ 検知 ' + esc(shortTs(a.detected_at)) + '</p></div>' +
+      '<div><p class="alert-row-title">' + esc(disp) + ' ' + esc(window.TANOKAMI_I18N.t(a.title)) + '</p><p class="alert-row-meta">' + esc(bed) + ' ・ 検知 ' + esc(shortTs(a.detected_at)) + '</p></div>' +
       '<span class="' + stateMap[st][1] + '">' + stateMap[st][0] + '</span>' +
       '<span class="alert-arrow">›</span>' +
       '</div>';

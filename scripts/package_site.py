@@ -1,5 +1,6 @@
 """Build the static tanokami.tooluu.co.uk site for Cloudflare Pages Direct Upload."""
 import argparse
+import struct
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote
@@ -40,10 +41,16 @@ class Page(HTMLParser):
 
 
 def public_pages(entries):
+    # Only hash-checked artwork from the source manifest can replace a screenshot.
+    entries = [(path, data) for path, data in entries if path.startswith("public-site/")]
+    screenshots = {
+        "/images/" + path.rsplit("/", 1)[1]: struct.unpack(">II", data[16:24])
+        for path, data in entries if path in GUIDE_IMAGES and path.startswith("public-site/images/en/")
+    }
     for path, data in entries:
         if path == "public-site/index.html":
             for name, html in edition(data.decode()):
-                for route, version in languages(name, html, SITE):
+                for route, version in languages(name, html, SITE, screenshots):
                     yield "public-site/" + route, version.encode()
         else:
             yield path, data

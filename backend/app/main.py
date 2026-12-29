@@ -2509,7 +2509,7 @@ def post_llm_test(payload: Any = Body(default={})) -> dict[str, Any]:
 
 
 @app.post("/api/v1/llm/chat", dependencies=[Depends(require_api_key)])
-def post_llm_chat(payload: Any = Body(...)) -> dict[str, Any]:
+def post_llm_chat(request: Request, payload: Any = Body(...)) -> dict[str, Any]:
     """センサー値＋参照資料を渡して回答を得る（RAG）。
 
     - `use_sensors=false` でセンサー文脈を外せる（接続テスト用）
@@ -2576,8 +2576,9 @@ def post_llm_chat(payload: Any = Body(...)) -> dict[str, Any]:
     style = []
     if settings.get("tone"):
         style.append(f"出力形式: {settings['tone']}")
-    if settings.get("language"):
-        style.append(f"回答言語: {settings['language']}")
+    language = {"ja": "日本語", "en": "English"}.get(request.headers.get("X-Tanokami-Language"), settings.get("language"))
+    if language:
+        style.append(f"回答言語: {language}")
     if citations and settings.get("citations"):
         style.append("回答の根拠に使った資料名とその箇所（チャンク番号）だけを末尾に示すこと。")
     if style:
@@ -2585,6 +2586,8 @@ def post_llm_chat(payload: Any = Body(...)) -> dict[str, Any]:
     if not citations:
         system_prompt += "\n\n今回は参照資料なし。一般知識に基づく確認方法を具体的に示し、出典を創作しないこと。"
 
+    if language == "English":
+        system_prompt += "\nRespond in English even if the data, instructions or question are in Japanese."
     user_content = "\n\n".join(parts) + "\n\n## 質問\n" + question if parts else question
     messages = [
         {"role": "system", "content": system_prompt},

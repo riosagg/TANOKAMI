@@ -115,7 +115,7 @@ window.TanokamiProbe = (() => {
     return node;
   }
   const selectedIndices=()=>Array.from(el('Results').querySelectorAll('input[name="probeMetric"]:enabled:checked'),x=>Number(x.value));
-  const clock=ms=>new Date(ms).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+  const clock=ms=>new Date(ms).toLocaleTimeString(window.TANOKAMI_I18N?.locale || 'ja-JP',{hour:'2-digit',minute:'2-digit'});
 
   function showMetrics(box,rows) {
     box.replaceChildren();
@@ -227,7 +227,7 @@ window.TanokamiProbe = (() => {
     }
     if(job.group){renderGroup();return;}
     const choices=job.choices.map((p,i)=>({...p,i})).filter(p=>Number.isFinite(p.value));
-    state.textContent=new Date(job.received).toLocaleTimeString('ja-JP')+' 受信 ・ '+(choices.length===1?'接続先と値を確認してください。':'登録するセンサーを選んでください。');
+    state.textContent=new Date(job.received).toLocaleTimeString(window.TANOKAMI_I18N?.locale || 'ja-JP')+' 受信 ・ '+(choices.length===1?'接続先と値を確認してください。':'登録するセンサーを選んでください。');
     submit.textContent='確認して登録';submit.hidden=false;submit.disabled=choices.length!==1;
     for (const p of choices) {
       const label=document.createElement('label'),radio=document.createElement('input'),desc=document.createElement('span');

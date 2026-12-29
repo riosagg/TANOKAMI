@@ -26,7 +26,7 @@ for (const scenario of [
   {theme: 'dark', transport: 'lora', width: 390, board: /ESP32-S3 DevKitC-1/, model: 'bh1750', name: 'ROHM BH1750FVI', value: /850lx/}
 ]) {
   test(scenario.theme + ' completes USB setup without accessing a device and returns to the same wiring guide', async t => {
-    const page = await browser.newPage({viewport: {width: scenario.width, height: 860}, reducedMotion: 'reduce'});
+    const page = await browser.newPage({locale:'ja-JP',viewport: {width: scenario.width, height: 860}, reducedMotion: 'reduce'});
     t.after(() => page.close());
     page.setDefaultTimeout(5000);
     const errors = [];
@@ -183,7 +183,7 @@ for (const scenario of [
 }
 
 test('changing the board requires a new demo write and repeating clears the selections', async t => {
-  const page = await browser.newPage();
+  const page = await browser.newPage({locale:'ja-JP'});
   t.after(() => page.close());
   await page.goto(new URL('usb-setup.html', guide).href);
   await page.locator('.usb-demo > summary').click();
@@ -207,7 +207,7 @@ test('changing the board requires a new demo write and repeating clears the sele
 });
 
 test('LoRa wiring flags the shared XIAO pin for a pulse sensor and guides use of the other board', async t => {
-  const page = await browser.newPage({viewport: {width: 320, height: 740}});
+  const page = await browser.newPage({locale:'ja-JP',viewport: {width: 320, height: 740}});
   t.after(() => page.close());
   await page.goto(guide.href);
   await page.locator('[data-model="sen0217"]').click();
@@ -222,7 +222,7 @@ test('LoRa wiring flags the shared XIAO pin for a pulse sensor and guides use of
 });
 
 test('the Windows launch choice works with scripts disabled', async t => {
-  const page = await browser.newPage({javaScriptEnabled: false});
+  const page = await browser.newPage({locale:'ja-JP',javaScriptEnabled: false});
   t.after(() => page.close());
   await page.goto(new URL('usb-setup.html', guide).href);
   assert.equal(await page.getByRole('link', {name: /WindowsでWi-Fi/}).getAttribute('href'), 'tanokami-esp32-wifi:setup');
@@ -238,7 +238,7 @@ for (const scenario of ['wifi','lora','preview']) {
   const preview = scenario==='preview', mode=preview?'wifi':scenario;
   test('new node: '+scenario+' requires confirmation and actual readings', async t => {
     const dark = mode === 'lora';
-    const page = await browser.newPage({viewport:{width:dark?375:1280,height:900}});
+    const page = await browser.newPage({locale:'ja-JP',viewport:{width:dark?375:1280,height:900}});
     t.after(() => page.close());
     const errors = [], roles = [];
     let sent, state = 'writing';
@@ -313,7 +313,7 @@ for (const scenario of ['wifi','lora','preview']) {
 }
 
 test('conflicts are checked before USB and C3 LoRa is checked before detecting a gateway', async t => {
-  const page = await browser.newPage();
+  const page = await browser.newPage({locale:'ja-JP'});
   t.after(() => page.close());
   const calls = [];
   await page.route('**/*', route => {
@@ -362,7 +362,7 @@ test('conflicts are checked before USB and C3 LoRa is checked before detecting a
 });
 
 test('USB setup filters hardware by measurement and keeps the salt channel opt-in', async t=>{
-  const p=await browser.newPage({viewport:{width:375,height:840}});
+  const p=await browser.newPage({locale:'ja-JP',viewport:{width:375,height:840}});
   t.after(()=>p.close());
   p.setDefaultTimeout(6000);
   await p.goto(new URL('usb-setup.html',guide).href);
@@ -392,7 +392,7 @@ test('USB setup filters hardware by measurement and keeps the salt channel opt-i
 for (const variant of ['wifi','lora','add','win-add']) for (const dark of [false,true]) {
   const lora=variant!=='wifi',win=variant==='win-add',add=variant.endsWith('add'),hub='soil-node-1111111111';
   test('USB session from the local launcher '+variant+' '+(dark?'dark':'light'), async t => {
-    const page = await browser.newPage({viewport:{width:dark?390:1366,height:820}});
+    const page = await browser.newPage({locale:'ja-JP',viewport:{width:dark?390:1366,height:820}});
     t.after(()=>page.close());
     page.setDefaultTimeout(5000);
     const errors=[];
@@ -486,7 +486,7 @@ for (const variant of ['wifi','lora','add','win-add']) for (const dark of [false
 
 for(const transport of ['wifi','lora']){
   test('Unix app-only update '+transport,async t=>{
-    const p=await browser.newPage();
+    const p=await browser.newPage({locale:'ja-JP'});
     t.after(()=>p.close());
     p.setDefaultTimeout(4000);
     const origin='https://127.0.0.1:8443',ticket='e'.repeat(64),calls=[];

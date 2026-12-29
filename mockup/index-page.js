@@ -205,6 +205,7 @@
     setText('heroAvgCount', moistVals.length);
     setText('heroTemp', avgTemp === null ? '—' : avgTemp.toFixed(1));
     setText('mapCount', allNodes.length);
+    if (window.TANOKAMI_I18N.en) setText('mapMetric', (allNodes.length === 1 ? ' location' : ' locations') + ' · Soil moisture');
     setText('heroLabel', '正常 ' + onlineNodes.length + '地点 ・ 土壌水分は目安内 ・ ' + (offlineNodes[0] ? offlineNodes[0].id + ' は通信停止' : '通信は正常'));
   }
   renderSummary();
@@ -463,7 +464,7 @@
 
       if (chip) chip.textContent = isWarn ? '注意' : '情報';
       if (title) {
-        title.textContent = label + ' ' + (a.title || '');
+        title.textContent = label + ' ' + window.TANOKAMI_I18N.t(a.title || '');
         title.title = [title.textContent, a.detail].filter(Boolean).join('　');
       }
       if (a.detail && title) {
@@ -650,6 +651,7 @@
       (minutes % 60 ? (minutes % 60) + '分' : '');
     var diff = values[last] - values[first];
     var change = Math.abs(diff) < 0.05 ? '±0.0' : (diff > 0 ? '+' : '−') + Math.abs(diff).toFixed(1);
+    if (window.TANOKAMI_I18N.en) return change + ' ' + unit + ' over ' + window.TANOKAMI_I18N.t(span.replace(/(日|時間)(?=\d)/g,'$1 '));
     return span + 'で ' + change + ' ' + unit;
   }
   // 履歴が無いときは参考波形（デモの線）を消す。実データと誤認させない。
@@ -904,9 +906,10 @@
           var tempCount = trendNums(tempSeries).length;
 
           if (trendMeta) {
+            const source = (window.TANOKAMI_I18N.en ? '' : '子機 ') + trendDevice;
             trendMeta.textContent = moistCount || tempCount
-              ? '子機 ' + (trendDevice || '—') + ' ・ ' + period + ' ・ ' + stepLabel
-              : '子機 ' + (trendDevice || '—') + ' ・ 履歴はまだありません';
+              ? source + ' ・ ' + period + ' ・ ' + stepLabel
+              : source + ' ・ 履歴はまだありません';
           }
 
           if (moistCount) {

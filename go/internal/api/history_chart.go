@@ -121,8 +121,17 @@ func (s *Server) chartContext(ctx context.Context, input any, node string, metri
 			return changed, 409
 		}
 		fmt.Fprintf(&out, "%s %s %s\n", m.Label, unit, strings.Join(trend, ","))
-		summary := describeTrend(samples, stepMS, unit, m.Scale*factor)
+		summary := describeTrendFor(samples, stepMS, unit, m.Scale*factor, report.english)
 		label := m.Label + "（" + measurementQuality(m) + "） "
+		if report.english {
+			quality := "unverified"
+			if m.ECDereived {
+				quality = "estimated from EC"
+			} else if m.ReferenceOK {
+				quality = "reference only"
+			}
+			label = chartEnglishNames[m.Short] + " (" + quality + ") "
+		}
 		line := label + summary.change
 		report.addPattern(summary.pattern)
 		report.rows = append(report.rows, line)
@@ -134,7 +143,13 @@ func (s *Server) chartContext(ctx context.Context, input any, node string, metri
 }
 
 // Keep every verified row in selection order, independently of the model.
+var chartEnglishNames = map[string]string{
+	"moist": "Soil moisture", "temp": "Soil temperature", "ec": "EC", "ph": "pH",
+	"n": "Nitrogen N", "p": "Phosphorus P", "k": "Potassium K", "salt": "Salinity",
+}
+
 type chartReport struct {
+	english  bool
 	interval int64
 	rows     []string
 	patterns []string
@@ -148,6 +163,9 @@ func (report *chartReport) addPattern(pattern string) {
 }
 
 func (report chartReport) patternText() string {
+	if report.english {
+		return strings.Join(report.patterns, ".\n") + ".\n"
+	}
 	return strings.Join(report.patterns, "。\n") + "。\n"
 }
 
@@ -210,7 +228,11 @@ func chartComment(reply, suppliedPatterns string) string {
 
 func (report chartReport) facts() string {
 	var out strings.Builder
-	fmt.Fprintf(&out, "### 測定結果（%d分平均）\n", report.interval)
+	if report.english {
+		fmt.Fprintf(&out, "### Measurements (%d-minute averages)\n", report.interval)
+	} else {
+		fmt.Fprintf(&out, "### 測定結果（%d分平均）\n", report.interval)
+	}
 	for _, row := range report.rows {
 		fmt.Fprintf(&out, "- %s\n", row)
 	}
@@ -218,6 +240,12 @@ func (report chartReport) facts() string {
 }
 
 func (report chartReport) render(comment string) string {
+	if report.english {
+		if comment == "" {
+			comment = "No interpretation available. Review the measurements above."
+		}
+		return report.facts() + "\n### AI interpretation\n" + comment
+	}
 	if comment == "" {
 		comment = noChartComment
 	}
@@ -230,9 +258,15 @@ func (s *Server) finishChart(ctx context.Context, report chartReport, opts llm.C
 	comment := chartComment(result.Content, "")
 	if comment == "" && local && ctx.Err() == nil {
 		patterns := report.patternText()
+		system := "グラフの読み方を教えてください。原因の推測や対策は不要です。日本語で短く、本文だけを返してください。"
+		question := "期間全体の増減と途中の反転を混同しないよう、読み方のコツを短く説明してください。"
+		if report.english {
+			system = "Reply in English with a short paragraph interpreting the trends. No numbers, units, headings, causes or recommendations."
+			question = "Distinguish the overall direction from any reversal within the period."
+		}
 		opts.Messages = []llm.Message{
-			{Role: "system", Content: "グラフの読み方を教えてください。原因の推測や対策は不要です。日本語で短く、本文だけを返してください。"},
-			{Role: "user", Content: patterns + "期間全体の増減と途中の反転を混同しないよう、読み方のコツを短く説明してください。"},
+			{Role: "system", Content: system},
+			{Role: "user", Content: patterns + question},
 		}
 		opts.Temperature = 0
 		opts.MaxTokens = min(opts.MaxTokens, 2048)

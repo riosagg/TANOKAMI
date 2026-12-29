@@ -84,12 +84,12 @@
 
   function metricName(key) {
     const metric = catalog.metric(key);
-    return metric ? metric.name : key;
+    return metric ? window.TANOKAMI_I18N.t(metric.name) : key;
   }
 
   function sampleMetricName(key) {
-    if (['n', 'p', 'k'].includes(key)) return metricName(key) + '（EC由来・参考）';
-    if (key === 'ph') return metricName(key) + '（参考）';
+    if (['n', 'p', 'k'].includes(key)) return metricName(key) + window.TANOKAMI_I18N.t('（EC由来・参考）');
+    if (key === 'ph') return metricName(key) + window.TANOKAMI_I18N.t('（参考）');
     return metricName(key);
   }
 
@@ -182,7 +182,7 @@
         card.type = 'button';
         card.dataset.model = item.id;
         const copy = element('span', null, 'model-copy');
-        copy.append(element('span', item.name, 'model-name'), element('span', item.metrics.map(metricName).join('、'), 'model-detail'));
+        copy.append(element('span', item.name, 'model-name'), element('span', item.metrics.map(metricName).join(window.TANOKAMI_I18N.en ? ', ' : '、'), 'model-detail'));
         const arrow = element('span', '→', 'card-arrow');
         arrow.setAttribute('aria-hidden', 'true');
         card.append(copy, arrow);
@@ -197,7 +197,9 @@
       }
     }
     byId('modelList').replaceChildren(...sections);
-    const countText = count === models.length ? '全' + count + '件' : models.length + '件中' + count + '件';
+    const countText = window.TANOKAMI_I18N.en
+      ? count + ' of ' + models.length + ' profiles'
+      : count === models.length ? '全' + count + '件' : models.length + '件中' + count + '件';
     const showCount = () => { if (byId('modelCount').textContent !== countText) byId('modelCount').textContent = countText; };
     clearTimeout(countTimer);
     if (event?.type === 'input') countTimer = setTimeout(showCount, 250);
@@ -295,7 +297,7 @@
     byId('receiptHelp').textContent = !samples[key] ? 'この項目の数値見本は準備中です。' :
       ok ? sampleMetricName(key) + '（見本）' : scenarios[state][1];
     byId('sampleLine').hidden = !ok;
-    byId('sampleValue').textContent = ok ? sampleValue(key, sampleHistory[sampleHistory.length - 1].index).toLocaleString('ja-JP') : '';
+    byId('sampleValue').textContent = ok ? sampleValue(key, sampleHistory[sampleHistory.length - 1].index).toLocaleString(window.TANOKAMI_I18N?.locale || 'ja-JP') : '';
     byId('sampleUnit').textContent = ok ? unitFor(key) : '';
     byId('sampleNext').disabled = !samples[key];
     byId('sampleNext').textContent = ok ? '次のサンプルを受信' : 'サンプルを受信';
@@ -318,7 +320,7 @@
         dots.push(dot);
       }
       const row = element('tr');
-      row.append(element('td', sample.time), element('td', value === null ? '欠測' : value.toLocaleString('ja-JP') + ' ' + unit));
+      row.append(element('td', sample.time), element('td', value === null ? '欠測' : value.toLocaleString(window.TANOKAMI_I18N?.locale || 'ja-JP') + ' ' + unit));
       return row;
     });
     byId('metricHeading').textContent = sampleMetricName(key);

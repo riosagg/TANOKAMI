@@ -245,7 +245,7 @@
         saving = false;
         dirty = revision !== submitted;
         saveBtn.disabled = !dirty;
-        saveState.textContent = dirty ? '未保存の変更' : '最終保存 ' + new Date().toLocaleTimeString('ja-JP');
+        saveState.textContent = dirty ? '未保存の変更' : '最終保存 ' + new Date().toLocaleTimeString(window.TANOKAMI_I18N?.locale || 'ja-JP');
         saveState.classList.toggle('dirty', dirty);
         window.showToast('設定を保存しました（目安帯はアラート判定に反映されます）');
       }).catch(function (err) {
@@ -307,7 +307,7 @@
     applyIntervalRow.hidden = false;
     applyIntervalBtn.addEventListener('click', function () {
       var minutes = intervalMinutes();
-      if (!window.confirm('稼働中の全子機の更新間隔を ' + minutes + '分 に変更します。よろしいですか？')) return;
+      if (!window.confirm(window.TANOKAMI_I18N.t('稼働中の全子機の更新間隔を ') + minutes + window.TANOKAMI_I18N.t('分 に変更します。よろしいですか？'))) return;
       applyIntervalBtn.disabled = true;
       api.saveFarm({ interval_minutes: minutes, apply_interval_to_devices: true }).then(function (data) {
         var applied = (data && data.applied) || {};

@@ -7,7 +7,8 @@ window.TanokamiOverview = metrics => {
     el.textContent=text;
     return el;
   };
-  const displayId = id => id.replace(/^node-(\d+)$/, '子機 $1');
+  const {en, t} = window.TANOKAMI_I18N;
+  const displayId = id => id.replace(/^node-(\d+)$/, t('子機 $1'));
   const hero=$('.hero'), head=make('div','','field-head'), stats=make('div','','field-stats');
   hero.append(head,stats);
   $('.data-head-right').prepend(make('span','前日同時刻比','change-label'));
@@ -22,14 +23,14 @@ window.TanokamiOverview = metrics => {
     const known=moist.filter(n=>TanokamiCrops.ranges(profiles,[n]).moist);
     const outside=known.filter(n=>outsideBand(n,TanokamiCrops.ranges(profiles,[n]).moist));
     const time=String(snapshot.updated||'').replace(/^\d{4}-/,'').replace('-','/').slice(0,11);
-    head.replaceChildren(make('strong',single&&crop?crop+'の状況':'圃場の状況'),make('span',time));
+    head.replaceChildren(make('strong',single&&crop?crop+window.TANOKAMI_I18N.t('の状況'):'圃場の状況'),make('span',time));
     function stat(label,value,unit) {
       const cell=make('div',label), number=make('b',value);
       number.append(make('small',' '+unit));
       cell.append(number);
       return cell;
     }
-    const status=stat('稼働中の子機',active.length,'/ '+nodes.length+' 台');
+    const status=stat('稼働中の子機',active.length,'/ '+nodes.length+(en ? '' : ' 台'));
     if(single) {
       stats.replaceChildren(status,stat('測定項目',metrics.items().length,'項目'),stat('測定間隔',node.intervalMinutes??'—','分'));
     } else {
@@ -70,7 +71,7 @@ window.TanokamiOverview = metrics => {
     })||relevant[0];
     if(!item)return;
     const unit=item.unit;
-    const label=make('b',displayId(node.id)+'　'+(item.key==='ph'?'土壌 pH':item.name)+' ');
+    const label=make('b',displayId(node.id)+'　'+t(item.key==='ph'?'土壌 pH':item.name)+' ');
     const v=make('strong',item.number+unit);
     const [lo,hi]=bands[item.key];
     if(node.values[item.key]<lo||node.values[item.key]>hi)v.className='outside';
