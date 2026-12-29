@@ -52,6 +52,20 @@ class SiteTests(unittest.TestCase):
             rows = files["index.html"].split(start)[1].split(end)[0]
             self.assertIn(start + rows + end, files["sensors/index.html"])
 
+    def test_dashboard_tour(self):
+        files = site.production()
+        guide = Links(files["guide/index.html"])
+        self.assertIn("#screens", guide.links)
+        self.assertNotIn("screens", Links(files["index.html"]).ids)
+        self.assertEqual(guide.ids.count("screens"), 1)
+        for screen in ("dashboard", "history", "devices", "sensors", "alerts",
+                       "llm", "settings", "consult", "sensor-setup", "usb-setup"):
+            with self.subTest(screen=screen):
+                self.assertIn("#screen-" + screen, guide.links)
+                self.assertIn("screen-" + screen, guide.ids)
+                # Each screenshot doubles as a link to the full-size PNG.
+                self.assertEqual(guide.links.count(f"/images/{screen}.png"), 2)
+
     def test_shared_icon(self):
         # macOS and Linux use PNG frames from the same ICO as the dashboard.
         files = site.production()

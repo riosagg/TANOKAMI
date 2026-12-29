@@ -1,12 +1,13 @@
 """Build the four public pages from the shared guide, screenshots and catalog."""
 REPO = "https://github.com/riosagg/TANOKAMI"
 PAGES = {
-    "guide": ("導入ガイド", "最初はパソコンだけで画面を開けます。土壌計を例に、子機をつないで最初の測定値を確かめるまでを紹介します。"),
+    "guide": ("導入ガイド", "最初はパソコンだけで画面を開けます。土壌計を例に、最初の測定までの手順と、ダッシュボードの各画面の使い方を紹介します。"),
     "sensors": ("対応センサー", "土壌水分や気温など、測りたい項目から機器を探せます。手元にセンサーがあれば、型番や接続方式でも検索できます。"),
     "data": ("測定値の見方", "画面例の土壌水分は32.5%。前日同時刻との差は−0.5ポイント、グラフでは−4.3ポイントです。なぜ違うのでしょうか。"),
 }
 
 GUIDE = f"""<section class="reading">
+<p><a href="#screens">ダッシュボードの使い方を見る ↓</a></p>
 <p class="notice"><a href="#source">ソースコードから試せます</a>。Windows用インストーラーは準備中です。</p>
 <h2>測定に必要なもの</h2>
 <dl class="list">
@@ -34,7 +35,6 @@ go run ./cmd/tanokami -addr 127.0.0.1:8000 -mockup ../mockup -db ./dev.db</code>
 RECEIVED = """<section class="reading finish">
 <h2>最初の値が届いたら</h2>
 <p>［概要］で子機の名前と最終受信時刻を確かめます。次の測定時刻にもう一度開き、受信時刻が進んでいれば、値が同じでも新しい記録が届いています。</p>
-{figure}
 <details><summary>「子機からの受信待ち」が続くとき</summary>
 <p>子機の電源と、パソコンで受信機が起動しているかを確認します。子機とパソコンが同じネットワークにあっても、ゲスト用Wi-Fiなどで端末同士の通信を制限していると受信できません。</p>
 <p>最終受信時刻が進んでも一部の項目だけ空欄なら、［子機とセンサー］で登録した項目を確認します。配線を見直す前に電源を切ってください。</p></details>
@@ -112,6 +112,7 @@ CSS = """
 .reading dd a,.reading p a,.reading>a,.screen .more{color:var(--leaf);font-weight:700}
 .screen .more{display:inline-block;margin-top:18px}
 .reading .notice{margin:0;background:var(--mist);border-left:4px solid #e3ad48;padding:14px 18px;font-size:15px}
+.reading p+.notice{margin-top:16px}
 .steps .guide{padding-top:24px}
 .reading.finish{padding-top:54px}
 .reading .source{border-top:1px solid var(--rule)}
@@ -264,7 +265,8 @@ def edition(home):
     yield "index.html", landing
     guide = guide.replace('"images/', '"/images/').replace('href="#help"', 'href="/#help"')
     guide = guide.replace("Windows用インストーラーは準備中です。配布開始後の手順", "Windows用インストーラーの配布開始後の手順")
-    guide = GUIDE + '<div class="steps">' + guide + '</div>' + RECEIVED.format(figure=DASHBOARD)
+    steps, tour_start, tour = guide.partition('<section class="tour"')
+    guide = GUIDE + '<div class="steps">' + steps + '</div>' + RECEIVED + tour_start + tour
     body = {"guide": guide, "sensors": catalog(home), "data": DATA}
     for key, (title, description) in PAGES.items():
         header = home[:home.index("<title>")].replace('"images/', '"/images/')
@@ -280,6 +282,7 @@ def references(site):
     summary = ("TANOKAMI（タノカミ）は、畑やハウスのセンサーの測定値を手元のパソコンに保存し、"
                "変化をグラフで確認できる無料のオープンソースソフトウェアです。")
     links = "".join(f"- [{title}]({site}{key}/)　{desc}\n" for key, (title, desc) in PAGES.items())
+    links += f"- [ダッシュボードの使い方]({site}guide/#screens)\n"
     links += f"- [ソースコードと開発手順]({REPO})\n- [セキュリティ報告]({REPO}/blob/main/SECURITY.md)\n"
     intro = f"# TANOKAMI\n\n> {summary}\n\n"
     yield "llms.txt", intro + f"## 資料\n\n- [概要]({site}index.md)\n" + links
