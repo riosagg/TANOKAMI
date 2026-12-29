@@ -349,6 +349,7 @@ scripts/package_field_test.py
 scripts/package_ota.py
 scripts/package_radio.py
 scripts/package_release.py
+scripts/package_site.py
 scripts/package_source.py
 scripts/receive_lora.ps1
 scripts/receiver_assets.ps1
@@ -366,6 +367,7 @@ scripts/service/windows/install-service.ps1
 scripts/service/windows/uninstall-service.ps1
 scripts/setup_esp32.ps1
 scripts/smoke.ps1
+scripts/site_pages.py
 scripts/source_files.txt
 scripts/test.ps1
 scripts/usb_dashboard.ps1
@@ -411,6 +413,7 @@ tests/test_release_checks.py
 tests/test_security.py
 tests/test_sensor_models.py
 tests/test_settings_cache.py
+tests/test_site_package.py
 tests/test_source_package.py
 tests/test_usb_dashboard.py
 tests/theme_pages_browser.cjs

@@ -36,7 +36,7 @@ pwsh -NoProfile -File scripts/build_windows_setup.ps1 -BuildNumber $buildNumber 
 
 LoRa用のファームはWi-Fi版と起動領域を共有するため、この順で作成します。受信機ZIPの検査では、同梱ソース内の鍵のパターン、子機用と中継機用の区別、機種・容量ごとの書き込み位置、受信機に埋め込んだファームと配布元の一致を確認します。
 
-ここまでの試験はコード署名証明書なしで実行できます。Pages用ZIPを作っていないときは `--pages dist` を省きます。試験用のEXEは配布できません。
+ここまでの試験はコード署名証明書なしで実行できます。USB書き込みの単体検証用ZIPを作っていないときは `--pages dist` を省きます。試験用のEXEは配布できません。
 
 ### 署名前に別のPCで新規導入を試す場合
 
@@ -116,11 +116,24 @@ GitHub Releasesの本文へ原稿を移す場合は、相対リンクと画像�
 - 配布ページには版・公開日・主な変更・対象OSと基板・既知の制約・導入手順・問い合わせ先を記載します。手動構成からの移行や削除には対応していません。[アンインストール](WINDOWS_SETUP.md#アンインストール)と[不具合の報告方法](WINDOWS_SETUP.md#不具合を報告するとき)を案内します。連絡先は公開前に確定します。
 - 公開用ビルドは[Authenticode署名](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/set-authenticodesignature)を受信機、アンインストーラー、セットアップの順に行います。署名とタイムスタンプの検証に失敗した場合は公開できません。
 - 公開したZIPと照合値、同じビルドの `dist/windows-setup/candidate-previous.txt` を一緒に保管します。次の版を作るときに、配布ZIPの照合値と展開した両EXEの `Get-FileHash` を確認します。一覧の先頭行は「ビルド番号｜セットアップのSHA-256｜アンインストーラーのSHA-256」（半角区切り）、以降は受信機の各ファイルの「SHA-256｜相対パス」です。確認した一覧を `scripts/windows-setup/previous.txt` に採用し、ビルド番号を増やして上記の試験を行います。更新元は直前の1版に限り、配布ファイルの構成が同じ場合に対応します。
-- [共通ファームの再配布条件](firmware/README.md#共通ファームの再配布条件)を確認します。Windows版とPages版それぞれでUSB画面から同じ版の権利表示とソースを取得し、S3用の `xtensa-s3-libhal.txt` の項が権利表示にあることを確認します。旧版を配布し続ける場合はその版のソースも残します。
+- [共通ファームの再配布条件](firmware/README.md#共通ファームの再配布条件)を確認します。受信機のダッシュボードのUSB画面から同じ版の権利表示とソースを取得し、S3用の `xtensa-s3-libhal.txt` の項が権利表示にあることを確認します。旧版を配布し続ける場合はその版のソースも残します。
 - リポジトリの必須チェック、上の自動試験と実機確認の結果を区別して記録します。最終ZIPを開いて配布対象以外のファイルがないことを確認します。
 - [依存関係の点検記録](SECURITY_REVIEW_2026-12.md)を更新します。配布前に `npm.cmd audit --prefix webflash`、`go/` で `go mod verify` と `govulncheck ./...`、各OSの実行ファイルで `govulncheck -mode binary <実行ファイル>` を実行します。ESP32はSDKの告知、ビルド設定と実際のリンク内容を照合します。
 
 ---
+
+### 公式サイトの更新
+
+[公式サイト](https://tanokami.tooluu.co.uk/)はCloudflare Pagesの `tanokami` プロジェクトで配信します。リポジトリのルートで次のコマンドを実行します。既存のZIPを上書きしないよう、出力先には新しいファイル名を指定してください。
+
+```sh
+python -m unittest discover -s tests -p test_site_package.py
+python scripts/package_site.py --output TANOKAMI-site.zip
+```
+
+このZIPだけを[ダイレクトアップロード](https://developers.cloudflare.com/pages/get-started/direct-upload/)で本番に反映します。受信機、書き込みツール、ファームウェア、実測データは含めません。公開後はトップから導入ガイド、対応センサー、検証データを開き、画像とリンクを確認します。`/writer/` は404です。
+
+`public-site/index.html` の手順とセンサー一覧を各ページで再利用します。編集箇所は [サイトの構成と本文](scripts/site_pages.py) と [ZIP生成処理](scripts/package_site.py) です。生成時に `robots.txt`、`sitemap.xml`、`llms.txt`、`index.md` も更新します。公開資料は検索、AIによる参照と学習を許可しています。
 
 ## 1. 配布物の構成
 
