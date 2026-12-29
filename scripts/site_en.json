@@ -265,7 +265,7 @@
   "GitとGo 1.27.5を用意し、ターミナルで次のコマンドを順に実行します。": "Install Git and Go 1.27.5, then run these commands in a terminal.",
   "ブラウザーで": "Open",
   "を開きます。終了時はターミナルで Ctrl+C を押します。": "in your browser. Press Ctrl+C in the terminal to stop the receiver.",
-  "この方法では、操作中のパソコンからだけ画面を開けます。ソース公開版には、子機に書き込むファームウェアの実行ファイルは含まれません。実際に測るには、LANの設定とファームウェアのビルドが必要です。": "Only this computer can access the dashboard with these settings. The source release omits compiled node firmware. To receive readings, configure LAN access and build the firmware. ",
+  "この方法では、操作中のパソコンからだけ画面を開けます。ソース公開版には、子機に書き込むファームウェアの実行ファイルは含まれません。実際に測るには、LANの設定とファームウェアのビルドが必要です。": "Only this computer can access the dashboard with these settings. The source release omits compiled node firmware. To receive readings, configure LAN access and build the firmware.",
   "配線とビルドの手順": "Wiring and build instructions (Japanese)",
   "Windows 11 x64 ・ Wi-Fi": "Windows 11 x64 · Wi-Fi",
   "最初の1台をつなぐ": "Connect your first node",
