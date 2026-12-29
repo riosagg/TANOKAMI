@@ -1,0 +1,11 @@
+# TANOKAMI
+
+> TANOKAMI is free, open-source software for field and greenhouse monitoring. Keep sensor readings on your own computer and compare changes over time.
+
+- [Overview](https://tanokami.tooluu.co.uk/en/index.md)
+- [Getting started](https://tanokami.tooluu.co.uk/en/guide/)
+- [Dashboard screens](https://tanokami.tooluu.co.uk/en/guide/#screens)
+- [Sensors and connections](https://tanokami.tooluu.co.uk/en/sensors/)
+- [Reading the charts](https://tanokami.tooluu.co.uk/en/data/)
+- [Source code](https://github.com/riosagg/TANOKAMI)
+- [Report a security issue](https://github.com/riosagg/TANOKAMI/blob/main/SECURITY.md)

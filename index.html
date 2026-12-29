@@ -275,6 +275,66 @@ html:has(#image-viewer.keep-gutter[open]){scrollbar-gutter:stable}
  .tour-menu a[aria-current]:after{display:none}
  .tour-view figure{margin-top:12px}
 }
+nav .language{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+ font-size:14px;letter-spacing:0;color:var(--leaf);min-height:40px}
+nav .language:before{content:"";width:16px;height:16px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23176348' stroke-width='1.5'%3E%3Ccircle cx='10' cy='10' r='8.5'/%3E%3Cellipse cx='10' cy='10' rx='3.6' ry='8.5'/%3E%3Cpath d='M2 10h16'/%3E%3C/svg%3E")}
+nav .language:hover{text-decoration:underline}
+nav{position:relative}
+nav .links{margin-left:auto;margin-right:clamp(22px,3.5vw,48px)}
+@media(max-width:960px){
+ nav.site-nav{height:auto;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 0 6px}
+ nav.site-nav .links{width:100%;margin:0;justify-content:space-between;gap:4px;flex-wrap:wrap}
+ nav.site-nav .language{position:absolute;right:0;top:12px}
+ nav:not(.site-nav) .links{margin-right:16px}
+ nav:not(.site-nav) .links a:not(.button){display:none}
+}
+@media(max-width:480px){
+ nav:not(.site-nav){height:auto;flex-wrap:wrap;gap:6px;padding:12px 0}
+ nav:not(.site-nav) .links{margin-left:0;order:3;width:100%}
+}
+html:lang(en) body{font-family:"Segoe UI",system-ui,sans-serif;letter-spacing:0;line-height:1.65}
+html:lang(en) h1,html:lang(en) h2,html:lang(en) h3{letter-spacing:-.025em;line-height:1.18;text-wrap:pretty}
+html:lang(en) h1{font-size:clamp(38px,4.05vw,58px);font-weight:750;letter-spacing:-.04em}
+html:lang(en) .eyebrow,html:lang(en) .label{letter-spacing:.025em}
+html:lang(en) .intro .lead{max-width:28em;line-height:1.65}
+html:lang(en) .intro .lead:not(.cost) br,html:lang(en) .cost br:last-of-type,html:lang(en) .topics br,html:lang(en) .story p br{display:none}
+html:lang(en) .cost strong span{display:inline}
+html:lang(en) .topics summary span{line-height:1.5;max-width:25ch;margin-inline:auto}
+html:lang(en) .story h2 span{display:block;margin:0}
+html:lang(en) .reading .list dt{overflow-wrap:break-word}
+html:lang(en) .catalog button span{letter-spacing:0}
+html:lang(en) .title{letter-spacing:-.02em;text-align:center}
+html:lang(en) .reading h1{font-size:clamp(30px,4vw,44px)}
+html:lang(en) .reading dt strong{font-size:1em}
+html:lang(en) .reading .panel .types li{overflow-wrap:break-word}
+html:lang(en) .tour-menu a{letter-spacing:0}
+html:lang(en) .guide>p{max-width:46em;margin-inline:auto}
+html:lang(en) .jump{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px}
+html:lang(en) .panel header{gap:8px}
+html:lang(en) figure a:focus-visible{outline-offset:3px}
+html:lang(en) .actions{flex-wrap:wrap;gap:12px}
+@media(max-width:850px){
+ html:lang(en) .intro .lead{margin-inline:auto}
+ html:lang(en) .topics summary span{margin-inline:0;max-width:none}
+ html:lang(en) h1{font-size:clamp(30px,7.2vw,44px)}
+}
+@media(max-width:680px){
+ html:lang(en) .catalog strong{font-size:14px;gap:3px}
+ html:lang(en) .catalog strong:after{left:calc(100% + 5px)}
+ html:lang(en) .catalog button span{font-size:13px;line-height:1.35}
+ html:lang(en) .catalog button:not(.wireless){justify-content:space-between}
+ html:lang(en) .catalog button.wireless{justify-content:center;padding-right:14px;gap:10px}
+ html:lang(en) .catalog .wireless b{font-size:clamp(15px,5vw,19px)}
+ html:lang(en) .panel .types{grid-template-columns:1fr}
+ html:lang(en) .topics summary{line-height:1.3}
+ html:lang(en) .actions .button{font-size:14px;padding:10px 15px;gap:8px}
+ html:lang(en) nav.site-nav .links{font-size:clamp(12px,3.45vw,15px)}
+}
+@media(max-width:390px){
+ html:lang(en) .actions{gap:8px}
+ html:lang(en) .actions .button{padding-inline:11px;font-size:13px}
+ html:lang(en) nav.site-nav .links{font-size:12px}
+}
 </style>
 </head>
 <body id="top">
@@ -282,6 +342,7 @@ html:has(#image-viewer.keep-gutter[open]){scrollbar-gutter:stable}
 <a href="#top" class="brand">
 <img src="images/tanokami.png" width="42" height="42" alt="">TANOKAMI</a>
 <div class="links"><a href="#features">できること</a><a href="#screen">測定画面</a><a href="#records">データ管理</a><a href="#help">よくある質問</a><a class="button" href="#start">導入ガイド <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a></div>
+<a class="language" hreflang="en" lang="en" href="/TANOKAMI/en/">English</a>
 </nav>
 <main>
 <section class="intro" aria-labelledby="headline">
@@ -415,7 +476,7 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
 </article>
 <article>
 <div><p class="label">06 ／ 07</p><h3>Wi-Fiと設置場所を登録する</h3>
-<p>Wi-Fi名とパスワードを入力し、設置場所と作物を選びます。［内容を確認］で子機とセンサーを確かめ、確認欄にチェックを入れて［設定を保存］を押します。</p><p>子機がパソコンに接続するための鍵は自動で作成されます。</p><a href="images/review.png">保存前の確認画面を見る →</a></div>
+<p>Wi-Fi名とパスワードを入力し、設置場所と作物を選びます。［内容を確認］で子機とセンサーを確かめ、確認欄にチェックを入れて［設定を保存］を押します。</p><p>子機がパソコンに接続するための鍵は自動で作成されます。</p><a href="images/review.png" data-image-width="832" data-image-height="567">保存前の確認画面を見る →</a></div>
 <figure><a href="images/wifi.png"><img loading="lazy" src="images/wifi.png" width="832" height="582" alt="通信と設置場所の入力欄を拡大"></a></figure>
 </article>
 <article id="receive">
@@ -566,29 +627,39 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
 </dialog>
 <script>
 (() => {
+  const english = document.documentElement.lang === 'en';
+  const language = document.querySelector('.site-nav .language');
+  if (language) {
+    const syncAnchor = () => {
+      language.hash = document.getElementById(location.hash.slice(1)) ? location.hash : '';
+    };
+    window.addEventListener('hashchange', syncAnchor);
+    syncAnchor();
+  }
   const viewer = document.getElementById('image-viewer');
   if (!viewer.showModal) return;
   const frame = document.getElementById('image-frame');
   const zoom = document.getElementById('image-zoom');
   function setZoom(enlarged, x = .5, y = .5) {
     viewer.classList.toggle('zoomed', enlarged);
-    zoom.querySelector('span').textContent = enlarged ? '全体表示' : '拡大';
+    zoom.querySelector('span').textContent = english
+      ? (enlarged ? 'Fit image' : 'Zoom in') : (enlarged ? '全体表示' : '拡大');
     frame.tabIndex = enlarged ? 0 : -1;
     frame.scrollLeft = enlarged ? frame.scrollWidth * x - frame.clientWidth / 2 : 0;
     frame.scrollTop = enlarged ? frame.scrollHeight * y - frame.clientHeight / 2 : 0;
   }
-  for (const link of document.querySelectorAll('figure a[href]')) {
+  for (const link of document.querySelectorAll('figure a[href], a[data-image-width]')) {
     const thumb = link.querySelector('img');
-    if (!thumb || thumb.src !== link.href) continue;
+    if (thumb ? thumb.src !== link.href : !link.dataset.imageWidth) continue;
     link.setAttribute('aria-haspopup', 'dialog');
     link.setAttribute('aria-controls', viewer.id);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
       event.preventDefault();
-      const image = thumb.cloneNode();
-      image.loading = 'eager';
-      const width = Number(thumb.getAttribute('width')) || thumb.naturalWidth;
-      const height = Number(thumb.getAttribute('height')) || thumb.naturalHeight;
+      const image = new Image();
+      image.alt = thumb ? thumb.alt : link.textContent;
+      const width = Number(thumb ? thumb.getAttribute('width') : link.dataset.imageWidth);
+      const height = Number(thumb ? thumb.getAttribute('height') : link.dataset.imageHeight);
       viewer.style.setProperty('--ratio', width / height || 1);
       viewer.style.setProperty('--original', width + 'px');
       zoom.hidden = false;
@@ -596,9 +667,10 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
         if (image.parentNode !== frame) return;
         zoom.hidden = true;
         const message = document.createElement('p');
-        message.textContent = '画像を読み込めませんでした。';
+        message.textContent = english ? 'Could not load the image.' : '画像を読み込めませんでした。';
         frame.replaceChildren(message);
       });
+      image.src = link.href;
       frame.replaceChildren(image);
       // Preserve an existing desktop scrollbar without narrowing touch screens.
       viewer.classList.toggle('keep-gutter', document.documentElement.clientWidth < window.innerWidth);
