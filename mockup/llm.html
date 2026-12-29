@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TANOKAMI LLM設定</title>
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="subpages.css">
+<link rel="stylesheet" href="text-scale.css">
+<script src="text-size.js"></script>
+<script src="escape.js"></script>
+<script src="api-request.js"></script>
+<link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="weather.css">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 256 256" fill="none" stroke="#eaf2e7" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M128 52 L164 80 H188 V102 H68 V80 H92 Z" stroke-width="22"/><path d="M128 150 V226"/><path d="M48 172 H208"/><path d="M48 172 Q38 172 30 186"/><path d="M208 172 Q218 172 226 186"/><circle cx="128" cy="124" r="26" fill="#eaf2e7" stroke="none"/></svg>
+      </div>
+      <div>
+        <p class="wordmark">TANOKAMI</p>
+        <p class="brand-sub">圃場モニタリング</p>
+      </div>
+    </div>
+    <nav class="nav" aria-label="画面">
+      <button type="button" data-goto="index.html">概要</button>
+      <button type="button" data-goto="history.html">時系列</button>
+      <button type="button" data-goto="devices.html">子機</button>
+      <button type="button" data-goto="sensors.html">子機とセンサー</button>
+      <button type="button" data-goto="alerts.html">アラート<span class="count">2</span></button>
+      <button class="active" type="button" aria-current="page" data-goto="llm.html">LLM設定</button>
+      <button type="button" data-goto="settings.html">設定</button>
+    </nav>
+    <div class="top-actions">
+      <button class="site-select" type="button" data-site>
+        <span class="site-icon" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 20V9l7-4 7 4v11"/><path d="M9 20v-6h6v6"/></svg>
+        </span>
+        <span class="site-text"><strong>第一圃場</strong><span>北区画 ・ ほうれん草</span></span>
+        <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg>
+      </button>
+      <div class="today"><strong>11/20 金</strong><span>06:00 受信</span></div>
+      <button class="icon-btn" type="button" aria-label="再読み込み" data-refresh>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      </button>
+      <div class="avatar" aria-label="アカウント">TK</div>
+    </div>
+  </header>
+
+  <main class="subpage" aria-label="LLM設定">
+    <div class="subhead">
+      <div class="subhead-copy">
+        <p class="eyebrow">LLM ・ 接続と資料</p>
+        <h1>LLM設定</h1>
+        <p class="subhead-desc">センサーデータを入力して使うLLMの接続先・送信範囲・追加資料を管理します。クラウドとローカルを任意に切り替えられます。</p>
+      </div>
+      <div class="subhead-actions">
+        <span class="save-state" id="llmSaveState">最終保存 06:02:18</span>
+        <button class="btn-quiet" type="button" data-assist-open>チャットを試す</button>
+        <button class="btn-quiet" type="button" id="llmTestTop">接続テスト</button>
+        <button class="btn-primary" type="submit" form="llmForm" id="llmSave" disabled>変更を保存</button>
+      </div>
+    </div>
+
+    <form class="subgrid llm-grid" id="llmForm">
+      <section class="card subcard llm-engine" aria-labelledby="engineTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="engineTitle">接続エンジン</h2>
+            <p class="card-meta">センサーデータを渡すLLMと接続方法</p>
+          </div>
+          <span class="pill sage" id="enginePill">クラウド</span>
+        </div>
+        <div class="seg llm-mode" id="llmMode" role="group" aria-label="接続タイプ">
+          <button type="button" class="on" data-mode="cloud" aria-pressed="true">クラウド</button>
+          <button type="button" data-mode="local" aria-pressed="false">ローカル</button>
+          <button type="button" data-mode="custom" aria-pressed="false">カスタム</button>
+        </div>
+
+        <div class="llm-form-grid">
+          <div class="field"><label for="llmProvider">プロバイダー</label><select id="llmProvider"></select></div>
+          <div class="field"><label for="llmEndpoint">エンドポイント</label><input class="input" id="llmEndpoint" type="url" inputmode="url" spellcheck="false" placeholder="https://api.example.com/v1"></div>
+          <div class="field field-wide">
+            <label for="llmModelChoice">回答用モデル</label>
+            <div class="llm-picker">
+              <select id="llmModelChoice"></select>
+              <button type="button" class="mini-btn sage" id="llmDiscover">モデルを取得</button>
+            </div>
+            <input class="input" id="llmModel" type="text" aria-label="モデル名を手入力" placeholder="モデル名を入力" autocomplete="off" autocapitalize="none" spellcheck="false" hidden>
+          </div>
+          <div class="field" id="llmKeyField">
+            <label for="llmKey">APIキー</label>
+            <div class="llm-secret">
+              <input class="input" id="llmKey" type="password" autocomplete="off" spellcheck="false" placeholder="APIキーを入力">
+              <button type="button" id="llmKeyToggle" aria-label="APIキーを表示">表示</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="llm-advanced">
+          <div class="field"><label for="llmTimeout">タイムアウト（秒）</label><input class="input" id="llmTimeout" type="number" min="5" max="120" step="5" value="90"></div>
+          <div class="field"><label for="llmTokens">最大トークン</label><input class="input" id="llmTokens" type="number" min="256" max="8192" step="128" value="4096"></div>
+          <div class="field"><label for="llmTemp">temperature</label><input class="input" id="llmTemp" type="number" min="0" max="1" step="0.1" value="0.2"></div>
+          <div class="field"><label for="llmEffort">思考の深さ</label><select id="llmEffort"><option value="none" selected>なし（速い）</option><option value="low">低</option><option value="medium">中</option><option value="high">高（遅い・丁寧）</option></select></div>
+        </div>
+
+        <div class="llm-test" id="llmTestResult" role="status" aria-live="polite">
+          <span class="dot slate" id="llmTestDot"></span>
+          <span id="llmTestText">未テスト。接続先を確認してテストしてください。</span>
+          <span class="llm-test-time" id="llmTestTime">—</span>
+        </div>
+        <p class="llm-note" id="llmKeyNote">クラウド接続用のAPIキーは受信機の環境変数で設定します。</p>
+      </section>
+
+      <section class="card subcard llm-status" aria-labelledby="statusTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="statusTitle">接続状態</h2>
+            <p class="card-meta">現在の接続とフォールバック</p>
+          </div>
+          <span class="pill neutral" id="llmConnPill">未テスト</span>
+        </div>
+
+        <div class="llm-conn">
+          <span class="llm-conn-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 7V5h6v2"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/></svg>
+          </span>
+          <div class="llm-conn-copy">
+            <strong id="llmConnName">OpenAI ・ gpt-5.1</strong>
+            <p id="llmConnEndpoint">https://api.openai.com/v1</p>
+          </div>
+        </div>
+
+        <div class="llm-status-list">
+          <div class="llm-status-row"><span>接続先</span><strong id="llmStatusProvider">OpenAI</strong></div>
+          <div class="llm-status-row"><span>認証</span><strong id="llmStatusAuth">未設定</strong></div>
+          <div class="llm-status-row"><span>送信データ</span><strong id="llmStatusData">11台 / 8項目</strong></div>
+          <div class="llm-status-row"><span>最終テスト</span><strong id="llmStatusTest">未テスト</strong></div>
+          <div class="llm-status-row"><span>レイテンシ</span><strong id="llmStatusLatency">—</strong></div>
+        </div>
+
+        <div class="llm-fallback">
+          <div class="switch-row">
+            <div class="switch-copy"><strong>ローカルを優先</strong><span>圏外時はクラウドへフォールバック</span></div>
+            <label class="switch"><input type="checkbox" id="llmLocalPriority" aria-label="ローカルを優先"><span></span></label>
+          </div>
+          <div class="field"><label for="llmFallback">フォールバック先</label><select id="llmFallback"></select></div>
+        </div>
+        <p class="llm-note" id="llmConnectionNote">接続テストは受信機から接続先へ問い合わせます。</p>
+      </section>
+
+      <section class="card subcard llm-data" aria-labelledby="dataTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="dataTitle">センサーデータ</h2>
+            <p class="card-meta">LLMに渡す範囲</p>
+          </div>
+        </div>
+
+        <div class="llm-data-block">
+          <span class="llm-data-label">対象子機</span>
+          <div class="seg llm-node-seg" id="llmNodeScope" role="group" aria-label="対象子機">
+            <button type="button" data-scope="all" aria-pressed="false">すべて</button>
+            <button type="button" class="on" data-scope="online" aria-pressed="true">オンライン</button>
+            <button type="button" data-scope="selected" aria-pressed="false">選択中</button>
+          </div>
+        </div>
+
+        <div class="llm-data-block">
+          <span class="llm-data-label">センサー項目</span>
+          <div class="llm-chips" id="llmChips">
+            <button type="button" class="llm-chip on" data-metric="moist" aria-pressed="true">土壌水分</button>
+            <button type="button" class="llm-chip on" data-metric="temp" aria-pressed="true">地温</button>
+            <button type="button" class="llm-chip on" data-metric="ph" aria-pressed="true">pH</button>
+            <button type="button" class="llm-chip on" data-metric="ec" aria-pressed="true">EC</button>
+            <button type="button" class="llm-chip on" data-metric="n" aria-pressed="true">N</button>
+            <button type="button" class="llm-chip on" data-metric="p" aria-pressed="true">P</button>
+            <button type="button" class="llm-chip on" data-metric="k" aria-pressed="true">K</button>
+            <button type="button" class="llm-chip on" data-metric="co2" aria-pressed="true">CO₂</button>
+          </div>
+        </div>
+
+        <div class="llm-two">
+          <div class="field"><label for="llmPeriod">期間</label><select id="llmPeriod"><option value="latest">最新値</option><option value="24h">24時間</option><option value="7d">7日</option></select></div>
+          <div class="field"><label for="llmAgg">集計</label><select id="llmAgg"><option value="raw">そのまま</option><option value="hourly">1時間平均</option><option value="daily">日平均</option></select></div>
+        </div>
+
+        <pre class="llm-payload" id="llmPayload" aria-label="送信データのプレビュー"></pre>
+        <p class="llm-payload-note" id="llmPayloadNote">11台 ・ 8項目 ・ 最新値</p>
+      </section>
+
+      <section class="card subcard llm-docs" id="documents" tabindex="-1" aria-labelledby="docsTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="docsTitle">追加資料</h2>
+            <p class="card-meta" id="ragSummary">回答に使う参考資料</p>
+          </div>
+          <div class="rag-head"><span class="pill neutral" id="llmDocCount">3件</span>
+          <button class="mini-btn sage" id="ragOpen" type="button" aria-haspopup="dialog" hidden>検索設定</button></div>
+        </div>
+        <div class="llm-doc-list" id="llmDocList"></div>
+        <div class="llm-doc-actions">
+          <button class="mini-btn sage" type="button" id="llmAddFile">ファイルを追加</button>
+          <button class="mini-btn" type="button" id="llmAddUrl">URLを追加</button>
+        </div>
+        <input type="file" id="llmFileInput" accept=".pdf,.txt,.md,.csv" multiple hidden>
+        <p class="llm-doc-note" id="llmDocumentNote" role="status">PDF・TXT・MD・CSVは1件10 MiBまで。PDFは文字を選択できるものに限り、300ページ・本文1 MiBまで。</p>
+      </section>
+
+      <section class="card subcard llm-prompt" aria-labelledby="promptTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="promptTitle">プロンプトと応答</h2>
+            <p class="card-meta">AIの役割と出力</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="llmPrompt">システムプロンプト</label>
+          <textarea class="input textarea" id="llmPrompt" rows="4">測定記録や手元の資料を読み解く手伝いをしてください。質問に直接答え、根拠と、まだ分からないことを簡潔に示してください。栽培の相談では、現地で確認できる点を具体的に挙げてください。例えば水やりの相談では、土のどこを確認するか、湿っている場合と乾いている場合で何を見比べるかを説明します。推移を述べるときは、実測範囲が分かれば「記録期間は○時間○分です」のように一度だけ示し、比較できる値で変化を説明してください。</textarea>
+        </div>
+
+        <div class="llm-two">
+          <div class="field"><label for="llmLanguage">回答言語</label><select id="llmLanguage"><option>日本語</option><option>English</option></select></div>
+          <div class="field"><label for="llmTone">出力形式</label><select id="llmTone"><option>簡潔な箇条書き</option><option>短い文章</option><option>詳細レポート</option></select></div>
+        </div>
+
+        <div class="switch-list">
+          <div class="switch-row">
+            <div class="switch-copy"><strong>出典を表示</strong><span>回答に使った資料名を示すようAIに依頼</span></div>
+            <label class="switch"><input type="checkbox" id="llmCitations" checked aria-label="出典を表示"><span></span></label>
+          </div>
+        </div>
+
+        <div class="llm-prompt-actions">
+          <button class="btn-soft" type="button" id="llmPreview">プレビュー</button>
+        </div>
+        <p class="llm-note" id="llmPreviewNote">プレビューはLLMの応答を表示します。数十秒かかることがあります。</p>
+      </section>
+    </form>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-left"><span class="demo-pill">デモデータ</span><span>設定はこのブラウザーに保存します。</span></div>
+    <span class="footer-right">データ基準 2026-11-20 06:00 ・ 次回測定 06:10 ・ LLM 接続設定</span>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<dialog class="sensor-modal" id="ragDialog" aria-labelledby="ragTitle">
+  <div class="modal-head">
+    <div><h2 id="ragTitle">資料の検索設定</h2><p>回答用モデルとは別に保存します。</p></div>
+    <button class="modal-close" type="button" aria-label="閉じる" id="ragClose">×</button>
+  </div>
+  <div class="modal-body">
+    <div class="field"><label for="ragProvider">埋め込み用プロバイダー</label><select id="ragProvider"></select></div>
+    <div id="ragFields">
+      <div class="field"><label for="ragEndpoint">接続先</label><input class="input" type="url" spellcheck="false" autocomplete="off" id="ragEndpoint"></div>
+      <div class="field"><label for="ragModel">埋め込み用モデル</label>
+        <div class="llm-picker"><input class="input" id="ragModel" placeholder="モデル名を入力" autocomplete="off" spellcheck="false">
+        <select id="ragSelect" aria-label="取得した埋め込みモデル" hidden></select>
+        <button class="mini-btn sage" type="button" id="ragDiscover">モデルを取得</button></div>
+      </div>
+      <label id="ragCloud" hidden><input type="checkbox" id="ragConsent">この外部接続先に資料本文・質問を送ることに同意する</label>
+      <div class="rag-feedback"><button class="mini-btn" type="button" id="ragTest">接続テスト</button><span id="ragResult" role="status"></span></div>
+    </div>
+    <div class="rag-feedback rag-index"><span id="ragStatus" role="status"></span>
+      <button class="mini-btn" type="button" id="ragReindex">再索引</button>
+    </div>
+  </div>
+  <div class="modal-foot"><button class="btn-soft" type="button" id="ragCancel">閉じる</button>
+    <button class="btn-primary" type="button" id="ragSave">検索設定を保存</button></div>
+</dialog>
+
+<dialog class="sensor-modal llm-url-modal" id="llmUrlDialog" aria-labelledby="llmUrlTitle">
+  <div class="modal-head">
+    <div>
+      <h2 id="llmUrlTitle">URLを追加</h2>
+      <p>参考資料のURLと表示名を入力します。</p>
+    </div>
+    <button class="modal-close" type="button" id="llmUrlClose" aria-label="閉じる">×</button>
+  </div>
+  <div class="modal-body">
+    <div class="field"><label for="llmUrlName">表示名</label><input class="input" id="llmUrlName" placeholder="栽培ガイド"></div>
+    <div class="field"><label for="llmUrlValue">URL</label><input class="input" id="llmUrlValue" type="url" inputmode="url" placeholder="https://example.com/guide"></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn-soft" type="button" id="llmUrlCancel">キャンセル</button>
+    <button class="btn-primary" type="button" id="llmUrlAdd">追加</button>
+  </div>
+</dialog>
+
+<dialog class="sensor-modal llm-preview-modal" id="llmPreviewDialog" aria-labelledby="llmPreviewTitle">
+  <div class="modal-head">
+    <div>
+      <h2 id="llmPreviewTitle">プレビュー</h2>
+      <p>送信データと応答のサンプルを確認します。</p>
+    </div>
+    <button class="modal-close" type="button" id="llmPreviewClose" aria-label="閉じる">×</button>
+  </div>
+  <div class="llm-preview-body">
+    <p class="llm-preview-label">送信データ</p>
+    <pre class="llm-preview-block" id="llmPreviewPayload"></pre>
+    <p class="llm-preview-label">応答プレビュー</p>
+    <pre class="llm-preview-block" id="llmPreviewAnswer"></pre>
+  </div>
+  <div class="modal-foot">
+    <button class="btn-soft" type="button" id="llmPreviewDone">閉じる</button>
+  </div>
+</dialog>
+
+<script src="pages.js"></script>
+<script src="field-data.js"></script>
+<script src="live-data.js" data-nodes-only></script>
+<script src="llm-live.js"></script>
+<script src="llm-page.js"></script>
+<link rel="stylesheet" href="dashboard-consult.css">
+<script src="consult-library.js"></script>
+<script src="dashboard-consult.js"></script>
+<script src="assistant.js"></script>
+<script src="weather-tools.js"></script>
+<script src="weather.js"></script>
+</body>
+</html>

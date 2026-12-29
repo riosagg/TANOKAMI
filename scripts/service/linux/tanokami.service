@@ -1,0 +1,42 @@
+[Unit]
+Description=TANOKAMI 農業IoT 土壌センサー受信サーバ
+Documentation=file://__INSTALL_DIR__/README.txt
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__INSTALL_DIR__
+ExecStart=__INSTALL_DIR__/tanokami
+Environment=TANOKAMI_DATA_DIR=__INSTALL_DIR__/data
+
+# API キー（セキュリティレビュー指摘2）。
+# 非ループバック待受にはこのファイルで鍵と待受を設定します
+# （main.go の checkAuthForListen）。install-service.sh が生成します。
+EnvironmentFile=-__INSTALL_DIR__/tanokami.env
+
+# 専用の非特権ユーザーで動かす（セキュリティレビュー指摘3）。
+# install-service.sh が root 所有の場所へ配置し、このユーザーを作ります。
+User=__SERVICE_USER__
+Group=__SERVICE_USER__
+UMask=0077
+
+Restart=on-failure
+RestartSec=10
+# 異常終了を繰り返す場合に無限ループしないよう制限する
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+# ログは journald に出す（journalctl -u tanokami で見られる）
+StandardOutput=journal
+StandardError=journal
+
+# 書き込みはデータディレクトリだけに限定する（可能な範囲で）
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=__INSTALL_DIR__/data __INSTALL_DIR__/logs
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

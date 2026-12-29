@@ -1,0 +1,30 @@
+*{box-sizing:border-box}
+:root{font:16px/1.7 "Yu Gothic UI","Meiryo",sans-serif;color:#192f29;background:#f1f4ee;--paper:white;--soft:#f1f6ef;--line:#d9e3d8;--green:#28674a}
+body{max-width:628px;margin:auto;padding:clamp(16px,5vw,52px) 18px}
+header,.board,label,footer{display:flex;align-items:center;gap:12px}
+header{font-weight:800;letter-spacing:.13em;margin-bottom:24px}
+header svg{fill:#28674a}
+header path{stroke:#edf3e7;stroke-width:5;fill:none}
+header circle{fill:white}
+main{border:1px solid var(--line);background:var(--paper);border-radius:22px;padding:clamp(20px,5vw,40px);box-shadow:0 10px 32px #213d2410}
+.label,h2{color:var(--green);font-weight:700;margin:0;font-size:.87rem;letter-spacing:.04em}
+h1{font-size:clamp(1.32rem,5vw,1.85rem);line-height:1.4;margin:6px 0 24px}
+.board,section{background:var(--soft);padding:16px 20px;border-radius:14px}
+.board svg{width:23%;margin-right:4%}
+strong{font-size:clamp(1rem,4vw,1.3rem)}
+span{display:block;font-size:.85rem}
+ol{padding-left:24px;margin:24px 0}
+li{margin:7px 0}
+li::marker{font-weight:bold;color:var(--green)}
+label{border-top:1px solid var(--line);padding:19px 0;font-size:.92rem;cursor:pointer}
+input{margin:0;accent-color:#28674a;flex:none;width:19px;height:19px}
+button{background:#28674a;color:white;width:100%;border:0;border-radius:12px;font:inherit;font-weight:700;padding:13px;cursor:pointer}
+button:hover:enabled{background:#174832}
+button:disabled{opacity:.55;cursor:default}
+progress{width:100%;accent-color:var(--green);margin-top:16px}
+[role=status]{margin:14px 0 0;font-size:.93rem;font-weight:600}
+[role=status]:empty{display:none}
+section{margin-top:16px}
+footer{font-size:.82rem;justify-content:space-between;flex-wrap:wrap;margin:18px 4px}
+a{color:var(--green)}
+@media(prefers-color-scheme:dark){:root{color:#eef5ed;background:#12201c;--paper:#1f302a;--soft:#2a4136;--line:#3a5146;--green:#addaba}}

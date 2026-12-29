@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>子機のUSB書き込み | TANOKAMI</title>
+<link rel="stylesheet" href="./install.css">
+<link rel="icon" href="data:,">
+<script src="./usb-ports.js"></script>
+<script type="module" src="./install.js"></script>
+</head>
+<body>
+<header><svg viewBox="0 0 64 64" width="35" aria-hidden="true"><rect width="64" height="64" rx="15"/><path d="M32 12l9 8h6v6H17v-6h6zM32 37v19M12 43h40M12 43q-4 0-4 4m44-4q4 0 4 4"/><circle cx="32" cy="31" r="2"/></svg>TANOKAMI</header>
+<main>
+<p class="label">Wi-Fi 子機　 /　USBセットアップ</p>
+<h1>新しい子機に書き込む</h1>
+<div class="board">
+<svg viewBox="0 0 120 100" width="112" fill="none" aria-hidden="true">
+<rect x="18" y="6" width="89" height="88" rx="9" fill="#173d31"/>
+<path d="M22 13H104M22 87H104" stroke="#edbd68" stroke-width="8" stroke-dasharray="6 6"/>
+<rect x="42" y="22" width="45" height="56" rx="4" fill="#dadfd9"/>
+<path d="M50 32h28M50 37h20M50 67h14" stroke="#88988d" stroke-width="2"/>
+<rect x="4" y="34" width="33" height="32" rx="4" fill="#a9bcb5"/><path d="M10 40v20" stroke="white" stroke-width="3"/>
+<circle cx="97" cy="50" r="6" stroke="#edbd68" stroke-width="3"/></svg>
+<div><strong>ESP32-C3 / S3</strong><span>C3　4・8 MB<br>S3　4・8・16 MB</span></div>
+</div>
+<ol>
+<li>通信できるUSBケーブルで、新しい基板をPCにつなぎます。</li>
+<li>USBポートを選ぶと、チップと容量を確認して対応するファームを書き込みます。</li>
+</ol>
+<label><input type="checkbox" id="consent">新しい基板のプログラムを上書きします</label>
+<button id="flash" disabled>USBを選んで書き込む</button>
+<progress hidden max="100" aria-label="書き込みの進み具合"></progress>
+<p role="status" aria-live="polite"></p>
+<section id="next" hidden><h2>続いてダッシュボードで登録</h2>一度USBを抜き、受信機のPCで［子機とセンサー］→［＋ 子機を追加］へ進みます。USB接続で［書き込み済み］を選びます。</section>
+<noscript>JavaScriptを有効にして開いてください。</noscript>
+</main>
+<footer>Wi-Fiと鍵は手元の受信機で設定します。<br>
+<a href="./firmware-notices.txt" target="_blank" rel="noopener">ファームのライセンス（LGPLほか）</a> ·
+<a href="./firmware-source.zip" download>ソースと再ビルド手順</a> ·
+<a href="./xiao-licenses.txt" target="_blank" rel="noopener">書き込みツールのライセンス</a></footer>
+</body></html>

@@ -1,0 +1,141 @@
+#weatherPanel[hidden], #openWeather[hidden], #weatherDialog [hidden], #wxCompare[hidden], #wxForecast[hidden], #wxWorkspace [hidden] { display: none !important; }
+#weatherOverview, #weatherPanel, #weatherDialog, #wxWorkspace, #wxForecast {
+  --wx-bg: #fff; --wx-text: #1b3024; --wx-sub: #506355; --wx-line: #d6e2d4;
+  --wx-accent: #256348; --wx-tint: #eff5ec; --wx-danger: #a8362b;
+  color: var(--wx-text); font: inherit; font-size: 14px; line-height: 1.5;
+  background: var(--wx-bg); border: 1px solid var(--wx-line); border-radius: 20px;
+}
+html[data-theme="dark"] #weatherOverview, #weatherPanel.wx-dark, #weatherDialog.wx-dark, #wxWorkspace.wx-dark, #wxForecast.wx-dark {
+  color-scheme: dark; --wx-bg: #19251f; --wx-text: #edf6ee; --wx-sub: #b1c7ba; --wx-line: #384f43;
+  --wx-accent: #a7dab4; --wx-tint: #263b30; --wx-danger: #ffaca2;
+}
+#weatherPanel { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; padding: 14px 20px; margin-bottom: 16px; }
+#weatherPanel .wx-place { max-width: 260px; overflow-wrap: anywhere; padding-left: 14px; border-left: 3px solid var(--wx-accent); }
+#weatherPanel small, #weatherPanel .wx-meta { display: block; font-size: 12px; color: var(--wx-sub); }
+#weatherPanel strong { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+#weatherPanel .wx-values { flex: 1 1 370px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-evenly; }
+#weatherPanel .wx-meta { margin-left: auto; line-height: 1.8; }
+#weatherPanel a, #weatherDialog a { color: var(--wx-accent); text-decoration: underline; text-underline-offset: 3px; }
+#weatherPanel button, #weatherDialog button, .wx-ui button {
+  font: inherit; border-radius: 24px; font-weight: 600; color: var(--wx-accent); background: var(--wx-tint);
+  border: 0; padding: 9px 16px; cursor: pointer; white-space: nowrap;
+}
+#weatherPanel button:hover, #weatherDialog button:hover { box-shadow: inset 0 0 0 1px currentColor; }
+#weatherDialog { width: min(500px, 94vw); max-height: 92dvh; margin: auto; padding: 22px; box-shadow: 0 22px 80px #0003; overflow: auto; }
+#weatherDialog::backdrop { background: #0b201975; }
+#weatherDialog header, #weatherDialog footer, #weatherDialog .wx-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#weatherDialog h2 { font-size: 21px; margin: 0; color: inherit; }
+#weatherDialog #wxClose { padding: 0; width: 36px; height: 36px; font-size: 22px; }
+#weatherDialog fieldset { display: grid; gap: 14px; padding: 0; border: 0; min-width: 0; margin: 18px 0; }
+#weatherDialog .wx-pair { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 12px; }
+#weatherDialog label { display: grid; gap: 6px; font-weight: 600; min-width: 0; }
+#weatherDialog select, #weatherDialog input:not([type=checkbox]) {
+  font: inherit; font-weight: 400; color: inherit; background: var(--wx-bg); border: 1px solid var(--wx-line);
+  border-radius: 10px; width: 100%; min-width: 0; height: 44px; padding: 0 10px;
+}
+#weatherDialog #wxTerms { font-size: 13px; color: var(--wx-sub); }
+#weatherDialog #wxTerms:empty, #weatherDialog #wxMessage:empty { display: none; }
+#weatherDialog #wxChoices { margin-top: 10px; }
+#weatherDialog .wx-consent { display: flex; align-items: flex-start; gap: 9px; font-weight: 400; }
+#weatherDialog input[type=checkbox] { flex: none; width: 18px; height: 18px; accent-color: #256348; margin-top: 2px; }
+#weatherDialog #wxMessage { padding: 12px; border-radius: 12px; background: var(--wx-tint); margin: 16px 0 0; overflow-wrap: anywhere; }
+#weatherDialog .wx-error, #weatherDialog #wxDisable { color: var(--wx-danger); }
+#weatherDialog footer { margin-top: 20px; border-top: 1px solid var(--wx-line); padding-top: 16px; flex-wrap: wrap; }
+#weatherDialog button[type=submit] { margin-left: auto; background: var(--wx-accent); color: var(--wx-bg); }
+#weatherDialog #wxDisable { background: transparent; padding-inline: 4px; }
+#weatherDialog :disabled { cursor: default; opacity: .65; }
+@media(max-width:660px) {
+  #weatherPanel { padding: 14px; gap: 14px; }
+  #weatherPanel .wx-place { flex: 1; }
+  #weatherPanel button { order: 1; padding-inline: 12px; }
+  #weatherPanel .wx-values { order: 2; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); flex-basis: 100%; }
+  #weatherPanel .wx-meta { order: 3; margin: 0; }
+  #weatherDialog { padding: 16px; }
+  #weatherDialog .wx-pair { grid-template-columns: minmax(0,1fr); }
+}
+#wxExtras { display: grid; gap: 9px; background: var(--wx-tint); border-radius: 14px; padding: 12px; }
+#wxForecast { margin: -6px 0 16px; padding: 14px 20px; }
+.wx-ui .wx-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.wx-ui .wx-line button:last-child { margin-left: auto; }
+.wx-ui h3, .wx-ui h2 { margin: 0; font-size: 17px; color: inherit; }
+.wx-ui .wx-total { color: var(--wx-accent); font-weight: 650; }
+.wx-ui .wx-muted, .wx-ui small, .wx-ui .wx-note { color: var(--wx-sub); font-size: 12px; }
+.wx-ui .wx-credit, .wx-ui .wx-warning { display: block; margin-top: 6px; }
+.wx-ui a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.wx-hours { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 8px; margin: 10px 0; }
+.wx-hour[hidden] { display: none; }
+.wx-hour { background: var(--wx-tint); padding: 12px; border-radius: 14px; display: grid; gap: 3px; font-variant-numeric: tabular-nums; }
+.wx-hour .wx-figure { font-size: 21px; font-weight: 650; }
+.wx-hour .wx-rain { color: var(--wx-accent); font-weight: 600; font-size: 13px; }
+#wxWorkspace { padding: 0; width: min(820px,95vw); max-height: 94dvh; margin: auto; box-shadow: 0 22px 80px #0003; overflow: auto; }
+#wxWorkspace::backdrop { background: #0b201975; }
+#wxWorkspace { scroll-padding-block: 80px; }
+#weatherOverview { width: min(1010px,95vw); max-height: 94dvh; margin: auto; padding: clamp(14px,2vw,26px); box-shadow: 0 24px 72px #0003; overflow: auto; }
+#weatherOverview::backdrop { background: #11251c70; backdrop-filter: blur(3px); }
+#weatherOverview header { margin-bottom: 14px; }
+#weatherOverview header button { padding: 0; width: 36px; height: 36px; font-size: 21px; }
+#weatherOverview h2 { font-size: 21px; }
+#weatherStatus { margin: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#weatherOverview #weatherPanel { background: var(--wx-tint); border: none; }
+#weatherOverview #weatherPanel button { background: var(--wx-bg); }
+#weatherOverview #wxForecast { padding: 0; margin: 0; border: none; }
+#wxForecast .wx-periods { display: flex; flex-wrap: wrap; padding: 3px; gap: 2px; margin-left: auto; border-radius: 18px; background: var(--wx-tint); }
+#wxForecast .wx-periods button { padding: 6px 12px; font-size: 13px; margin: 0; }
+#wxForecast .wx-periods button[aria-pressed=true] { background: var(--wx-accent); color: var(--wx-bg); }
+@media(min-width:950px) {
+  #weatherOverview .wx-hours { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  #weatherOverview .wx-hour { padding: 9px; }
+}
+#wxWorkspace > .wx-line { position: sticky; z-index: 1; background: var(--wx-bg); padding: 14px 22px; }
+#wxWorkspace header { top: 0; border-bottom: 1px solid var(--wx-line); }
+#wxWorkspace footer { bottom: 0; border-top: 1px solid var(--wx-line); }
+#wxWorkspace footer:empty, #wxWorkspace p:empty { display: none; }
+#wxWorkspace .wx-body { padding: 16px 22px; overflow-wrap: anywhere; }
+#wxWorkspace .wx-fields { display: grid; gap: 14px; }
+#wxWorkspace .wx-place-line { color: var(--wx-accent); font-weight: 650; margin-bottom: 12px; }
+#wxWorkspace .wx-controls { display: grid; grid-template-columns: repeat(auto-fit,minmax(143px,1fr)); gap: 12px; }
+#wxWorkspace .wx-select { display: grid; gap: 5px; font-weight: 600; min-width: 0; }
+#wxWorkspace select, #wxWorkspace textarea {
+  appearance: auto; width: 100%; min-width: 0; padding: 10px; border-radius: 10px;
+  border: 1px solid var(--wx-line); color: inherit; background: var(--wx-bg); font: inherit; font-weight: 400;
+}
+#wxWorkspace textarea { resize: vertical; min-height: 76px; }
+#wxWorkspace .wx-options { display: flex; flex-wrap: wrap; gap: 10px 16px; padding: 0; margin: 0; min-width: 0; border: 0; }
+#wxWorkspace legend { padding: 0 0 7px; font-weight: 650; }
+#wxWorkspace .wx-check { display: flex; align-items: flex-start; gap: 6px; font-weight: 400; }
+#wxWorkspace input { width: 100%; accent-color: #368154; }
+#wxWorkspace input[type=checkbox] { appearance: auto; width: 17px; height: 17px; flex-shrink: 0; margin: 2px 0; }
+#wxWorkspace .wx-main { color: var(--wx-bg); background: var(--wx-accent); }
+#wxWorkspace p { margin: 0; }
+#wxWorkspace p[role=status] { padding: 0 22px 15px; font-size: 14px; }
+#wxWorkspace .wx-failure { color: var(--wx-danger); }
+#wxWorkspace .wx-target, #wxWorkspace output { display: block; padding: 12px; border-radius: 12px; background: var(--wx-tint); }
+#wxWorkspace pre, #wxWorkspace .wx-answer { font: inherit; line-height: 1.8; white-space: pre-wrap; margin: 14px 0; }
+#wxWorkspace details { border: 1px solid var(--wx-line); border-radius: 12px; padding: 0 12px; min-width: 0; }
+#wxWorkspace summary { cursor: pointer; color: var(--wx-accent); padding: 11px 0; font-weight: 600; }
+#wxWorkspace details[open] > :not(summary) { margin-bottom: 14px; }
+#wxWorkspace .wx-review > * + * { margin-top: 10px; }
+#wxWorkspace .wx-question { display: block; font-size: 1.1em; white-space: pre-wrap; }
+#wxWorkspace .wx-answer ul { padding-left: 1.5em; list-style: disc; }
+#wxWorkspace .wx-answer h3 { font-size: 1.1em; margin: 18px 0 6px; }
+#wxWorkspace .wx-answer p + p { margin-top: 10px; }
+#wxWorkspace .wx-plot:not(:empty) { margin-top: 18px; }
+#wxWorkspace .wx-plot small { display: block; margin: 6px 0; }
+#wxWorkspace canvas { display: block; width: 100%; margin-top: 14px; }
+#odAssistForm .wx-consult { color: var(--sage); background: var(--surface-soft); padding: 6px 11px; border: 1px solid var(--line); border-radius: 24px; font: inherit; font-size: 13px; margin-bottom: 8px; cursor: pointer; }
+@media(max-width:1100px) { .wx-hours { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media(max-width:660px) {
+  #wxForecast { padding: 14px; }
+  .wx-hours { grid-template-columns: 1fr; }
+  .wx-hour { grid-template-columns: 1fr 1fr; gap: 4px; align-items: center; }
+  .wx-hour .wx-figure { text-align: right; font-size: 17px; }
+  .wx-hour .wx-rain { text-align: right; }
+  .wx-hour small:last-child { grid-column: 1/-1; }
+  #wxWorkspace .wx-body, #wxWorkspace > .wx-line { padding: 13px; }
+  #wxWorkspace .wx-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #wxWorkspace .wx-line { gap: 6px; }
+  #wxWorkspace footer { position: static; }
+  #wxWorkspace .wx-target { font-size: 12px; }
+  #wxWorkspace .wx-fields { gap: 11px; }
+  #wxWorkspace button { padding-inline: 12px; }
+}

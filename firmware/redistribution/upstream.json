@@ -1,0 +1,141 @@
+{
+  "idf": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-idf/a45de8ccca14543ede6e6342f1e16931a9c601ac/LICENSE",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "notice": "idf.txt"
+  },
+  "arduino": {
+    "url": "https://raw.githubusercontent.com/espressif/arduino-esp32/3.3.13/LICENSE.md",
+    "sha256": "62e54861b30e953735dc187f036917c588665dbe3c5dd88449e34317608bbf5e",
+    "notice": "arduino.txt"
+  },
+  "freeRTOS": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-idf/a45de8ccca14543ede6e6342f1e16931a9c601ac/components/freertos/FreeRTOS-Kernel/LICENSE.md",
+    "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1",
+    "notice": "freeRTOS.txt"
+  },
+  "wpa": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-idf/a45de8ccca14543ede6e6342f1e16931a9c601ac/components/wpa_supplicant/COPYING",
+    "sha256": "a87ac4e333d0f120408a9d814e40c3672cd27f365af89b4f2f6631f7a9338953",
+    "notice": "wpa.txt"
+  },
+  "wpa-readme": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-idf/a45de8ccca14543ede6e6342f1e16931a9c601ac/components/wpa_supplicant/README",
+    "sha256": "17ccbcf4b17a910795292fb4a95f4742d2ecda37d06fcf20d60ffbd70cfbc609",
+    "notice": "wpa-readme.txt"
+  },
+  "esp_bt": {
+    "url": "https://raw.githubusercontent.com/espressif/esp32c3-bt-lib/0a08c4b32f3666003080b662a1a61794da24ff0f/LICENSE",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "notice": "idf.txt"
+  },
+  "esp_coex": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-coex-lib/fa152b3b6b2e3c5e3a57e55fcf4b005a4e28cef9/LICENSE",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "notice": "idf.txt"
+  },
+  "esp_phy": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-phy-lib/5695f4f38108658bc4a33e4712c1ebcb34911434/LICENSE",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "notice": "idf.txt"
+  },
+  "esp_wifi": {
+    "url": "https://raw.githubusercontent.com/espressif/esp32-wifi-lib/dfacd38ed312995b46297f53b951c84634313490/LICENSE",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "notice": "idf.txt"
+  },
+  "tlsf": {
+    "url": "https://raw.githubusercontent.com/espressif/tlsf/2867f6883a12920b1969ff9624c0ab0e4185c2ce/include/tlsf.h",
+    "sha256": "69799f4f1e7c5f8d3a35e89f5efb8014aa00e6e49f96939b93fc39ceb95d0e8b",
+    "notice": "tlsf.txt"
+  },
+  "tlsf-bsd": {
+    "url": "https://raw.githubusercontent.com/mattconte/tlsf/master/tlsf.h",
+    "sha256": "de0d23e8c87a0a8e65fb5c4b7230978040192d41e5eed406a9a3ba34af883da5",
+    "notice": "tlsf-bsd.txt"
+  },
+  "cJSON": {
+    "url": "https://raw.githubusercontent.com/DaveGamble/cJSON/b2890c8d76bbb64e710585ebc0a917196b9c67e7/LICENSE",
+    "sha256": "a36dda207c36db5818729c54e7ad4e8b0c6fba847491ba64f372c1a2037b6d5c",
+    "notice": "cJSON.txt"
+  },
+  "lwip": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-lwip/c6f2f878e7b0f86033214b85547d579be43351e3/COPYING",
+    "sha256": "ef4aac92e05e87cd1cdc140870ed52206ba03d4a7fe46c1e11d7ffa6c87d252b",
+    "notice": "lwip.txt"
+  },
+  "mbedtls": {
+    "url": "https://raw.githubusercontent.com/espressif/mbedtls/2b96dd8eebe880f304c69976b3c2fa0c5100cbb6/LICENSE",
+    "sha256": "9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b",
+    "notice": "mbedtls.txt"
+  },
+  "protobuf-c": {
+    "url": "https://raw.githubusercontent.com/protobuf-c/protobuf-c/abc67a11c6db271bedbb9f58be85d6f4e2ea8389/LICENSE",
+    "sha256": "b8999cb392cc5bbe8cd679de59584ad8d2f26033123e76f1d662fa14b9d4f287",
+    "notice": "protobuf-c.txt"
+  },
+  "littlefs-port": {
+    "url": "https://raw.githubusercontent.com/joltwallet/esp_littlefs/v1.23.1/LICENSE",
+    "sha256": "b6bbf3bd17c2b5532bc25a7acf1760faac0b995d6e0ad8bec29435166727d4c5",
+    "notice": "littlefs-port.txt"
+  },
+  "littlefs": {
+    "url": "https://raw.githubusercontent.com/littlefs-project/littlefs/6cb4e86540eca0d9ba62500a298385c9d863c8be/LICENSE.md",
+    "sha256": "0cb4ff1daf5fdc1359c6a6ee3116092f08fc100c9d58b1b77ab17bfd801f856d",
+    "notice": "littlefs.txt"
+  },
+  "diag-license": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-insights/e27601045e900786333a6c23ebfaf8b18925fa24/components/esp_diagnostics/LICENSE",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "notice": "idf.txt"
+  },
+  "prov-license": {
+    "url": "https://raw.githubusercontent.com/espressif/idf-extra-components/2eaf9375478f8867204fcd9ae1ffd43662288b98/network_provisioning/LICENSE",
+    "sha256": "f0f612d1627194ddd07c8b5b238a514ae9794632e5470c00f16237def7dc2246",
+    "notice": "prov-license.txt"
+  },
+  "xtensa": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-idf/a45de8ccca14543ede6e6342f1e16931a9c601ac/components/xtensa/xtensa_vectors.S",
+    "sha256": "a30ba32b79b4f16463421fbf50c9a6b4bec3d1971faea89211e9c7b12bc535f0",
+    "notice": "xtensa.txt"
+  },
+  "micro-ecc": {
+    "url": "https://raw.githubusercontent.com/kmackay/micro-ecc/24c60e243580c7868f4334a1ba3123481fe1aa48/LICENSE.txt",
+    "sha256": "ffd8b033d2df7568c25a98866bd92b1656f7da82d7f813c0b2eb85ec36611193",
+    "notice": "micro-ecc.txt"
+  },
+  "esp-micro": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-idf/a45de8ccca14543ede6e6342f1e16931a9c601ac/components/bt/common/tinycrypt/LICENSE",
+    "sha256": "270e0b63ce74421f1ccaaf03f9c7daa430cdb16c9856259ca4c2e3c74880d589",
+    "notice": "esp-micro.txt"
+  },
+  "idf-newlib": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-idf/a45de8ccca14543ede6e6342f1e16931a9c601ac/components/newlib/COPYING.NEWLIB",
+    "sha256": "0681089a556e93791da82718d68011ba452de245f7f59c3846936304756ac0c0",
+    "notice": "idf-newlib.txt"
+  },
+  "xtensa-s3-libhal": {
+    "url": "https://raw.githubusercontent.com/foss-xtensa/xtensa-hal/b014610edd0096a0fbba4adbbbe124aa0d4a9158/LICENSE",
+    "sha256": "99fe0e410eb6c78dc3fb4f99c85cad87f6688904514e3bfdefdbaf0c53fc7632",
+    "notice": "xtensa-s3-libhal.txt",
+    "build": "https://github.com/espressif/esp-idf/commit/3ce1fa70aa952afd78c0b7790fc50a2f9b55e5aa",
+    "archive": "components/xtensa/esp32s3/libxt_hal.a",
+    "archive_sha256": "4823e6c657199a6726f3163f15e1222edb85a8a33eeaafd2aad0cc06150cc4ec",
+    "git_blob": "c4554e93e872304ca5d9ac01e26533760791182c"
+  },
+  "xtensa-hal": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-idf/a45de8ccca14543ede6e6342f1e16931a9c601ac/components/xtensa/include/xtensa/hal.h",
+    "sha256": "2e54b026691b4c3b166500f011d99fec5f0824a08dff489dff75c43311010f89",
+    "notice": "xtensa-hal.txt"
+  },
+  "idf-attribution": {
+    "url": "https://raw.githubusercontent.com/espressif/esp-idf/a45de8ccca14543ede6e6342f1e16931a9c601ac/docs/en/COPYRIGHT.rst",
+    "sha256": "461b6a126c59fce1ea9182f35b0e4f33b42654acd337d5b83996340e1ad2b581",
+    "notice": "idf-attribution.txt"
+  },
+  "net80211": {
+    "url": "https://raw.githubusercontent.com/freebsd/freebsd-src/releng/12.4/sys/net80211/ieee80211.c",
+    "sha256": "03d7f65c8cea02a87317bcbd36964a17b2055f66fa32d2c6f75a1895fc8ab2ed",
+    "notice": "net80211.txt"
+  }
+}

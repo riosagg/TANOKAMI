@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>USBで子機をセットアップ | TANOKAMI</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect width='256' height='256' rx='48' fill='%23285b40'/%3E%3Cg fill='none' stroke='%23eaf2e7' stroke-width='21' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M128 52L164 80H188V102H68V80H92ZM128 150V226M48 172H208M48 172Q38 172 30 186M208 172Q218 172 226 186'/%3E%3C/g%3E%3Ccircle cx='128' cy='124' r='26' fill='%23eaf2e7'/%3E%3C/svg%3E">
+  <script>if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.dataset.theme = 'dark';</script>
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="theme-dark.css">
+  <link rel="stylesheet" href="sensor-setup.css">
+  <link rel="stylesheet" href="usb-setup.css">
+  <script src="escape.js"></script>
+  <script src="text-size.js"></script>
+  <script src="agriculture-catalog.js" defer></script>
+  <script src="sensor-picker.js" defer></script>
+  <script src="sensor-compatibility.js" defer></script>
+  <script src="sensor-models-data.js" defer></script>
+  <script src="sensor-setup-samples.js" defer></script>
+  <script src="usb-setup.js" defer></script>
+  <script src="usb-ports.js" defer></script>
+  <script src="usb-pair.js" defer></script>
+</head>
+<body class="setup">
+  <header class="setup-bar">
+    <a class="setup-brand" data-guide-link href="sensor-setup.html" aria-label="TANOKAMI センサーの導入ガイド">
+      <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 256 256" fill="none" stroke="#eaf2e7" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M128 52 L164 80 H188 V102 H68 V80 H92 Z"/><path d="M128 150 V226M48 172H208M48 172Q38 172 30 186M208 172Q218 172 226 186"/><circle cx="128" cy="124" r="26" fill="#eaf2e7" stroke="none"/></svg></span>
+      <span>TANOKAMI</span>
+    </a>
+  </header>
+  <main class="setup-main usb-setup">
+    <a class="back-link" data-guide-link href="sensor-setup.html">← センサーの導入ガイド</a>
+    <p id="firstReceiver" role="status" hidden>受信機を確認しています…</p>
+    <h1>新しい子機を追加</h1>
+    <form id="pair" class="pair" autocomplete="off" hidden>
+      <nav aria-label="セットアップの進み具合"><ol id="pairSteps">
+        <li aria-current="step">センサー</li><li>USB接続</li><li>通信設定</li><li>書き込み</li><li>初回受信</li>
+      </ol></nav>
+      <div class="step-panel">
+        <section data-page="0">
+          <div class="gateway-tools" id="pairGateways" hidden>
+            <label>LoRa中継機<select id="pairHub"></select></label>
+            <p role="status" id="pairHubStatus"></p>
+            <button type="button" class="secondary" id="pairHubUpdate">中継機を更新</button>
+            <button type="button" class="secondary" id="pairHubCancel" hidden>キャンセル</button>
+          </div>
+          <h2 tabindex="-1">何を測りますか？</h2>
+          <p>新しい子機はまだUSBにつながず、電源を切った状態で配線してください。</p>
+          <div class="pair-grid">
+            <label>測りたい項目<select id="pairMetric"></select></label>
+            <label>項目名・型番で検索<input id="pairSearch" type="search" placeholder="例　成分量、照度、BH1750"></label>
+            <label class="pair-model-field pair-check" hidden><input type="checkbox" id="pairLater">型番なしで接続し、試し読みしてから登録（Wi-Fi）</label>
+            <label class="pair-model-field">対応センサー<select id="pairModel"></select></label>
+            <a class="pair-model-field" id="pairManual" href="sensors.html#new-metric=">型番なしで子機を手動登録（USB書き込みなし）</a>
+          </div>
+          <div id="pairOptions"></div>
+          <details class="pair-pins">
+            <summary>Wi-Fi共通ファームの初期ピン（GPIO）</summary>
+            <table>
+              <thead><tr><th>接続</th><th>C3<br>USB直結</th><th>C3<br>USB-UART</th><th>S3<br>両方式</th></tr></thead>
+              <tbody>
+                <tr><th>RS485 TX / RX</th><td>21 / 20</td><td>0 / 1</td><td>17 / 18</td></tr>
+                <tr><th>方向 DE / RE</th><td>4</td><td>4</td><td>4</td></tr>
+                <tr><th>I²C SDA / SCL</th><td>6 / 7</td><td>6 / 7</td><td>8 / 9</td></tr>
+                <tr><th>1-Wire / SDI-12</th><td>3</td><td>3</td><td>6</td></tr>
+                <tr><th>パルス / 接点</th><td>10</td><td>10</td><td>7</td></tr>
+              </tbody>
+            </table>
+            <p>基板の端子表と照合してください。自動方向切替の変換基板は DE / RE の配線が不要です。</p>
+          </details>
+          <div id="pairModels"></div>
+          <button class="secondary" id="pairAnother" type="button">＋ 別のセンサーも追加</button>
+        </section>
+        <section data-page="1" hidden>
+          <h2 tabindex="-1" id="pairPlugTitle">新しい子機をUSBでつなぐ</h2>
+          <div class="pair-plug">
+            <svg aria-hidden="true" viewBox="0 0 270 112" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+              <rect x="9" y="15" width="111" height="69" rx="6"/><path d="M9 72h111M64 84v12m-27 0h54"/>
+              <path d="M121 56h21c25 0 10 30 37 30h13" stroke-dasharray="4 4"/>
+              <rect x="183" y="78" width="17" height="15" rx="2"/><path d="M200 82h7v7h-7"/>
+              <rect x="214" y="19" width="45" height="80" rx="5" fill="var(--surface)"/><rect x="223" y="31" width="27" height="36" rx="3"/>
+              <path d="M218 32v46m37-46v46" stroke-dasharray="3 4" stroke-width="3"/><rect x="212" y="80" width="11" height="11" rx="2" fill="var(--surface)"/>
+              <path d="m49 45 10 10 21-23" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div><strong id="pairPlugHint"></strong><p id="pairPlugText"></p></div>
+          </div>
+          <fieldset class="pair-choice" id="pairTransport"><legend>通信方式</legend>
+            <label><input type="radio" name="pairRadio" value="wifi" checked><span>Wi-Fi<small>2.4 GHzのネットワーク</small></span></label>
+            <label><input type="radio" name="pairRadio" value="lora"><span>LoRa<small>E220とUSB中継機</small></span></label>
+          </fieldset>
+          <div id="pairMethodBox" hidden>
+            <label>Wi-Fi子機の準備<select id="pairMethod">
+              <option value="flash">自動判別して書き込む（C3・S3）</option>
+              <option value="ready">書き込み済み（共通ファーム）</option>
+              <option value="legacy">S3・C3（Arduino CLI）</option>
+            </select></label>
+            <label class="pair-check" id="pairOverwrite"><input type="checkbox" id="pairWebConsent">新しいC3・S3のプログラムを上書きします</label>
+          </div>
+          <p id="pairRadioHelp" hidden>アンテナを取り付け、先に子機だけを接続します。中継機は次の案内で接続します。</p>
+        </section>
+        <section data-page="2" hidden>
+          <h2 tabindex="-1">通信と設置場所</h2>
+          <div id="pairWifi">
+            <label>2.4 GHzのWi-Fi<select id="pairProfiles"></select></label>
+            <div id="pairPasswordFields" class="pair-grid">
+              <label>Wi-Fi名<input id="pairSSID" maxlength="32" spellcheck="false" autocomplete="off"></label>
+              <label>パスワード<input id="pairPassword" type="password" maxlength="64" autocomplete="new-password"></label>
+            </div>
+            <p id="pairPrivacy"></p>
+          </div>
+          <div class="pair-grid" id="pairLocation">
+            <label>設置場所・呼び名<input id="pairBed" maxlength="40" placeholder="例　リビングの鉢"></label>
+            <label>作物<select id="pairCrop"></select></label>
+          </div>
+        </section>
+        <section data-page="3" hidden>
+          <h2 tabindex="-1" id="pairReview">書き込み内容を確認</h2>
+          <dl id="pairSummary"></dl>
+          <label id="pairConfirm" class="pair-check"><input type="checkbox" id="pairConsent">機種を確認しました。選んだ基板のプログラムを上書きします。</label>
+        </section>
+        <section data-page="4" hidden>
+          <h2 tabindex="-1" id="pairResult">最初の測定を待っています</h2>
+          <div id="pairValues"></div>
+          <p id="pairReceipt"></p>
+          <p id="pairFinish" hidden></p>
+          <details id="pairRetry" hidden>
+            <summary>Wi-Fiを設定し直す</summary>
+            <div class="pair-grid">
+              <label>2.4 GHzのWi-Fi名<input id="pairRetrySSID" maxlength="32" autocomplete="off"></label>
+              <label>パスワード<input id="pairRetryPassword" type="password" maxlength="64" autocomplete="new-password"></label>
+            </div>
+            <button id="pairResend" type="button" class="secondary">USBでWi-Fi設定を送り直す</button>
+          </details>
+        </section>
+        <div class="pair-status" role="status" aria-live="polite"><progress id="pairBusy" hidden aria-label="処理中"></progress><span id="pairMessage"></span></div>
+        <p id="pairError" role="alert"></p>
+        <footer class="pair-actions">
+          <button type="button" id="pairBack" class="secondary" hidden>戻る</button>
+          <button type="submit" id="pairNext" class="primary">USB接続へ</button>
+          <a id="pairView" class="primary setup-action-link" hidden>子機の測定値を見る</a>
+        </footer>
+      </div>
+    </form>
+    <details class="usb-existing" id="existingSetup" open>
+      <summary>登録済みの子機を設定する</summary>
+
+    <section class="step-panel usb-launch" aria-labelledby="usbLaunchTitle">
+      <h2 id="usbLaunchTitle">USBで書き込む</h2>
+      <fieldset class="usb-boards usb-transports">
+        <legend>通信方式</legend>
+        <div class="usb-board-grid">
+          <label class="usb-board">
+            <input type="radio" name="transport" value="wifi" checked>
+            <span><strong>Wi-Fi</strong><small>子機を2.4 GHzのネットワークにつなぐ</small></span>
+          </label>
+          <label class="usb-board">
+            <input type="radio" name="transport" value="lora">
+            <span><strong>LoRa</strong><small>圃場からPC側のUSB中継機に送る</small></span>
+          </label>
+        </div>
+      </fieldset>
+      <p class="usb-board-summary" id="usbBoardSummary" hidden></p>
+      <ol class="usb-instructions" data-usb-mode="wifi" aria-label="Wi-Fiの書き込み手順">
+        <li>Windowsで［Wi-Fi子機を書き込む］を選び、基板・2.4 GHzのWi-Fi名・パスワードを設定します。</li>
+        <li>案内が出たらデータ通信対応のUSBケーブルで子機をつなぎ、Enterで確定します。</li>
+      </ol>
+      <ol class="usb-instructions" data-usb-mode="lora" aria-label="LoRaの書き込み手順">
+        <li>アンテナを取り付け、Windowsで［子機と中継機を書き込む］を選びます。</li>
+        <li>案内が出たらデータ通信対応のUSBケーブルで<strong>中継機 → 子機</strong>の順につなぎ、それぞれEnterで確定します。</li>
+      </ol>
+      <p class="muted usb-port-note">ESP32-S3 DevKitC-1は基板の「USB」端子を使います。</p>
+      <div class="step-actions usb-actions usb-launch-actions">
+        <a class="primary setup-action-link usb-launch-wifi" href="tanokami-esp32-wifi:setup">WindowsでWi-Fiの設定を開く</a>
+        <a class="primary setup-action-link usb-launch-lora" href="tanokami-esp32-lora:setup">WindowsでLoRaの設定を開く</a>
+      </div>
+      <details class="usb-launch-help">
+        <summary>Windowsセットアップが開かないとき</summary>
+        <p>ブラウザーの確認で「開く」を選びます。見つからない場合は、PCで <code>Setup-ESP32.cmd</code> を開いて通信方式を選んでください。</p>
+      </details>
+    </section>
+
+    <section class="step-panel usb-live" aria-labelledby="usbLiveTitle">
+      <h2 id="usbLiveTitle">最初の測定値を確認する</h2>
+      <p data-usb-mode="wifi">Windowsに「<strong>Wi-Fiで初回受信を確認しました</strong>」と表示されます。</p>
+      <p data-usb-mode="lora">中継機をPCにつないだまま中継ウィンドウを開いておきます。「<strong>受付完了（計測値あり）</strong>」が受信の目印です。</p>
+      <p id="usbSoilCheck">子機一覧で今回の子機を選びます。<strong>最終受信</strong>欄が試験開始後の時刻になり、土壌水分と地温に数値が入れば確認完了です。</p>
+      <p id="usbSensorCheck" hidden>［子機とセンサー］で今回の子機を選び、<strong>搭載センサー</strong>に今回の測定値と時刻が表示されることを確認します。搭載型番が表示されていなければ、先に登録してください。</p>
+      <div class="step-actions usb-live-actions">
+        <a class="secondary setup-action-link" id="usbDeviceLink" href="devices.html">子機の受信を確認する</a>
+        <a class="back-link" id="usbRegisterLink" href="sensors.html" hidden>この型番の登録に進む</a>
+      </div>
+      <details class="usb-live-help">
+        <summary>時刻や測定値が更新されないとき</summary>
+        <dl>
+          <div data-usb-mode="wifi"><dt>最終受信が更新されない</dt><dd>子機の電源、2.4 GHzのWi-Fiへの接続、PCの受信機を確認します。</dd></div>
+          <div data-usb-mode="lora"><dt>最終受信が更新されない</dt><dd>両方のアンテナと配線、中継機のUSB接続、中継ウィンドウを確認します。</dd></div>
+          <div><dt>時刻は更新されたが値が「—」または「欠測」</dt><dd>センサーの電源、配線、登録した型番を確認します。型番を追加した場合は、子機が次の送信で設定を受け取り、その後の測定で値が届きます（既定は5分周期）。</dd></div>
+        </dl>
+      </details>
+    </section>
+
+    </details>
+    <details class="usb-demo">
+      <summary>Wi-Fiの操作見本</summary>
+      <div class="usb-layout" id="usbSetup" hidden>
+      <div class="usb-sidebar">
+        <ol class="usb-steps" aria-label="セットアップの進み具合">
+          <li aria-current="step"><span class="usb-step-marker" aria-hidden="true">1</span>USB接続</li>
+          <li><span class="usb-step-marker" aria-hidden="true">2</span>書き込み</li>
+          <li><span class="usb-step-marker" aria-hidden="true">3</span>Wi-Fi設定</li>
+          <li><span class="usb-step-marker" aria-hidden="true">4</span>初回受信</li>
+        </ol>
+        <dl class="usb-context">
+          <dt>センサー</dt>
+          <dd id="usbModel"></dd>
+        </dl>
+      </div>
+
+      <section class="step-panel usb-panel" id="connectStep" aria-labelledby="connectTitle">
+        <h2 id="connectTitle" tabindex="-1">基板とUSBポートを選ぶ</h2>
+        <form id="connectForm" aria-labelledby="connectTitle">
+          <fieldset class="usb-boards">
+            <legend>ESP32の基板</legend>
+            <div class="usb-board-grid">
+              <label class="usb-board">
+                <input type="radio" name="board" value="xiao-c3" required>
+                <span><strong>XIAO ESP32C3</strong><small>Seeed Studio</small></span>
+              </label>
+              <label class="usb-board">
+                <input type="radio" name="board" value="devkit-s3" required>
+                <span><strong>ESP32-S3 DevKitC-1</strong><small>Espressif</small></span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="usb-field">
+            <label for="usbPort">USBポート（見本）</label>
+            <select id="usbPort" name="port" aria-describedby="usbError" required>
+              <option value="">ポートを選ぶ</option>
+              <option value="COM5">COM5</option>
+              <option value="missing">ポートが見つからない</option>
+            </select>
+            <p class="form-error usb-error" id="usbError" role="alert"></p>
+          </div>
+          <div class="step-actions usb-actions usb-actions-end">
+            <button type="submit" class="primary">USB接続を試す</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="step-panel usb-panel" id="flashStep" aria-labelledby="flashTitle" hidden>
+        <h2 id="flashTitle" tabindex="-1">ファームを書き込む</h2>
+        <dl class="usb-device">
+          <div><dt>基板</dt><dd id="chosenBoard"></dd></div>
+          <div><dt>USBポート（見本）</dt><dd id="chosenPort"></dd></div>
+        </dl>
+        <div class="usb-status" id="flashFeedback" hidden>
+          <p id="flashStatus" role="status"></p>
+          <progress id="flashProgress" max="100" value="0" aria-label="書き込みの進み具合（見本）" hidden></progress>
+        </div>
+        <div class="step-actions usb-actions">
+          <button type="button" class="secondary" data-back>USB接続に戻る</button>
+          <button type="button" class="primary" id="flashAction">書き込みを試す</button>
+        </div>
+      </section>
+
+      <section class="step-panel usb-panel" id="wifiStep" aria-labelledby="wifiTitle" hidden>
+        <h2 id="wifiTitle" tabindex="-1">子機をWi-Fiにつなぐ</h2>
+        <form id="wifiForm" aria-labelledby="wifiTitle">
+          <div class="usb-field">
+            <label for="demoNetwork">Wi-Fi（見本）</label>
+            <select id="demoNetwork" name="network" aria-describedby="wifiHint wifiError" required>
+              <option value="">ネットワークを選ぶ</option>
+              <option value="2g">TANOKAMI-2G（2.4 GHz）</option>
+              <option value="5g">TANOKAMI-5G（5 GHz）</option>
+            </select>
+            <p class="usb-hint" id="wifiHint">この見本は、ネットワークを選ぶだけで進めます。</p>
+            <p class="form-error usb-error" id="wifiError" role="alert"></p>
+          </div>
+          <div class="step-actions usb-actions">
+            <button type="button" class="secondary" data-back>書き込みに戻る</button>
+            <button type="submit" class="primary">Wi-Fi接続を試す</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="step-panel usb-panel" id="receiveStep" aria-labelledby="receiveTitle" hidden>
+        <h2 id="receiveTitle" tabindex="-1">最初の測定値を確認する</h2>
+        <div class="usb-status usb-receipt" id="usbReceipt" data-state="waiting">
+          <p id="receiveStatus" role="status">受信待ち</p>
+          <p class="usb-hint" id="receiveHint">見本の測定値を受信します。</p>
+          <dl id="usbReadings" class="usb-readings" aria-label="見本の測定値" hidden></dl>
+        </div>
+        <div class="step-actions usb-actions" id="receiveActions">
+          <button type="button" class="secondary" data-back>Wi-Fi設定に戻る</button>
+          <button type="button" class="primary" id="receiveAction">初回受信を試す</button>
+        </div>
+        <div class="step-actions usb-actions" id="doneActions" hidden>
+          <button type="button" class="secondary" id="redoSetup">もう一度試す</button>
+          <a class="primary setup-action-link" data-guide-link href="sensor-setup.html">導入ガイドに戻る</a>
+        </div>
+      </section>
+      </div>
+    </details>
+    <footer class="firmware-links">
+      <a href="firmware-notices.txt" target="_blank" rel="noopener">ファームのライセンス（LGPLほか）</a>
+      <a href="firmware-source.zip" download>ソースと再ビルド手順</a>
+      <a href="xiao-licenses.txt" target="_blank" rel="noopener">書き込みツールのライセンス</a>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TANOKAMI 子機とセンサー（ダーク）</title>
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="subpages.css">
+<link rel="stylesheet" href="text-scale.css">
+<script src="text-size.js"></script>
+<script src="escape.js"></script>
+<script src="api-request.js"></script>
+<link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="theme-dark.css">
+<link rel="stylesheet" href="weather.css">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 256 256" fill="none" stroke="#eaf2e7" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M128 52 L164 80 H188 V102 H68 V80 H92 Z" stroke-width="22"/><path d="M128 150 V226"/><path d="M48 172 H208"/><path d="M48 172 Q38 172 30 186"/><path d="M208 172 Q218 172 226 186"/><circle cx="128" cy="124" r="26" fill="#eaf2e7" stroke="none"/></svg>
+      </div>
+      <div>
+        <p class="wordmark">TANOKAMI</p>
+        <p class="brand-sub">圃場モニタリング</p>
+      </div>
+    </div>
+    <nav class="nav" aria-label="画面">
+      <button type="button" data-goto="index-dark.html">概要</button>
+      <button type="button" data-goto="history-dark.html">時系列</button>
+      <button type="button" data-goto="devices-dark.html">子機</button>
+      <button class="active" type="button" aria-current="page" data-goto="sensors-dark.html">子機とセンサー</button>
+      <button type="button" data-goto="alerts-dark.html">アラート<span class="count">2</span></button>
+      <button type="button" data-goto="llm-dark.html">LLM設定</button>
+      <button type="button" data-goto="settings-dark.html">設定</button>
+    </nav>
+    <div class="top-actions">
+      <button class="site-select" type="button" data-site>
+        <span class="site-icon" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 20V9l7-4 7 4v11"/><path d="M9 20v-6h6v6"/></svg>
+        </span>
+        <span class="site-text"><strong>第一圃場</strong><span>北区画 ・ ほうれん草</span></span>
+        <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg>
+      </button>
+      <div class="today"><strong>11/20 金</strong><span>06:00 受信</span></div>
+      <button class="icon-btn" type="button" aria-label="再読み込み" data-refresh>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      </button>
+      <div class="avatar" aria-label="アカウント">TK</div>
+    </div>
+  </header>
+
+  <main class="subpage" aria-label="子機とセンサーの設定">
+    <div class="subhead">
+      <div class="subhead-copy">
+        <p class="eyebrow">子機とセンサー ・ 圃場</p>
+        <h1>子機とセンサー</h1>
+        <p class="subhead-desc">子機ごとの搭載センサーと種別・単位を管理します。作物の追加と、作物ごとの必須・推奨構成もここで決められます。</p>
+      </div>
+      <div class="subhead-actions">
+        <a class="btn-quiet" id="setupGuide" href="sensor-setup.html?theme=dark">導入ガイド</a>
+        <button class="btn-quiet" type="button" id="addCrop">作物を追加</button>
+        <button class="btn-primary" type="button" id="addSensor">センサーを追加</button>
+      </div>
+    </div>
+
+    <div class="subgrid sensor-grid">
+      <section class="card subcard sensor-list-card" data-od-id="sensor-list" aria-labelledby="sensorListTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="sensorListTitle">子機一覧</h2>
+            <p class="card-meta">行を選ぶと右の詳細が切り替わります</p>
+          </div>
+          <div class="list-head-actions"><span class="cal-summary" id="calCount">校正期限切れ 0台</span><button class="mini-action" type="button" id="refreshReadings" hidden>最新値を更新</button><a class="mini-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="usb-setup.html?theme=dark">＋ 子機を追加</a><button class="mini-action" type="button" id="addNode">手動登録</button><span class="pill neutral" id="listCount">12台</span></div>
+        </div>
+        <div class="sensor-toolbar">
+          <div class="sensor-search">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--ink-3)" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <input id="sensorSearch" type="search" placeholder="子機ID・ベッドで検索" aria-label="子機を検索">
+          </div>
+          <select class="sensor-select" id="filterCrop" aria-label="作物で絞り込み">
+            <option value="all">作物: すべて</option>
+            <option value="spinach">ほうれん草</option>
+            <option value="komatsuna">小松菜</option>
+            <option value="lettuce">リーフレタス</option>
+          </select>
+          <select class="sensor-select" id="filterStatus" aria-label="状態で絞り込み">
+            <option value="all">状態: すべて</option>
+            <option value="normal">正常</option>
+            <option value="check">要確認</option>
+            <option value="offline">通信停止</option>
+          </select>
+          <select class="sensor-select" id="filterSensor" aria-label="センサー種別で絞り込み"></select>
+          <span class="sensor-count" id="sensorCount">12台</span>
+        </div>
+        <div class="sensor-table-wrap">
+          <table class="sensor-table">
+            <thead><tr><th>子機</th><th>ベッド・作物</th><th>搭載センサー</th><th>状態</th><th>最終校正</th><th>操作</th></tr></thead>
+            <tbody id="sensorRows"></tbody>
+          </table>
+        </div>
+        <div class="sensor-empty" id="sensorEmpty"><strong>条件に合う子機がありません</strong><span>検索や絞り込みを変更してください。</span></div>
+      </section>
+
+      <section class="card subcard sensor-detail-card" data-od-id="sensor-detail" aria-labelledby="sensorDetailTitle">
+        <div class="sensor-detail-head">
+          <div>
+            <h2 class="sensor-detail-title" id="sensorDetailTitle">node-01</h2>
+            <p class="sensor-detail-sub" id="sensorDetailSub">A-1 ・ ほうれん草 ・ 最終受信 06:00:12</p>
+          </div>
+          <span class="device-state" id="sensorDetailState"><svg class="status-ico small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>正常</span>
+        </div>
+        <div class="sensor-meta-grid">
+          <div class="sensor-meta"><p>設置深さ</p><strong id="metaDepth">10 cm</strong></div>
+          <div class="sensor-meta"><p>最終校正</p><strong id="metaCal">2026-09-12</strong></div>
+          <div class="sensor-meta"><p>電池</p><strong id="metaBattery">82%</strong></div>
+          <div class="sensor-meta"><p>電波</p><strong id="metaSignal">−61 dBm</strong></div>
+        </div>
+        <div class="sensor-section-head">
+          <h3 class="sensor-section-title">搭載センサー<span class="sensor-section-count" id="installedCount">4</span></h3>
+          <div class="sensor-section-actions">
+            <button class="mini-btn" type="button" id="manageTypes">種別を管理</button>
+            <button class="mini-btn sage" type="button" id="addPart">＋ 追加</button>
+          </div>
+        </div>
+        <div class="sensor-installed" id="sensorInstalled"></div>
+        <div class="sensor-gap" id="sensorGap">必須・推奨を満たしています</div>
+        <button type="button" class="pin-open" id="sensorOTA" hidden>Wi-Fiで更新<span aria-hidden="true">›</span></button>
+        <button type="button" class="pin-open" id="sensorFirmware" hidden>USBでファームウェアを更新<span aria-hidden="true">›</span></button>
+        <button type="button" class="pin-open" id="sensorPins" hidden>センサーの接続ピン<span aria-hidden="true">›</span></button>
+        <div class="cal-history" id="calHistoryBlock">
+          <div class="cal-history-head">
+            <h3>校正履歴<span class="cal-history-count" id="calHistoryCount">0件</span></h3>
+            <button class="mini-action" type="button" id="openCalHistoryBtn">すべて見る</button>
+          </div>
+          <div class="cal-history-list" id="calHistoryList"></div>
+        </div>
+        <div class="sensor-detail-actions">
+          <button class="btn-primary" type="button" id="recordCal">校正を記録</button>
+          <button class="btn-soft" type="button" id="detailEdit">子機を編集</button>
+          <button class="mini-action danger detail-delete" type="button" id="detailDelete">削除</button>
+        </div>
+      </section>
+
+      <section class="card subcard crop-profile-card" data-od-id="crop-profile" aria-labelledby="cropProfileTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="cropProfileTitle">作物別のセンサー構成</h2>
+            <p class="card-meta">必須・推奨と目安帯を確認。数値は画面確認用の仮設定です。</p>
+          </div>
+          <div class="crop-head-actions">
+            <span class="qchip">仮設定</span>
+            <button class="btn-soft" type="button" id="editProfile">プロファイルを編集</button>
+          </div>
+        </div>
+        <div class="crop-tabs" id="cropTabs" aria-label="作物プロファイル">
+          <button type="button" class="on" data-crop="spinach">ほうれん草</button>
+          <button type="button" data-crop="komatsuna">小松菜</button>
+          <button type="button" data-crop="lettuce">リーフレタス</button>
+        </div>
+        <div class="crop-body">
+          <div class="crop-block">
+            <h3>必須</h3>
+            <div class="crop-chip-row" id="profileRequired"></div>
+            <h3 class="second">推奨</h3>
+            <div class="crop-chip-row" id="profileRecommended"></div>
+          </div>
+          <div class="crop-block">
+            <h3>目安帯</h3>
+            <div class="crop-range-list" id="profileRanges"></div>
+          </div>
+          <div class="crop-block">
+            <h3>全<span id="cropImpactTotal">12</span>台に当てた場合</h3>
+            <div class="crop-impact" id="profileImpact"></div>
+            <p class="profile-note">「必須」「推奨」は、子機の構成を確認するための設定です。測りたい項目に合わせて作物ごとに変更できます。</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-left"><span class="demo-pill">デモデータ</span><span>表示値は参照用JSONから構成。灌水・施肥の自動判断には使用しません。</span></div>
+    <span class="footer-right">データ基準 2026-11-20 06:00 ・ 次回測定 06:10 ・ 圃場 第一圃場</span>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<dialog class="sensor-modal" id="sensorDialog" aria-labelledby="sensorDialogTitle">
+  <form id="sensorForm">
+    <div class="modal-head">
+      <div><h2 id="sensorDialogTitle">子機を追加</h2><p>子機の基本情報と初期搭載センサーを登録します。</p></div>
+      <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId" value="">
+      <div class="modal-grid">
+        <div class="field"><label for="sensorNodeId">子機ID</label><input class="input" id="sensorNodeId" value="node-07"></div>
+        <div class="field"><label for="sensorBed">ベッド</label><input class="input" id="sensorBed" placeholder="C-3"></div>
+        <div class="field"><label for="sensorCrop">作物</label><select id="sensorCrop"><option value="spinach">ほうれん草</option><option value="komatsuna">小松菜</option><option value="lettuce">リーフレタス</option></select></div>
+        <div class="field"><label for="sensorStatus">状態</label><select id="sensorStatus"><option value="online">正常</option><option value="offline">通信停止</option></select></div>
+        <div class="field"><label for="sensorDepth">設置深さ</label><input class="input" id="sensorDepth" value="10 cm"></div>
+        <div class="field"><label for="sensorCal">最終校正</label><input class="input" id="sensorCal" type="date" value="2026-11-20"></div>
+      </div>
+      <div id="sensorChecksWrap">
+        <p class="modal-label" id="sensorChecksLabel">初期搭載センサー</p>
+        <div class="sensor-checks" id="sensorChecks"></div>
+        <p class="modal-note">保存後は右の詳細から1台ずつ追加・編集・取り外しができます。</p>
+      </div>
+      <div class="field"><label for="sensorNote">メモ</label><textarea class="input textarea" id="sensorNote" placeholder="設置場所や注意事項"></textarea></div>
+      <p class="modal-error" id="sensorError">入力内容を確認してください。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-soft" type="button" data-close>キャンセル</button>
+      <button class="btn-primary" type="submit">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sensor-modal" id="partDialog" aria-labelledby="partTitle">
+  <form id="partForm" aria-labelledby="partTitle">
+    <div class="modal-head">
+      <div><h2 id="partTitle">センサーを追加</h2><p id="partSub">node-01 に搭載するセンサーを登録します。</p></div>
+      <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label for="partSearch">カタログを検索</label><input class="input" type="search" id="partSearch" placeholder="照度、水位、水分量など"></div>
+      <div class="catalog-choice">
+        <div class="field"><label for="partType">測定項目</label><select id="partType" required aria-describedby="partSource"></select></div>
+        <div class="field"><label for="partUnitView">表示単位</label><input class="input" id="partUnitView" readonly></div>
+      </div>
+      <p class="catalog-source" id="partSource" role="status"></p>
+      <div class="part-methods">
+        <button class="btn-soft" type="button" id="partProbe" hidden>自動検出・試し読み</button>
+        <button class="mini-action" type="button" id="partConfigure" hidden>型番を指定して設定</button>
+      </div>
+      <button class="mini-action" type="button" id="createMissingType" hidden>新しい測定項目を登録</button>
+      <details id="partInstallation" class="catalog-installation">
+        <summary>設置情報（任意）</summary>
+        <div class="modal-grid">
+          <div class="field"><label for="partDepth">設置深さ</label><input class="input" id="partDepth" placeholder="例　10 cm"></div>
+          <div class="field"><label for="partCal">最終校正</label><input class="input" id="partCal" type="date"></div>
+        </div>
+        <div class="field"><label for="partNote">メモ</label><textarea class="input textarea" id="partNote" placeholder="設置場所や注意事項"></textarea></div>
+      </details>
+      <p class="modal-error" id="partError" role="alert">入力内容を確認してください。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-soft" type="button" data-close>キャンセル</button>
+      <button class="btn-primary" type="submit">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sensor-modal" id="partRemoveDialog" aria-labelledby="partRemoveTitle">
+  <div class="modal-head">
+    <div><h2 id="partRemoveTitle">センサーを取り外す</h2><p>子機の構成からこのセンサーを外します。</p></div>
+    <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+  </div>
+  <div class="modal-body">
+    <p class="modal-label" id="partRemoveText">土壌水分センサーを外しますか？</p>
+    <p class="modal-note">外したセンサーは「＋ 追加」からいつでも戻せます。計測値の履歴は残ります。</p>
+    <p class="modal-error" id="partRemoveError" role="alert"></p>
+  </div>
+  <div class="modal-foot">
+    <button class="btn-soft" type="button" data-close autofocus>キャンセル</button>
+    <button class="btn-primary danger" type="button" id="confirmPartRemove">外す</button>
+  </div>
+</dialog>
+
+<dialog class="sensor-modal type-modal" id="typeDialog" aria-labelledby="typeTitle">
+  <div class="modal-head">
+    <div><h2 id="typeTitle">センサー種別</h2><p>種別の追加・編集・削除と表示単位の変更。単位は全子機に共通です。</p></div>
+    <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+  </div>
+  <div class="modal-body type-modal-body">
+    <div class="type-list" id="typeList"></div>
+    <p class="modal-error" id="typeDeleteError" role="alert"></p>
+    <p class="modal-note">搭載中の種別は削除できません。先に子機から取り外してください。最後の1種別は残ります。</p>
+  </div>
+  <div class="modal-foot">
+    <button class="btn-soft" type="button" data-close>閉じる</button>
+    <button class="btn-primary" type="button" id="addType">種別を追加</button>
+  </div>
+</dialog>
+
+<dialog class="sensor-modal type-form-modal" id="typeFormDialog" aria-labelledby="typeFormTitle">
+  <form id="typeForm" novalidate>
+    <div class="modal-head">
+      <div><h2 id="typeFormTitle">種別を追加</h2><p>名称・使える単位・校正間隔を設定します。</p></div>
+      <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editTypeKey" value="">
+      <div class="field"><label for="typeName">種別名</label><input class="input" id="typeName" placeholder="例: 湿度"></div>
+      <div>
+        <p class="modal-label">使える単位</p>
+        <div class="sensor-checks" id="typeUnitChecks"></div>
+      </div>
+      <div class="field"><label for="typeOtherUnit">独自の単位（任意）</label><input class="input" id="typeOtherUnit" maxlength="20" placeholder="例　m³/h"></div>
+      <div class="field"><label for="typeDefault">既定の表示単位</label><select id="typeDefault"></select></div>
+      <div class="field"><label for="typeCalDays">校正間隔（日）</label><input class="input" id="typeCalDays" type="number" min="7" max="730" step="1" value="180"><p class="hint">7〜730日の範囲。子機一覧の期限切れ判定に使います。</p></div>
+      <p class="modal-error" id="typeError">入力内容を確認してください。</p>
+      <p class="modal-note">単位を切り替えると、一覧・詳細・作物プロファイルの目安帯の表示が換算されます。校正間隔を変えると、期限切れの判定と集計がすぐ更新されます。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-soft" type="button" data-close>キャンセル</button>
+      <button class="btn-primary" type="submit">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sensor-modal" id="deleteDialog" aria-labelledby="deleteTitle">
+  <div class="modal-head">
+    <h2 id="deleteTitle">子機を削除</h2>
+    <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+  </div>
+  <div class="modal-body">
+    <p class="modal-label" id="deleteText">node-06 を削除しますか？</p>
+    <p class="modal-note">搭載センサーと校正情報も一覧から外れます。最後の1台は削除できません。</p>
+    <p class="modal-error" id="deleteError" role="alert"></p>
+  </div>
+  <div class="modal-foot">
+    <button class="btn-soft" type="button" data-close autofocus>キャンセル</button>
+    <button class="btn-primary danger" type="button" id="confirmDelete">削除する</button>
+  </div>
+</dialog>
+
+<dialog class="sensor-modal" id="profileDialog" aria-labelledby="profileDialogTitle">
+  <form id="profileForm">
+    <div class="modal-head">
+      <div><h2 id="profileDialogTitle">プロファイルを編集</h2><p id="profileCropName">ほうれん草</p></div>
+      <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-label">必須センサー</p>
+      <div class="sensor-checks" id="profileChecks"></div>
+      <p class="modal-error" id="profileError">必須センサーを1つ以上選んでください。</p>
+      <p class="modal-note">推奨センサーと目安帯は参考表示です。必須から外した推奨は、重複を避けて自動的に外れます。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-soft" type="button" data-close>キャンセル</button>
+      <button class="btn-primary" type="submit">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sensor-modal" id="cropDialog" aria-labelledby="cropDialogTitle">
+  <form id="cropForm" novalidate>
+    <div class="modal-head">
+      <div><h2 id="cropDialogTitle">作物を追加</h2><p>必須センサーと目安帯を決めます。追加後は子機の作物として選べます。</p></div>
+      <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label for="cropName">作物名</label><input class="input" id="cropName" maxlength="12" placeholder="例: こかぶ" autocomplete="off"></div>
+      <div>
+        <p class="modal-label">必須センサー <span class="modal-label-sub">1つ以上</span></p>
+        <div class="sensor-checks" id="cropRequiredChecks"></div>
+      </div>
+      <div>
+        <p class="modal-label">推奨センサー <span class="modal-label-sub">任意</span></p>
+        <div class="sensor-checks" id="cropRecommendedChecks"></div>
+      </div>
+      <div>
+        <p class="modal-label">目安帯 <span class="modal-label-sub">空欄の項目は未設定</span></p>
+        <div class="modal-grid crop-range-grid">
+          <div class="field"><label for="cropMoistMin">土壌水分（%）</label><div class="range-inputs"><input class="input" id="cropMoistMin" type="number" step="0.1" inputmode="decimal"><span>–</span><input class="input" id="cropMoistMax" type="number" step="0.1" inputmode="decimal"></div></div>
+          <div class="field"><label for="cropTempMin">地温（°C）</label><div class="range-inputs"><input class="input" id="cropTempMin" type="number" step="0.1" inputmode="decimal"><span>–</span><input class="input" id="cropTempMax" type="number" step="0.1" inputmode="decimal"></div></div>
+          <div class="field"><label for="cropPhMin">pH</label><div class="range-inputs"><input class="input" id="cropPhMin" type="number" step="0.1" inputmode="decimal"><span>–</span><input class="input" id="cropPhMax" type="number" step="0.1" inputmode="decimal"></div></div>
+          <div class="field"><label for="cropEcMin">EC（µS/cm）</label><div class="range-inputs"><input class="input" id="cropEcMin" type="number" step="10" inputmode="numeric"><span>–</span><input class="input" id="cropEcMax" type="number" step="10" inputmode="numeric"></div></div>
+        </div>
+      </div>
+      <p class="modal-error" id="cropError">入力内容を確認してください。</p>
+      <p class="modal-note">追加した作物はこの端末に保存され、設定の作物選択にも反映されます。目安帯は画面確認用の仮設定です。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-soft" type="button" data-close>キャンセル</button>
+      <button class="btn-primary" type="submit">作物を追加</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sensor-modal" id="calDialog" aria-labelledby="calDialogTitle">
+  <form id="calForm" novalidate>
+    <div class="modal-head">
+      <div><h2 id="calDialogTitle">校正を記録</h2><p id="calSub">node-01 ・ A-1</p></div>
+      <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <p class="modal-label">対象センサー</p>
+        <div class="sensor-checks" id="calChecks"></div>
+        <p class="cal-check-hint" id="calCheckHint">期限切れのセンサーを初期選択します。</p>
+      </div>
+      <div class="modal-grid">
+        <div class="field"><label for="calDate">実施日</label><input class="input" id="calDate" type="date" max="2026-11-20" value="2026-11-20"></div>
+        <div class="field"><label for="calBy">実施者</label><input class="input" id="calBy" value="佐藤" placeholder="例: 佐藤"></div>
+      </div>
+      <div class="field"><label for="calNote">メモ（任意）</label><textarea class="input textarea" id="calNote" maxlength="80" placeholder="例: pH電極を交換し、標準液で再校正"></textarea></div>
+      <p class="cal-preview" id="calPreview">次回の目安を計算します。</p>
+      <p class="modal-error" id="calError" role="alert"></p>
+      <p class="modal-note">保存すると選んだセンサーの最終校正日が更新され、この記録が履歴の先頭に追加されます。履歴は追記のみです。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-soft" type="button" data-close>キャンセル</button>
+      <button class="btn-primary" type="submit">記録する</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sensor-modal" id="calHistoryDialog" aria-labelledby="calHistoryTitle">
+  <div class="modal-head">
+    <div><h2 id="calHistoryTitle">校正履歴</h2><p id="calHistorySub">node-01 ・ 0件</p></div>
+    <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+  </div>
+  <div class="modal-body">
+    <div class="cal-log-list" id="calHistoryAll"></div>
+    <p class="modal-note">日付・対象・実施者・メモを新しい順に表示します。記録は追記のみで、修正は再記録で対応します。</p>
+  </div>
+  <div class="modal-foot">
+    <button class="btn-soft" type="button" data-close>閉じる</button>
+    <button class="btn-primary" type="button" id="calExportOpen">書き出す</button>
+  </div>
+</dialog>
+
+<dialog class="sensor-modal cal-export-modal" id="calExportDialog" aria-labelledby="calExportTitle">
+  <form id="calExportForm" novalidate>
+    <div class="modal-head">
+      <div><h2 id="calExportTitle">校正履歴を書き出す</h2><p>範囲・形式・期間を選びます。</p></div>
+      <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <p class="modal-label">範囲</p>
+        <div class="sensor-checks" id="calExportScope">
+          <label class="check-item"><input type="radio" name="exportScope" value="node" checked><span>この子機</span><span class="cal-check-date" id="calExportNodeLabel">node-01</span></label>
+          <label class="check-item"><input type="radio" name="exportScope" value="all"><span>全子機</span><span class="cal-check-date" id="calExportAllLabel">6台</span></label>
+        </div>
+      </div>
+      <div>
+        <p class="modal-label">形式</p>
+        <div class="sensor-checks" id="calExportFormat">
+          <label class="check-item"><input type="radio" name="exportFormat" value="csv" checked><span>CSV（Excel向け）</span></label>
+          <label class="check-item"><input type="radio" name="exportFormat" value="text"><span>テキスト（コピー用）</span></label>
+        </div>
+      </div>
+      <div class="field"><label for="calExportPeriod">期間</label><select id="calExportPeriod"><option value="all">全期間</option><option value="90">直近90日</option><option value="2026">2026年</option></select></div>
+      <p class="cal-preview" id="calExportCount">件数を確認しています。</p>
+      <p class="modal-error" id="calExportError">書き出せる履歴がありません。</p>
+      <p class="modal-note">CSVはExcelで開けるUTF-8形式（実施日・子機ID・ベッド・作物・対象センサー・実施者・メモ）。テキストはそのまま貼り付けられる形式でコピーします。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-soft" type="button" data-close>キャンセル</button>
+      <button class="btn-primary" type="submit" id="calExportRun">CSVをダウンロード</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="pages.js"></script>
+<script src="field-data.js"></script>
+<script src="agriculture-catalog.js"></script>
+<script src="sensor-picker.js"></script>
+<script src="sensor-compatibility.js"></script>
+<script src="sensor-models-data.js"></script>
+<script src="model-picker.js"></script>
+<script src="sensor-probe.js"></script>
+<script src="sensors-live.js"></script>
+<script src="usb-ports.js"></script>
+<script src="firmware-update.js"></script>
+<script src="sensor-pins.js"></script>
+<script src="sensors-page.js"></script>
+<link rel="stylesheet" href="dashboard-consult.css">
+<script src="consult-library.js"></script>
+<script src="dashboard-consult.js"></script>
+<script src="assistant.js"></script>
+<script src="weather-tools.js"></script>
+<script src="weather.js"></script>
+</body>
+</html>

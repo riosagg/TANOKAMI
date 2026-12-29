@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: セキュリティの問題を非公開で報告する
+    url: https://github.com/riosagg/TANOKAMI/security/advisories/new
+    about: 認証やデータ漏えいに関わる問題はこちらからお知らせください。秘密情報は送らないでください。

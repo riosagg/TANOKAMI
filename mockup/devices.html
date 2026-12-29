@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TANOKAMI 子機</title>
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="subpages.css">
+<link rel="stylesheet" href="text-scale.css">
+<script src="text-size.js"></script>
+<script src="escape.js"></script>
+<script src="api-request.js"></script>
+<link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="weather.css">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 256 256" fill="none" stroke="#eaf2e7" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M128 52 L164 80 H188 V102 H68 V80 H92 Z" stroke-width="22"/><path d="M128 150 V226"/><path d="M48 172 H208"/><path d="M48 172 Q38 172 30 186"/><path d="M208 172 Q218 172 226 186"/><circle cx="128" cy="124" r="26" fill="#eaf2e7" stroke="none"/></svg>
+      </div>
+      <div>
+        <p class="wordmark">TANOKAMI</p>
+        <p class="brand-sub">圃場モニタリング</p>
+      </div>
+    </div>
+    <nav class="nav" aria-label="画面">
+      <button type="button" data-goto="index.html">概要</button>
+      <button type="button" data-goto="history.html">時系列</button>
+      <button class="active" type="button" aria-current="page" data-goto="devices.html">子機</button>
+      <button type="button" data-goto="sensors.html">子機とセンサー</button>
+      <button type="button" data-goto="alerts.html">アラート<span class="count" data-alert-nav>2</span></button>
+      <button type="button" data-goto="llm.html">LLM設定</button>
+      <button type="button" data-goto="settings.html">設定</button>
+    </nav>
+    <div class="top-actions">
+      <button class="site-select" type="button" data-site>
+        <span class="site-icon" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 20V9l7-4 7 4v11"/><path d="M9 20v-6h6v6"/></svg>
+        </span>
+        <span class="site-text"><strong>第一圃場</strong><span>北区画 ・ ほうれん草</span></span>
+        <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg>
+      </button>
+      <div class="today"><strong>11/20 金</strong><span>06:00 受信</span></div>
+      <button class="icon-btn" type="button" aria-label="再読み込み" data-refresh>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      </button>
+      <div class="avatar" aria-label="アカウント">TK</div>
+    </div>
+  </header>
+
+  <main class="subpage" aria-label="子機の状態">
+    <div class="subhead">
+      <div class="subhead-copy">
+        <p class="eyebrow">子機 ・ 第一圃場</p>
+        <h1>子機の状態</h1>
+        <p class="subhead-desc"><span id="deviceDescCount">12</span>台の子機の状態と通信を一覧で確認します。現在値は選択した子機の詳細に表示されます。</p>
+      </div>
+      <div class="subhead-actions">
+        <div class="seg" id="deviceSeg" aria-label="子機の絞り込み">
+          <button type="button" class="on" data-filter="all">すべて</button>
+          <button type="button" data-filter="online">正常</button>
+          <button type="button" data-filter="offline">通信停止</button>
+        </div>
+        <span class="pill neutral" id="deviceSummary">正常 11 ・ 通信停止 1</span>
+        <button class="btn-quiet" type="button" data-resync>一括再同期</button>
+      </div>
+    </div>
+
+    <div class="subgrid">
+      <div class="device-area">
+        <div class="device-tools">
+          <label class="device-search">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--ink-3)" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <input id="deviceSearch" type="search" placeholder="子機ID・ベッドで検索" aria-label="子機を検索">
+          </label>
+          <select class="sensor-select" id="deviceBed" aria-label="区画で絞り込み">
+            <option value="all">区画: すべて</option>
+            <option value="A">A区画</option>
+            <option value="B">B区画</option>
+            <option value="C">C区画</option>
+          </select>
+          <select class="sensor-select" id="deviceCrop" aria-label="作物で絞り込み">
+            <option value="all">作物: すべて</option>
+            <option value="ほうれん草">ほうれん草</option>
+            <option value="小松菜">小松菜</option>
+            <option value="リーフレタス">リーフレタス</option>
+          </select>
+          <select class="sensor-select" id="deviceSort" aria-label="並び順">
+            <option value="id">ID順</option>
+            <option value="time">最終受信順</option>
+            <option value="battery">電池残量順</option>
+          </select>
+          <span class="device-count" id="deviceCount">1–6 / 合計12台</span>
+        </div>
+
+        <div class="device-grid" id="deviceGrid"></div>
+        <div class="device-empty" id="deviceEmpty">
+          <strong>該当する子機はありません</strong>
+          <p>検索や絞り込みを変更してください。全12台が登録されています。</p>
+        </div>
+        <div class="device-pager" id="devicePager">
+          <button class="mini-btn" type="button" id="devicePrev">前へ</button>
+          <span class="device-page-label" id="devicePageLabel">1 / 2</span>
+          <button class="mini-btn" type="button" id="deviceNext">次へ</button>
+        </div>
+      </div>
+
+      <div class="device-side">
+        <section class="card subcard device-detail" data-od-id="device-detail" aria-labelledby="deviceDetailTitle">
+          <div class="card-head">
+            <div class="detail-title-row">
+              <div>
+                <h2 class="detail-title" id="deviceDetailTitle">node-01</h2>
+                <p class="detail-sub" id="detailBed">A-1 ・ ほうれん草</p>
+              </div>
+              <span class="device-state" id="detailState"><svg class="status-ico small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>正常</span>
+            </div>
+          </div>
+          <div class="detail-hero">
+            <div class="device-metric"><p>土壌水分</p><strong id="detailMoist">32.5<small>%</small></strong></div>
+            <div class="device-metric"><p>地温</p><strong id="detailTemp">18.6<small>°C</small></strong></div>
+          </div>
+          <div class="detail-alert" id="detailAlert">
+            <strong>通信停止中</strong>
+            最終受信 05:30 以降、値が更新されていません。
+            <button type="button" data-goto="alerts.html">アラートを確認</button>
+          </div>
+          <div class="detail-list">
+            <div class="detail-row"><span>設置ベッド</span><span id="detailBed2">A-1</span></div>
+            <div class="detail-row"><span>電池</span><span id="detailBattery">82%</span></div>
+            <div class="detail-row"><span>電波</span><span id="detailSignal">−61 dBm</span></div>
+            <div class="detail-row"><span>最終受信</span><span id="detailTime">06:00:12</span></div>
+            <div class="detail-row"><span>最終校正</span><span id="detailCal">2026-09-12</span></div>
+            <div class="detail-row"><span>品質</span><span id="detailQuality">良好</span></div>
+          </div>
+          <div class="detail-actions">
+            <button class="btn-primary" type="button" data-action="resync">再同期</button>
+            <button class="btn-soft" type="button" data-goto="sensors.html">子機とセンサー</button>
+          </div>
+          <p class="detail-note">値は最終受信時点。通信停止中は「—」を表示し、0補完しません。電池・電波は最後に受信した値です。</p>
+        </section>
+
+        <section class="card subcard device-sync" data-od-id="device-sync" aria-labelledby="syncTitle">
+          <div class="card-head">
+            <h2 class="card-title" id="syncTitle">同期と校正</h2>
+            <span class="qchip">10分間隔</span>
+          </div>
+          <div class="sync-list">
+            <div class="detail-row"><span>最終受信</span><span id="syncLast">06:00:12</span></div>
+            <div class="detail-row"><span>次回測定</span><span>06:10</span></div>
+            <div class="detail-row"><span>ファームウェア</span><span>v1.4.2</span></div>
+          </div>
+          <p class="detail-note">通信は10分間隔。校正の期限・履歴は「子機とセンサー」で管理します。</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-left"><span class="demo-pill">デモデータ</span><span>表示値は参照用JSONから構成。灌水・施肥の自動判断には使用しません。</span></div>
+    <span class="footer-right">データ基準 2026-11-20 06:00 ・ 次回測定 06:10 ・ 圃場 第一圃場</span>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="pages.js"></script>
+<script src="field-data.js"></script>
+<script src="live-data.js"></script>
+<script src="devices-page.js"></script>
+<link rel="stylesheet" href="dashboard-consult.css">
+<script src="consult-library.js"></script>
+<script src="dashboard-consult.js"></script>
+<script src="assistant.js"></script>
+<script src="weather-tools.js"></script>
+<script src="weather.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+Additional MIT copyright notices for the ESP32-S3 Xtensa HAL
+https://github.com/foss-xtensa/xtensa-hal/tree/b014610edd0096a0fbba4adbbbe124aa0d4a9158
+  Copyright (c) 2001-2014 Cadence Design Systems, Inc. (include/xtensa/cacheasm.h)
+  Copyright (c) 2001-2009 Tensilica Inc. (include/xtensa/cacheattrasm.h)
+  Copyright (c) 2005-2014 Cadence Design Systems, Inc. (include/xtensa/config/core.h)
+  Copyright (c) 2012 Tensilica Inc. (include/xtensa/core-macros.h)
+  Copyright (c) 2000-2014 Tensilica Inc. (include/xtensa/coreasm.h)
+  Copyright (c) 2005-2011 Tensilica Inc. (include/xtensa/corebits.h, include/xtensa/specreg.h)
+  Copyright (c) 1999-2014 Cadence Design Systems, Inc. (include/xtensa/hal.h, src/hal/cache_asm.S)
+  Copyright (c) 2001 Tensilica Inc. (include/xtensa/simboard.h)
+  Copyright (c) 2011-2012 Tensilica Inc. (include/xtensa/xdm-regs.h)
+  Copyright (c) 2006-2010 Tensilica Inc. (include/xtensa/xtensa-versions.h, src/hal/mem_ecc_parity.S)
+  Copyright (c) 1999-2008 Tensilica Inc. (include/xtensa/xtensa-xer.h)
+  Copyright (c) 2012-2013 Tensilica Inc. (include/xtensa/xtruntime-core-state.h)
+  Copyright (c) 2002-2012 Tensilica Inc. (include/xtensa/xtruntime-frames.h)
+  Copyright (c) 2002-2013 Tensilica Inc. (include/xtensa/xtruntime.h)
+  Copyright (c) 2004-2009 Tensilica Inc. (src/hal/attribute.c)
+  Copyright (c) 2002 Tensilica Inc. (src/hal/cache.c, src/hal/debug.c)
+  Copyright (c) 2003-2010 Tensilica Inc. (src/hal/clock.S, src/hal/debug_hndlr.S, src/hal/int_asm.S)
+  Copyright (c) 2008 Tensilica Inc. (src/hal/coherence.c)
+  Copyright (c) 2004-2013 Tensilica Inc. (src/hal/disass.c)
+  Copyright (c) 2002-2004 Tensilica Inc. (src/hal/interrupts.c)
+  Copyright (c) 2003, 2006, 2010 Tensilica Inc. (src/hal/memcopy.S)
+  Copyright (c) 2004-2005 Tensilica Inc. (src/hal/misc.c)
+  Copyright (c) 2011 Tensilica Inc. (src/hal/miscellaneous.S)
+  Copyright (c) 2002, 2008 Tensilica Inc. (src/hal/mmu.c)
+  Copyright (c) 2003, 2005, 2010 Tensilica Inc. (src/hal/mp_asm.S)
+  Copyright (c) 2004-2014 Tensilica Inc. (src/hal/set_region_translate.c)
+  Copyright (c) 2005-2010 Tensilica Inc. (src/hal/state.c, src/hal/state_asm.S)
+  Copyright (c) 2003-2013 Tensilica Inc. (src/hal/syscache_asm.S)
+  Copyright (c) 1999-2010 Tensilica Inc. (src/hal/windowspill_asm.S)
+
+ESP32-S3 configuration headers
+https://github.com/espressif/esp-idf/tree/3ce1fa70aa952afd78c0b7790fc50a2f9b55e5aa/components/xtensa/esp32s3/include/xtensa/config
+  Copyright (c) 1999-2021 Tensilica Inc. (core-isa.h, core-matmap.h)
+  Copyright (c) 2005-2015 Cadence Design Systems, Inc. (core.h)
+  Copyright (c) 2003-2004 Tensilica Inc. (defs.h)
+  Copyright (c) 1998-2002 Tensilica Inc. (specreg.h)
+  Copyright (c) 2000-2010 Tensilica Inc. (system.h)
+  Copyright (c) 1999-2021 Cadence Design Systems Inc. (tie-asm.h, tie.h)
+  Copyright 2020 Espressif Systems (Shanghai) PTE LTD (extreg.h, Apache-2.0, see idf.txt)
+
+The following upstream MIT terms also apply to the MIT notices above.
+
+Copyright (c) 1999-2014 Cadence Design Systems, Inc.
+Copyright (c) 2014-2015 Tommie Gannert (build scaffolding)
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

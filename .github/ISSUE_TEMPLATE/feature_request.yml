@@ -1,0 +1,18 @@
+name: 改善の提案
+description: どんな作業をしやすくしたいか、お知らせください。
+body:
+  - type: markdown
+    attributes:
+      value: この提案は公開されます。認証情報、接続先や圃場の位置は書かないでください。
+  - type: textarea
+    id: situation
+    attributes:
+      label: どんな場面で困っていますか？
+    validations:
+      required: true
+  - type: textarea
+    id: improvement
+    attributes:
+      label: 何ができると助かりますか？
+    validations:
+      required: true

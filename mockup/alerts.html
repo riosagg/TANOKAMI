@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TANOKAMI アラート</title>
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="subpages.css">
+<link rel="stylesheet" href="text-scale.css">
+<script src="text-size.js"></script>
+<script src="escape.js"></script>
+<script src="api-request.js"></script>
+<link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="weather.css">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 256 256" fill="none" stroke="#eaf2e7" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M128 52 L164 80 H188 V102 H68 V80 H92 Z" stroke-width="22"/><path d="M128 150 V226"/><path d="M48 172 H208"/><path d="M48 172 Q38 172 30 186"/><path d="M208 172 Q218 172 226 186"/><circle cx="128" cy="124" r="26" fill="#eaf2e7" stroke="none"/></svg>
+      </div>
+      <div>
+        <p class="wordmark">TANOKAMI</p>
+        <p class="brand-sub">圃場モニタリング</p>
+      </div>
+    </div>
+    <nav class="nav" aria-label="画面">
+      <button type="button" data-goto="index.html">概要</button>
+      <button type="button" data-goto="history.html">時系列</button>
+      <button type="button" data-goto="devices.html">子機</button>
+      <button type="button" data-goto="sensors.html">子機とセンサー</button>
+      <button class="active" type="button" aria-current="page" data-goto="alerts.html">アラート<span class="count">2</span></button>
+      <button type="button" data-goto="llm.html">LLM設定</button>
+      <button type="button" data-goto="settings.html">設定</button>
+    </nav>
+    <div class="top-actions">
+      <button class="site-select" type="button" data-site>
+        <span class="site-icon" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 20V9l7-4 7 4v11"/><path d="M9 20v-6h6v6"/></svg>
+        </span>
+        <span class="site-text"><strong>第一圃場</strong><span>北区画 ・ ほうれん草</span></span>
+        <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg>
+      </button>
+      <div class="today"><strong>11/20 金</strong><span>06:00 受信</span></div>
+      <button class="icon-btn" type="button" aria-label="再読み込み" data-refresh>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      </button>
+      <div class="avatar" aria-label="アカウント">TK</div>
+    </div>
+  </header>
+
+  <main class="subpage" aria-label="アラートと対応">
+    <div class="subhead">
+      <div class="subhead-copy">
+        <p class="eyebrow">アラート ・ 第一圃場</p>
+        <h1>アラートと対応</h1>
+        <p class="subhead-desc">異常の確認と対応状況を一か所に。重要度と状態で絞り込み、対応履歴を残せます。</p>
+      </div>
+      <div class="subhead-actions">
+        <span class="pill alert" id="alertHeaderPill">
+          <svg class="status-ico small" id="alertHeaderIcoWarn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 18H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r=".9"/></svg>
+          <svg class="status-ico small" id="alertHeaderIcoClear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+          <span id="alertHeaderText">未解決 2件</span>
+        </span>
+        <button class="btn-quiet" type="button" data-goto="settings.html#targetsTitle">目安帯の設定</button>
+      </div>
+    </div>
+
+    <div class="subgrid">
+      <div class="alert-area">
+        <div class="alert-summary">
+          <div class="summary-card" data-od-id="alert-summary-unconfirmed"><p class="summary-label">未確認</p><div class="summary-line"><p class="summary-value" id="sumUnconfirmed">1</p><small>件</small></div><p class="summary-meta" id="sumUnconfirmedMeta">うち注意 1件</p></div>
+          <div class="summary-card" data-od-id="alert-summary-week"><p class="summary-label">今週の発生</p><div class="summary-line"><p class="summary-value" id="sumWeek">5</p><small>件</small></div><p class="summary-meta">先週 −2件</p></div>
+          <div class="summary-card" data-od-id="alert-summary-time"><p class="summary-label">平均対応時間</p><div class="summary-line"><p class="summary-value" id="sumAvgTime">3.4</p><small id="sumAvgUnit">時間</small></div><p class="summary-meta" id="sumResolvedMeta">解決済み 4件</p></div>
+        </div>
+
+        <section class="card alert-list-card" data-od-id="alert-list" aria-labelledby="alertListTitle">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="alertListTitle">アラート一覧</h2>
+              <p class="card-meta" id="alertCount">6件 ・ 未確認 1件</p>
+            </div>
+            <div class="seg" aria-label="状態で絞り込み" id="alertSeg">
+              <button type="button" class="on" data-filter="all">すべて</button>
+              <button type="button" data-filter="unconfirmed">未確認</button>
+              <button type="button" data-filter="holding">対応中</button>
+              <button type="button" data-filter="resolved">解決済み</button>
+            </div>
+          </div>
+          <div class="alert-rows" id="alertRows">
+            <div class="alert-row is-selected is-warn" data-alert="a1" data-state="unconfirmed" data-sev="warn" tabindex="0" role="button" aria-pressed="true">
+              <span class="alert-sev">注意</span>
+              <div><p class="alert-row-title">node-04 通信停止</p><p class="alert-row-meta">B-2 ・ 最終受信 11/20 05:30 ・ 未確認</p></div>
+              <span class="alert-status">未確認</span>
+              <span class="alert-arrow">›</span>
+            </div>
+            <div class="alert-row" data-alert="a2" data-state="holding" data-sev="info" tabindex="0" role="button" aria-pressed="false">
+              <span class="alert-sev info">情報</span>
+              <div><p class="alert-row-title">pH電極の校正期限</p><p class="alert-row-meta">全子機 ・ 期限 12/12 ・ 対応中</p></div>
+              <span class="alert-status hold">対応中</span>
+              <span class="alert-arrow">›</span>
+            </div>
+            <div class="alert-row" data-alert="a3" data-state="resolved" data-sev="warn" tabindex="0" role="button" aria-pressed="false">
+              <span class="alert-sev">注意</span>
+              <div><p class="alert-row-title">node-02 土壌水分が下限未満</p><p class="alert-row-meta">A-2 ・ 検知 11/19 14:20 ・ 解決済み</p></div>
+              <span class="alert-status ok">解決済み</span>
+              <span class="alert-arrow">›</span>
+            </div>
+            <div class="alert-row" data-alert="a4" data-state="resolved" data-sev="info" tabindex="0" role="button" aria-pressed="false">
+              <span class="alert-sev info">情報</span>
+              <div><p class="alert-row-title">記録・保存の一時遅延</p><p class="alert-row-meta">基盤 ・ 検知 11/18 02:10 ・ 解決済み</p></div>
+              <span class="alert-status ok">解決済み</span>
+              <span class="alert-arrow">›</span>
+            </div>
+            <div class="alert-row" data-alert="a5" data-state="resolved" data-sev="info" tabindex="0" role="button" aria-pressed="false">
+              <span class="alert-sev info">情報</span>
+              <div><p class="alert-row-title">node-05 電池残量の低下</p><p class="alert-row-meta">C-1 ・ 検知 11/17 09:00 ・ 解決済み</p></div>
+              <span class="alert-status ok">解決済み</span>
+              <span class="alert-arrow">›</span>
+            </div>
+            <div class="alert-row" data-alert="a6" data-state="resolved" data-sev="info" tabindex="0" role="button" aria-pressed="false">
+              <span class="alert-sev info">情報</span>
+              <div><p class="alert-row-title">node-06 電波品質の低下</p><p class="alert-row-meta">C-2 ・ 検知 11/16 18:40 ・ 解決済み</p></div>
+              <span class="alert-status ok">解決済み</span>
+              <span class="alert-arrow">›</span>
+            </div>
+          </div>
+          <div class="alert-empty" id="alertEmpty"><strong>該当するアラートはありません</strong><p>別の状態に切り替えると一覧が表示されます。</p></div>
+        </section>
+      </div>
+
+      <div class="alert-side">
+      <section class="card subcard alert-detail" id="alertDetailCard" data-od-id="alert-detail" aria-labelledby="alertDetailTitle">
+        <div class="card-head">
+          <div>
+            <div class="alert-detail-title" id="alertDetailTitle">node-04 通信停止</div>
+            <p class="alert-detail-meta" id="alertDetailMeta">B-2 ・ 検知 11/20 05:30</p>
+          </div>
+          <span class="alert-sev" id="alertDetailSev">注意</span>
+        </div>
+        <div class="alert-facts">
+          <div class="alert-fact"><span>状態</span><span class="alert-status" id="alertDetailState">未確認</span></div>
+          <div class="alert-fact"><span id="alertTimeLabel">最終受信</span><span id="alertDetailTime">05:30</span></div>
+          <div class="alert-fact"><span>対象</span><span id="alertDetailTarget">node-04 / B-2</span></div>
+        </div>
+        <div class="alert-block"><h3>影響</h3><p id="alertImpact">B-2の水分・地温が更新されていません。他の5台は正常に受信しています。</p></div>
+        <div class="alert-block"><h3>確認すること</h3><p id="alertAction">子機の電源とアンテナを確認し、再同期を試してください。改善しない場合は設置位置の電波状況を確認します。</p></div>
+        <div class="alert-timeline" id="alertTimeline">
+          <div class="timeline-item"><span class="timeline-time">05:30</span><span class="timeline-text">通信が停止。最終受信値を保持。</span></div>
+          <div class="timeline-item"><span class="timeline-time">06:00</span><span class="timeline-text">未確認アラートとして記録。</span></div>
+        </div>
+        <div class="alert-note">
+          <label for="alertNote">対応メモ</label>
+          <textarea id="alertNote" placeholder="確認した内容や次の行動を記録"></textarea>
+        </div>
+        <div class="alert-actions">
+          <button class="btn-primary" type="button" data-new-state="holding">対応中にする</button>
+          <button class="btn-soft" type="button" data-new-state="resolved">解決済み</button>
+        </div>
+        <button class="alert-reset" type="button" id="alertReset" hidden>未確認に戻す</button>
+      </section>
+      <section class="card subcard alert-related" aria-labelledby="alertRelatedTitle">
+        <div class="card-head">
+          <div><h2 class="card-title" id="alertRelatedTitle">関連する画面</h2><p class="card-meta">原因の切り分けと再発防止に</p></div>
+        </div>
+        <div class="alert-related-links">
+          <button class="settings-link" type="button" data-goto="sensors.html">
+            <span class="settings-link-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg></span>
+            <span class="settings-link-copy"><strong>子機とセンサー</strong><span>搭載センサーと校正を確認</span></span>
+            <span class="settings-link-chev" aria-hidden="true">›</span>
+          </button>
+          <button class="settings-link" type="button" data-goto="history.html">
+            <span class="settings-link-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 5-7 4 4"/><path d="M3 21h18"/></svg></span>
+            <span class="settings-link-copy"><strong>時系列</strong><span>停止前後の土壌水分と地温を確認</span></span>
+            <span class="settings-link-chev" aria-hidden="true">›</span>
+          </button>
+          <button class="settings-link" type="button" data-goto="settings.html">
+            <span class="settings-link-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span>
+            <span class="settings-link-copy"><strong>設定</strong><span>圃場と目安帯の見直し</span></span>
+            <span class="settings-link-chev" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-left"><span class="demo-pill">デモデータ</span><span>表示値は参照用JSONから構成。灌水・施肥の自動判断には使用しません。</span></div>
+    <span class="footer-right">データ基準 2026-11-20 06:00 ・ 次回測定 06:10 ・ 圃場 第一圃場</span>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="pages.js"></script>
+<script src="alerts-page.js"></script>
+<link rel="stylesheet" href="dashboard-consult.css">
+<script src="consult-library.js"></script>
+<script src="dashboard-consult.js"></script>
+<script src="assistant.js"></script>
+<script src="weather-tools.js"></script>
+<script src="weather.js"></script>
+</body>
+</html>

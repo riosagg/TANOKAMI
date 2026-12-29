@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TANOKAMI 時系列</title>
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="subpages.css">
+<link rel="stylesheet" href="text-scale.css">
+<script src="text-size.js"></script>
+<script src="escape.js"></script>
+<script src="api-request.js"></script>
+<link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="weather.css">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 256 256" fill="none" stroke="#eaf2e7" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M128 52 L164 80 H188 V102 H68 V80 H92 Z" stroke-width="22"/><path d="M128 150 V226"/><path d="M48 172 H208"/><path d="M48 172 Q38 172 30 186"/><path d="M208 172 Q218 172 226 186"/><circle cx="128" cy="124" r="26" fill="#eaf2e7" stroke="none"/></svg>
+      </div>
+      <div>
+        <p class="wordmark">TANOKAMI</p>
+        <p class="brand-sub">圃場モニタリング</p>
+      </div>
+    </div>
+    <nav class="nav" aria-label="画面">
+      <button type="button" data-goto="index.html">概要</button>
+      <button class="active" type="button" aria-current="page" data-goto="history.html">時系列</button>
+      <button type="button" data-goto="devices.html">子機</button>
+      <button type="button" data-goto="sensors.html">子機とセンサー</button>
+      <button type="button" data-goto="alerts.html">アラート<span class="count">2</span></button>
+      <button type="button" data-goto="llm.html">LLM設定</button>
+      <button type="button" data-goto="settings.html">設定</button>
+    </nav>
+    <div class="top-actions">
+      <button class="site-select" type="button" data-site>
+        <span class="site-icon" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 20V9l7-4 7 4v11"/><path d="M9 20v-6h6v6"/></svg>
+        </span>
+        <span class="site-text"><strong>第一圃場</strong><span>北区画 ・ ほうれん草</span></span>
+        <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg>
+      </button>
+      <div class="today"><strong>11/20 金</strong><span>06:00 受信</span></div>
+      <button class="icon-btn" type="button" aria-label="再読み込み" data-refresh>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      </button>
+      <div class="avatar" aria-label="アカウント">TK</div>
+    </div>
+  </header>
+
+  <main class="subpage" aria-label="環境の時系列">
+    <div class="subhead">
+      <div class="subhead-copy">
+        <p class="eyebrow">時系列 ・ 第一圃場</p>
+        <h1>環境の推移</h1>
+        <p class="subhead-desc">最大6項目を重ねて表示したり、上下に並べて比べたりできます。</p>
+      </div>
+      <div class="subhead-actions">
+        <button type="button" class="btn-quiet" id="wxCompare" hidden aria-haspopup="dialog">過去の天気と比較</button>
+        <div class="seg" id="rangeSeg" aria-label="表示期間">
+          <button type="button" data-range="24h">24時間</button>
+          <button type="button" class="on" data-range="7d">7日</button>
+          <button type="button" data-range="30d">30日</button>
+          <button type="button" data-range="3m">3か月</button>
+          <button type="button" data-range="6m">半年</button>
+        </div>
+        <button class="btn-quiet" type="button" data-export>書き出し</button>
+      </div>
+    </div>
+
+    <div class="subgrid history-grid">
+      <section class="card subcard chart-card" data-od-id="history-chart" aria-labelledby="historyTitle">
+        <div class="card-head chart-head">
+          <div>
+            <h2 class="card-title" id="historyTitle">水分と地温</h2>
+            <p class="card-meta" id="historyMeta">7日間 ・ 1時間ごとの代表値 ・ 圃場平均</p>
+          </div>
+          <div class="chart-head-tools">
+            <div class="seg chart-scope" role="group" aria-label="表示範囲">
+              <button type="button" class="on" data-chart-scope="all" aria-pressed="true">圃場全体</button>
+              <button type="button" data-chart-scope="node" aria-pressed="false">子機ごと</button>
+            </div>
+            <select class="scope-node" id="chartNode" aria-label="表示する子機" disabled hidden></select>
+            <select class="scope-node" id="chartInterval" aria-label="グラフの表示間隔" hidden></select>
+            <span class="pill neutral" id="chartRangePill">7日</span>
+            <button class="chart-settings-btn" id="chartSettingsBtn" type="button" aria-haspopup="dialog" aria-controls="chartSettingsDialog" title="グラフの表示方法と項目を変更">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/><circle cx="9" cy="6" r="2.2" fill="var(--surface)"/><circle cx="15" cy="12" r="2.2" fill="var(--surface)"/><circle cx="11" cy="18" r="2.2" fill="var(--surface)"/></svg>
+              <span>表示設定</span>
+            </button>
+          </div>
+        </div>
+        <div class="comparison-tools">
+          <div class="seg plot-switch" role="group" aria-label="グラフの表示方法">
+            <button type="button" data-plot="overlay" aria-pressed="true" class="on">重ね合わせ</button>
+            <button type="button" data-plot="stack" aria-pressed="false">上下分割</button>
+          </div>
+          <button id="chartConsult" class="chart-settings-btn" type="button" aria-haspopup="dialog" hidden>このグラフをAIに相談</button>
+        </div>
+        <div class="chart-body">
+          <svg class="chart-svg" viewBox="0 0 760 330" role="img" aria-label="測定項目の推移">
+            <rect id="histPlotBg" x="48" y="30" width="680" height="250" rx="6" fill="var(--surface-soft)"/>
+            <rect id="histTargetBand" x="48" y="30" width="680" height="0" fill="var(--target-bg)" hidden/>
+            <g id="histGrid"></g>
+            <line id="histBaseline" x1="48" y1="280" x2="724" y2="280" stroke="var(--line)"/>
+            <g id="histAxisLeft"></g>
+            <g id="histAxisRight"></g>
+            <g id="histGap">
+              <line x1="565" y1="30" x2="565" y2="280" stroke="var(--amber-line)" stroke-dasharray="4 5"/>
+              <rect x="521" y="34" width="88" height="21" rx="10" fill="var(--alert-warn-bg)" stroke="var(--amber-line)"/>
+              <text x="565" y="49" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5" fill="var(--amber)">node-04 欠測</text>
+            </g>
+            <g id="histPlots"></g>
+            <g font-family="Segoe UI, sans-serif" font-size="11" fill="var(--chart-text)">
+              <text id="histXStart" x="48" y="322">11/14</text>
+              <text id="histXMid" x="386" y="322" text-anchor="middle">11/17</text>
+              <text id="histXEnd" x="724" y="322" text-anchor="end">11/20</text>
+            </g>
+          </svg>
+          <div class="chart-legend" aria-label="表示する系列">
+            <span id="chartStamp">表示</span>
+            <span class="chart-band-key" id="chartBandKey" hidden><i class="band"></i>水分の目安 30–35%</span>
+          </div>
+          <p class="chart-note">凡例で表示を切り替えられます。欠測は「—」で表示します。</p>
+        </div>
+      </section>
+
+      <div class="history-side">
+        <section class="card subcard" data-od-id="history-kpi" aria-labelledby="kpiTitle">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="kpiTitle">期間サマリー</h2>
+              <p class="card-meta" id="kpiMeta">圃場平均 ・ 5台の有効データ</p>
+            </div>
+            <span class="pill sage" id="kpiRangePill">7日</span>
+          </div>
+          <div class="kpi-stack">
+            <div class="kpi-cell"><p class="kpi-label" id="kpiLabel1">平均 土壌水分</p><div class="kpi-line"><p class="kpi-value" id="kpiAvg1">32.8</p><span class="kpi-unit" id="kpiUnit1">%</span><span class="kpi-delta good" id="kpiState1">目安内</span></div></div>
+            <div class="kpi-cell"><p class="kpi-label" id="kpiLabel2">平均 地温</p><div class="kpi-line"><p class="kpi-value" id="kpiAvg2">18.4</p><span class="kpi-unit" id="kpiUnit2">°C</span><span class="kpi-delta" id="kpiNote2">未検証</span></div></div>
+            <div class="kpi-cell"><p class="kpi-label">欠測率</p><div class="kpi-line"><p class="kpi-value" id="kpiMissing">2.1</p><span class="kpi-unit">%</span><span class="kpi-delta warn" id="kpiMissingNote">node-04</span></div></div>
+            <div class="kpi-cell"><p class="kpi-label" id="kpiLabel4">最終受信</p><div class="kpi-line"><p class="kpi-value" id="kpiLatest">06:00:12</p><span class="kpi-unit" id="kpiUnit4"></span><span class="kpi-delta" id="kpiNote4">node-04 05:30</span></div></div>
+          </div>
+        </section>
+
+        <section class="card subcard quality-card" data-od-id="history-quality" aria-labelledby="qualityTitle">
+          <div class="card-head">
+            <h2 class="card-title" id="qualityTitle">データ品質</h2>
+            <span class="qchip" id="qualityChip">最終描画 06:02:18</span>
+          </div>
+          <div class="quality-list">
+            <div class="quality-row"><span>オンライン</span><span id="qValid">5 / 6 台</span></div>
+            <div class="quality-row"><span>直近の受信</span><span id="qNext">06:00</span></div>
+            <div class="quality-row"><span>校正済み</span><span id="qCal">5 台</span></div>
+            <div class="quality-row"><span>EC</span><span>電気伝導度</span></div>
+          </div>
+          <p class="quality-note" id="qualityNote">表示値はデモデータです。土壌pHは参考値です。</p>
+        </section>
+      </div>
+
+      <section class="card subcard series-card" data-od-id="history-series" aria-labelledby="seriesTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="seriesTitle">子機別サマリー</h2>
+            <p class="card-meta">現在値・直近24時間の変化・欠測。行を選ぶと地点メモが切り替わります。</p>
+          </div>
+          <span class="pill neutral" id="seriesSelection">圃場平均を表示中</span>
+        </div>
+        <table class="series-table">
+          <thead><tr><th>地点</th><th class="num">水分</th><th class="num">地温</th><th class="num">24h変化</th><th class="num">欠測</th><th>状態</th><th>最終受信</th></tr></thead>
+          <tbody>
+            <tr data-node="node-01"><td><span class="row-mark"></span><span class="node-cell">node-01</span></td><td class="num">32.5%</td><td class="num">18.6°C</td><td class="num">−0.7 pt</td><td class="num">0.0%</td><td><span class="mini-status"><i class="dot live"></i>正常</span></td><td class="dim">06:00:12</td></tr>
+            <tr data-node="node-02"><td><span class="row-mark"></span><span class="node-cell">node-02</span></td><td class="num">35.2%</td><td class="num">18.9°C</td><td class="num">+0.4 pt</td><td class="num">0.0%</td><td><span class="mini-status"><i class="dot live"></i>正常</span></td><td class="dim">06:00:12</td></tr>
+            <tr data-node="node-03"><td><span class="row-mark"></span><span class="node-cell">node-03</span></td><td class="num">33.8%</td><td class="num">18.4°C</td><td class="num">+0.2 pt</td><td class="num">0.0%</td><td><span class="mini-status"><i class="dot live"></i>正常</span></td><td class="dim">06:00:12</td></tr>
+            <tr data-node="node-04"><td><span class="row-mark"></span><span class="node-cell">node-04</span></td><td class="num dim">—</td><td class="num dim">—</td><td class="num dim">—</td><td class="num">1.8%</td><td><span class="mini-status offline"><i class="dot warn"></i>要確認</span></td><td class="dim">05:30</td></tr>
+            <tr data-node="node-05"><td><span class="row-mark"></span><span class="node-cell">node-05</span></td><td class="num">34.7%</td><td class="num">18.7°C</td><td class="num">+0.5 pt</td><td class="num">0.0%</td><td><span class="mini-status"><i class="dot live"></i>正常</span></td><td class="dim">06:00:12</td></tr>
+            <tr data-node="node-06"><td><span class="row-mark"></span><span class="node-cell">node-06</span></td><td class="num">33.9%</td><td class="num">18.5°C</td><td class="num">+0.3 pt</td><td class="num">0.0%</td><td><span class="mini-status"><i class="dot live"></i>正常</span></td><td class="dim">06:00:12</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card subcard env-card" data-od-id="history-environment" aria-labelledby="envTitle">
+        <div class="card-head env-head">
+          <div>
+            <h2 class="card-title" id="envTitle">環境・養分</h2>
+            <p class="card-meta" id="envMeta">圃場代表値 ・ 対応子機のみ</p>
+          </div>
+          <span class="env-score" aria-label="参考スコア"><span>参考</span><strong id="envScoreValue">—</strong><span id="envScoreBasis">—</span></span>
+        </div>
+        <div class="env-table-wrap">
+          <table class="env-table">
+            <colgroup><col style="width:21%"><col style="width:11%"><col style="width:10%"><col style="width:9%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:7%"><col style="width:12%"></colgroup>
+            <thead><tr><th scope="col">項目</th><th scope="col" class="num">現在値</th><th scope="col" class="num">24h前</th><th scope="col" class="num">変化</th><th scope="col" class="num">期間平均</th><th scope="col">目安</th><th scope="col">品質</th><th scope="col" class="num">スコア</th><th scope="col">推移</th></tr></thead>
+            <tbody id="envBody"></tbody>
+          </table>
+        </div>
+        <p class="env-note"><strong>N・P・Kと塩分はEC由来の参考値</strong>です。未搭載・欠測は「—」で表示します。スコアは目安帯への近さを示し、水やりや施肥の要否は判定しません。</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-left"><span class="demo-pill">デモデータ</span><span>表示値は参照用JSONから構成。灌水・施肥の自動判断には使用しません。</span></div>
+    <span class="footer-right">データ基準 2026-11-20 06:00 ・ 次回測定 06:10 ・ 圃場 第一圃場</span>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<dialog class="sensor-modal chart-settings-modal" id="chartSettingsDialog" aria-labelledby="chartSettingsTitle">
+  <form id="chartSettingsForm" novalidate>
+    <div class="modal-head">
+      <h2 id="chartSettingsTitle">グラフの表示設定</h2>
+      <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="seg plot-switch" role="group" aria-label="表示方法">
+        <button type="button" data-mode="overlay">重ね合わせ</button>
+        <button type="button" data-mode="stack">上下分割</button>
+      </div>
+      <div class="metric-summary"><span id="chartGuide"></span><strong id="chartCount" aria-live="polite"></strong></div>
+      <div id="metricChoices"></div>
+      <p id="chartSettingsError" role="alert" hidden></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-soft" type="button" data-close>キャンセル</button>
+      <button class="btn-primary" type="submit">適用</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sensor-modal hist-export-modal" id="histExportDialog" aria-labelledby="histExportTitle">
+  <form id="histExportForm" novalidate>
+    <div class="modal-head">
+      <div><h2 id="histExportTitle">センシング記録を書き出す</h2><p>対象・期間・間隔・形式を選びます。</p></div>
+      <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <p class="modal-label">対象</p>
+        <div class="sensor-checks">
+          <label class="check-item"><input type="radio" name="histExportTarget" value="all" checked><span>全子機</span><span class="cal-check-date" id="histExportAllLabel">6台</span></label>
+          <label class="check-item"><input type="radio" name="histExportTarget" value="node"><span>選択中</span><span class="cal-check-date" id="histExportNodeLabel">node-01</span></label>
+        </div>
+      </div>
+      <div>
+        <p class="modal-label">形式</p>
+        <div class="sensor-checks">
+          <label class="check-item"><input type="radio" name="histExportFormat" value="csv" checked><span>CSV（Excel向け）</span></label>
+          <label class="check-item"><input type="radio" name="histExportFormat" value="json"><span>JSON（連携用）</span></label>
+        </div>
+      </div>
+      <div class="modal-grid">
+        <div class="field"><label for="histExportRange">期間</label><select id="histExportRange"><option value="24h">24時間</option><option value="7d">7日</option><option value="30d">30日</option><option value="3m">3か月</option><option value="6m">半年</option></select></div>
+        <div class="field"><label for="histExportInterval">間隔</label><select id="histExportInterval"><option value="5m">5分</option><option value="10m">10分</option><option value="15m">15分</option><option value="1h">1時間</option><option value="3h">3時間</option><option value="1d">1日</option></select></div>
+      </div>
+      <p class="cal-preview" id="histExportCount">件数を確認しています。</p>
+      <p class="modal-error" id="histExportError">書き出せるデータがありません。</p>
+      <p class="modal-note">時刻ごとの計測記録を出力します。欠測はCSVで空欄、JSONでnullとし、0補完しません。pH・EC未搭載の列は空欄です。値はデモ用の記録です。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-soft" type="button" data-close>キャンセル</button>
+      <button class="btn-primary" type="submit" id="histExportRun">CSVをダウンロード</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="pages.js"></script>
+<script src="trend-view.js"></script>
+<script src="history-page.js"></script>
+<link rel="stylesheet" href="dashboard-consult.css">
+<script src="consult-library.js"></script>
+<script src="dashboard-consult.js"></script>
+<script src="assistant.js"></script>
+<script src="weather-tools.js"></script>
+<script src="weather.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,13 @@
+# Scripts run directly on Unix, including files inside distribution ZIPs.
+*.sh text eol=lf
+*.command text eol=lf
+*.service text eol=lf
+*.plist text eol=lf
+*.ico binary
+*.png binary
+*.pdf binary
+*.docx binary
+# Bundled web dependencies must match the reviewed upstream bytes.
+mockup/pdf.min.js -text
+mockup/pdf.worker.min.js -text
+mockup/pdf-cmaps.json -text

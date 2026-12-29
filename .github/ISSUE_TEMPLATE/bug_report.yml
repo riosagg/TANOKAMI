@@ -1,0 +1,29 @@
+name: 不具合の報告
+description: 操作した手順と、どこで困ったかをお知らせください。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        この報告は公開されます。パスワード、鍵、QRコード、接続先、圃場の位置やログは載せないでください。
+        セキュリティに関わる問題は公開せず、SECURITY.md の手順でお知らせください。
+  - type: input
+    id: environment
+    attributes:
+      label: 利用環境
+      description: OS、ブラウザー、受信機のバージョンを分かる範囲で書いてください。測定に関する場合は基板とセンサーの型番もお願いします。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 操作した手順
+      placeholder: どの画面で、何を選びましたか？
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 期待した動作と実際に起きたこと
+      description: エラーが出た場合は個人情報を除き、必要な文だけを書いてください。
+    validations:
+      required: true

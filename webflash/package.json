@@ -1,0 +1,11 @@
+{
+  "engines": {
+    "node": "^24.11.0"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "esptool-js": "0.7.1",
+    "js-md5": "0.8.3",
+    "playwright-core": "1.57.0"
+  }
+}

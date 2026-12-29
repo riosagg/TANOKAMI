@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TANOKAMI 設定</title>
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="subpages.css">
+<link rel="stylesheet" href="data-management.css">
+<link rel="stylesheet" href="text-scale.css">
+<script src="text-size.js"></script>
+<script src="escape.js"></script>
+<script src="api-request.js"></script>
+<link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="weather.css">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 256 256" fill="none" stroke="#eaf2e7" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M128 52 L164 80 H188 V102 H68 V80 H92 Z" stroke-width="22"/><path d="M128 150 V226"/><path d="M48 172 H208"/><path d="M48 172 Q38 172 30 186"/><path d="M208 172 Q218 172 226 186"/><circle cx="128" cy="124" r="26" fill="#eaf2e7" stroke="none"/></svg>
+      </div>
+      <div>
+        <p class="wordmark">TANOKAMI</p>
+        <p class="brand-sub">圃場モニタリング</p>
+      </div>
+    </div>
+    <nav class="nav" aria-label="画面">
+      <button type="button" data-goto="index.html">概要</button>
+      <button type="button" data-goto="history.html">時系列</button>
+      <button type="button" data-goto="devices.html">子機</button>
+      <button type="button" data-goto="sensors.html">子機とセンサー</button>
+      <button type="button" data-goto="alerts.html">アラート<span class="count">2</span></button>
+      <button type="button" data-goto="llm.html">LLM設定</button>
+      <button class="active" type="button" aria-current="page" data-goto="settings.html">設定</button>
+    </nav>
+    <div class="top-actions">
+      <button class="site-select" type="button" data-site>
+        <span class="site-icon" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 20V9l7-4 7 4v11"/><path d="M9 20v-6h6v6"/></svg>
+        </span>
+        <span class="site-text"><strong>第一圃場</strong><span>北区画 ・ ほうれん草</span></span>
+        <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg>
+      </button>
+      <div class="today"><strong>11/20 金</strong><span>06:00 受信</span></div>
+      <button class="icon-btn" type="button" aria-label="再読み込み" data-refresh>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      </button>
+      <div class="avatar" aria-label="アカウント">TK</div>
+    </div>
+  </header>
+
+  <main class="subpage" aria-label="設定">
+    <div class="subhead">
+      <div class="subhead-copy">
+        <p class="eyebrow">設定 ・ 第一圃場</p>
+        <h1>圃場と表示の設定</h1>
+        <p class="subhead-desc">圃場情報、目安帯、更新間隔、表示を管理します。変更は保存するまで反映されません。</p>
+      </div>
+      <div class="subhead-actions">
+        <button class="btn-quiet" type="button" data-goto="llm.html">LLM接続を設定</button>
+        <button class="btn-quiet" type="button" id="openManagement" aria-haspopup="dialog" hidden>管理認証</button>
+        <button class="btn-quiet" type="button" id="openMapLayout">マップ配置を編集</button>
+        <button class="btn-quiet" type="button" id="openWeather" aria-haspopup="dialog" hidden>天気</button>
+        <button class="btn-quiet" type="button" id="openData" aria-haspopup="dialog">データ管理</button>
+        <span class="save-state" id="saveState">最終保存 06:02:18</span>
+        <button class="btn-primary" type="submit" form="settingsForm" id="saveBtn" disabled>変更を保存</button>
+      </div>
+    </div>
+
+    <form class="subgrid settings-grid" id="settingsForm">
+      <section class="card subcard settings-farm" data-od-id="settings-farm" aria-labelledby="farmTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="farmTitle">圃場と作物</h2>
+            <p class="card-meta">表示と目安帯の基準になります</p>
+          </div>
+          <span class="pill neutral">第一圃場</span>
+        </div>
+        <div class="field-grid">
+          <div class="field"><label for="farmName">圃場名</label><input class="input" id="farmName" name="farmName" value="第一圃場"></div>
+          <div class="field"><label for="crop">作物</label><select id="crop" name="crop"><option selected>ほうれん草</option><option>小松菜</option><option>リーフレタス</option></select></div>
+          <div class="field"><label for="area">面積</label><input class="input" id="area" name="area" value="1,250 m²"></div>
+          <div class="field"><label for="planted">定植日</label><input class="input" id="planted" name="planted" type="date" value="2026-10-18"></div>
+          <div class="field field-wide"><label for="farmNote">圃場メモ</label><textarea class="input textarea" id="farmNote" name="farmNote" rows="2">北区画は排水良好。南側は午後に強い日差しが入る。</textarea></div>
+        </div>
+        <p class="field-hint">作物の追加は「子機とセンサー」から。作物を変えると目安帯の初期値が切り替わります（デモでは手動設定）。</p>
+        <button class="settings-link" type="button" data-goto="sensors.html">
+          <span class="settings-link-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="2.6"/><path d="M7.2 16.8a6.8 6.8 0 0 1 0-9.6"/><path d="M16.8 7.2a6.8 6.8 0 0 1 0 9.6"/><path d="M4.6 19.4a10.5 10.5 0 0 1 0-14.8"/><path d="M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></svg>
+          </span>
+          <span class="settings-link-copy">
+            <strong>子機とセンサーを管理</strong>
+            <span>作物の追加・搭載センサー・校正をまとめて管理</span>
+          </span>
+          <svg class="settings-link-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </section>
+
+      <section class="card subcard settings-impact" data-od-id="settings-impact" aria-labelledby="impactTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="impactTitle">この設定の影響</h2>
+            <p class="card-meta">最終受信 06:00:12 の値と比較</p>
+          </div>
+          <span class="qchip">プレビュー</span>
+        </div>
+        <div class="impact-body">
+          <div class="impact-item">
+            <div class="impact-head"><span>土壌水分 32.5%</span><strong>30–35%</strong></div>
+            <div class="impact-track"><span class="impact-band moist" id="impactBandMoist"></span><span class="impact-marker moist" id="impactMarkMoist"></span></div>
+          </div>
+          <div class="impact-item">
+            <div class="impact-head"><span>地温 18.6°C</span><strong>15–22°C</strong></div>
+            <div class="impact-track"><span class="impact-band temp" id="impactBandTemp"></span><span class="impact-marker temp" id="impactMarkTemp"></span></div>
+          </div>
+          <div class="impact-item">
+            <div class="impact-head"><span>pH 6.4</span><strong>6.3–7.0</strong></div>
+            <div class="impact-track"><span class="impact-band ph" id="impactBandPh"></span></div>
+          </div>
+          <p class="impact-note"><strong>ほうれん草</strong>の設定範囲と測定値を比較しています。範囲内でも、作物の生育状態までは分かりません。</p>
+        </div>
+      </section>
+
+      <section class="card subcard settings-targets" data-od-id="settings-targets" aria-labelledby="targetsTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="targetsTitle">目安帯</h2>
+            <p class="card-meta">下限と上限を入力。逸脱はアラートの対象になります。</p>
+          </div>
+          <span class="pill sage">しきい値</span>
+        </div>
+        <div class="field-grid">
+          <div class="range-field"><label for="moistMin">土壌水分（%）</label><div class="range-inputs"><input class="input" id="moistMin" name="moistMin" type="number" step="0.1" value="30" aria-label="土壌水分（%）の下限"><span aria-hidden="true">〜</span><input class="input" id="moistMax" name="moistMax" type="number" step="0.1" value="35" aria-label="土壌水分（%）の上限"></div><p class="error" id="moistError">下限は上限より小さくしてください。</p></div>
+          <div class="range-field"><label for="tempMin">地温（°C）</label><div class="range-inputs"><input class="input" id="tempMin" name="tempMin" type="number" step="0.1" value="15" aria-label="地温（°C）の下限"><span aria-hidden="true">〜</span><input class="input" id="tempMax" name="tempMax" type="number" step="0.1" value="22" aria-label="地温（°C）の上限"></div><p class="error" id="tempError">下限は上限より小さくしてください。</p></div>
+          <div class="range-field"><label for="phMin">pH</label><div class="range-inputs"><input class="input" id="phMin" name="phMin" type="number" step="0.1" value="6.3" aria-label="pHの下限"><span aria-hidden="true">〜</span><input class="input" id="phMax" name="phMax" type="number" step="0.1" value="7.0" aria-label="pHの上限"></div><p class="error" id="phError">下限は上限より小さくしてください。</p></div>
+          <div class="range-field"><label for="ecMin">EC（µS/cm）</label><div class="range-inputs"><input class="input" id="ecMin" name="ecMin" type="number" step="10" value="300" aria-label="EC（µS/cm）の下限"><span aria-hidden="true">〜</span><input class="input" id="ecMax" name="ecMax" type="number" step="10" value="600" aria-label="EC（µS/cm）の上限"></div><p class="error" id="ecError">下限は上限より小さくしてください。</p></div>
+        </div>
+        <p class="target-note">初期値は設定例です。土壌水分・pH・ECの目安帯はアラートの判定に使います。</p>
+      </section>
+
+      <section class="card subcard settings-notify" data-od-id="settings-notify" aria-labelledby="notifyTitle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="notifyTitle">更新間隔と表示</h2>
+            <p class="card-meta">子機の初期設定と画面の表示</p>
+          </div>
+        </div>
+        <div class="switch-list" id="demoNotifications">
+          <p class="field-hint">通知の操作見本です。設定の保存や通知の送信はできません。</p>
+          <div class="switch-row"><div class="switch-copy"><strong>通信途絶</strong><span>子機の受信が止まったとき</span></div><label class="switch"><input type="checkbox" checked aria-label="通信途絶の通知"><span></span></label></div>
+          <div class="switch-row"><div class="switch-copy"><strong>校正期限</strong><span>土壌pHの校正日から設定日数を過ぎたとき</span></div><label class="switch"><input type="checkbox" checked aria-label="校正期限の通知"><span></span></label></div>
+          <div class="switch-row"><div class="switch-copy"><strong>目安帯の逸脱</strong><span>土壌水分・pH・ECが通知条件に当てはまるとき</span></div><label class="switch"><input type="checkbox" checked aria-label="目安帯逸脱の通知"><span></span></label></div>
+          <div class="switch-row"><div class="switch-copy"><strong>日次サマリー</strong><span>前日の結果をまとめる例</span></div><label class="switch"><input type="checkbox" aria-label="日次サマリーの通知"><span></span></label></div>
+        </div>
+        <div class="settings-inline">
+          <div class="field"><label for="interval">更新間隔</label><select id="interval" name="interval"><option>5分</option><option selected>10分</option><option>30分</option></select><p class="field-hint" id="intervalHint">新しく登録する子機の初期値です。</p></div>
+          <div class="field"><label for="units">表示単位</label><select id="units" name="units"><option selected>°C / %</option><option>°F / %</option></select></div>
+          <div class="field textsize-field">
+            <span class="field-label" id="textSizeLabel">文字サイズ</span>
+            <div class="seg" id="textSizeSeg" role="group" aria-labelledby="textSizeLabel">
+              <button type="button" data-textsize="md" class="on" aria-pressed="true">標準</button>
+              <button type="button" data-textsize="lg" aria-pressed="false">大きめ</button>
+              <button type="button" data-textsize="xl" aria-pressed="false">特大</button>
+            </div>
+          </div>
+        </div>
+        <div class="settings-inline" id="applyIntervalRow" hidden>
+          <button class="btn-quiet" type="button" id="applyIntervalBtn">この間隔を稼働中の全子機に適用</button>
+          <p class="field-hint" id="applyIntervalHint">稼働中の子機の通信停止・電池アラートの判定間隔が変わります。</p>
+        </div>
+        <p class="settings-foot-note">水やりや施肥の要否は自動で判定しません。</p>
+      </section>
+    </form>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-left"><span class="demo-pill">デモデータ</span><span>表示値は参照用JSONから構成。灌水・施肥の自動判断には使用しません。</span></div>
+    <span class="footer-right">データ基準 2026-11-20 06:00 ・ 次回測定 06:10 ・ 圃場 第一圃場</span>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<dialog class="sensor-modal" id="managementDialog" aria-labelledby="managementTitle">
+  <div class="modal-head">
+    <h2 id="managementTitle">管理認証</h2>
+    <button class="modal-close" type="button" id="managementClose" aria-label="閉じる">×</button>
+  </div>
+  <div class="modal-body">
+    <strong id="managementMode"></strong>
+    <span id="managementDetail"></span>
+    <section id="passwordActions" class="management-row" hidden>
+      <div><strong>管理パスワード</strong><p id="passwordState"></p></div>
+      <button type="button" class="btn-primary" data-password="setup" hidden>設定する</button>
+      <button type="button" class="btn-primary" data-password="login" hidden>ログイン</button>
+      <button type="button" class="btn-soft" data-password="change" hidden>変更</button>
+      <button type="button" class="btn-quiet" data-password="reset" hidden>再設定</button>
+      <button type="button" class="btn-quiet" data-password="logout" hidden>ログアウト</button>
+    </section>
+    <div id="managementLocation">初回設定と再設定は、受信PCで登録したWindowsユーザーのChromeやEdgeから行えます。</div>
+    <section id="autoLogin" class="management-row" hidden>
+      <div><strong>このPCの自動認証</strong><p id="autoHint"></p></div>
+      <button type="button" class="btn-soft" id="toggleLogin"></button>
+    </section>
+    <section id="remoteEntry" class="management-row" hidden>
+      <div><strong>外出先からのアクセス</strong><p>スマホをTailscaleで接続</p></div>
+      <button type="button" class="btn-soft" id="openRemote" aria-haspopup="dialog">接続設定</button>
+    </section>
+    <details id="keyActions" hidden>
+      <summary>詳細設定 · 管理用APIキー</summary>
+      <p>外部ツールから管理操作をするときに使います。</p>
+      <button type="button" class="btn-soft" data-manage="copy">キーをコピー</button>
+    <details id="keyReplace" hidden>
+      <summary>キーを再発行する</summary>
+      <p>今のキーはすぐに無効になります。ほかの端末では新しいキーを入力してください。子機の再設定は不要です。</p>
+      <button type="button" class="btn-quiet" data-manage="rotate">再発行に進む</button>
+    </details>
+    </details>
+    <p id="managementResult" role="status" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<dialog class="sensor-modal" id="remoteDialog" aria-labelledby="remoteTitle">
+  <div class="modal-head">
+    <h2 id="remoteTitle">外出先からのアクセス</h2>
+    <button class="modal-close" type="button" id="remoteClose" aria-label="閉じる">×</button>
+  </div>
+  <div class="modal-body">
+    <div class="remote-line"><strong>Tailscale</strong><span id="remoteBadge" role="status"></span></div>
+    <p id="remoteHint"></p>
+    <a id="remoteGuide" rel="noopener noreferrer" target="_blank" hidden></a>
+    <div id="remotePhone" hidden>
+      <img id="remoteQR" alt="スマホで読み取る接続先のQRコード">
+      <div class="remote-line"><input type="text" id="remoteURL" aria-label="スマホ用URL" readonly>
+        <button type="button" id="remoteCopy" class="btn-soft">コピー</button></div>
+    </div>
+    <p id="remoteResult" role="status"></p>
+    <div class="remote-line">
+      <button type="button" class="btn-soft" id="remoteRefresh">再確認</button>
+      <button type="button" class="btn-primary" id="remoteOn" hidden>有効にする</button>
+      <button type="button" class="btn-quiet" id="remoteOff" hidden>接続を停止</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="sensor-modal map-modal" id="mapLayoutDialog" aria-labelledby="mapLayoutTitle">
+  <div class="modal-head">
+    <div>
+      <h2 id="mapLayoutTitle">圃場マップの配置</h2>
+      <p>ピンをドラッグして実際の圃場配置に合わせます。背景画像を使う場合は、画像上の好きな位置に置けます。保存すると概要に反映されます。</p>
+    </div>
+    <button class="modal-close" type="button" id="mapLayoutClose" aria-label="閉じる">×</button>
+  </div>
+  <div class="modal-body">
+    <div class="map-photo-bar">
+      <div class="map-photo-copy">
+        <span class="map-photo-label">背景画像</span>
+        <span class="map-photo-name" id="mapPhotoName">未設定（ベッド格子）</span>
+      </div>
+      <div class="map-photo-actions">
+        <button class="btn-quiet" type="button" id="mapSample">サンプル農場</button>
+        <button class="btn-soft" type="button" id="mapPhotoPick">画像を選択</button>
+        <button class="btn-quiet" type="button" id="mapPhotoRemove" disabled>画像を削除</button>
+        <input type="file" id="mapPhotoInput" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+      </div>
+    </div>
+    <div class="map-editor-toolbar">
+      <div class="map-grid-controls">
+        <div class="field"><label for="mapRows">区画数</label><select id="mapRows" aria-label="区画数"></select></div>
+        <div class="field"><label for="mapCols">ベッド数</label><select id="mapCols" aria-label="ベッド数"></select></div>
+      </div>
+      <button class="btn-soft" type="button" id="mapReset">初期配置に戻す</button>
+    </div>
+    <div class="map-editor" id="mapEditor">
+      <div class="map-editor-canvas" id="mapEditorCanvas">
+        <img class="map-editor-photo" id="mapEditorPhoto" alt="" hidden>
+        <div class="map-editor-grid" id="mapEditorGrid" aria-hidden="true"></div>
+        <div class="map-editor-labels" id="mapEditorLabels" aria-hidden="true"></div>
+        <div class="map-editor-pins" id="mapEditorPins"></div>
+      </div>
+    </div>
+    <div class="map-editor-readout"><span id="mapEditorReadout">ピンを選ぶと座標を表示します。</span><span>矢印キーで微調整</span></div>
+    <p class="modal-note">背景画像はJPG/PNG（12MBまで）に対応し、端末内に保存します。外部には送信しません。画像を削除するとベッド格子の表示に戻ります。位置は圃場内の相対位置として保存され、区画数・ベッド数を変えたときは「初期配置に戻す」で格子に整列できます。「サンプル農場」で見本の画像と配置を読み込めます。</p>
+  </div>
+  <div class="modal-foot">
+    <button class="btn-soft" type="button" id="mapCancel">キャンセル</button>
+    <button class="btn-primary" type="button" id="mapSave">保存して反映</button>
+  </div>
+</dialog>
+<script src="pages.js"></script>
+<script src="field-data.js"></script>
+<script src="live-data.js" data-nodes-only></script>
+<script src="settings-live.js"></script>
+<script src="farm-map.js"></script>
+<script src="map-store.js"></script>
+<script src="settings-page.js"></script>
+<script src="remote-access.js"></script>
+<script src="data-management.js"></script>
+<link rel="stylesheet" href="dashboard-consult.css">
+<script src="consult-library.js"></script>
+<script src="dashboard-consult.js"></script>
+<script src="assistant.js"></script>
+<script src="weather-tools.js"></script>
+<script src="weather.js"></script>
+</body>
+</html>

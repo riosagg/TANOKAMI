@@ -1,0 +1,111 @@
+# TANOKAMI 農業IoT — .gitignore
+# 実行時に生成されるものは追跡しない（ソース・仕様書・画面は追跡する）
+
+# --- SQLite（ローカルの計測データ。容量が増えるため追跡しない）---
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+backend/data/*.db-journal
+*.sqlite
+*.sqlite3
+
+# --- バックアップ（日次で増える。別ドライブ/NASへ退避する運用）---
+# ディレクトリ自体は追跡し、中身（.db）だけ除外する
+backend/backups/*
+!backend/backups/.gitkeep
+*.db.bak
+*.tanokami
+
+# --- ログ・一時ファイル ---
+logs/
+!logs/.gitkeep
+tools/_*.py
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+*.egg-info/
+.venv/
+env/
+
+# --- Go（ビルド成果物・埋め込み用のコピーは追跡しない）---
+go/bin/
+go/dist/
+*.exe
+*.test
+go/internal/web/static/*
+!go/internal/web/static/.gitkeep
+
+# --- 配布物（ビルドで生成する。成果物は Releases に置く）---
+dist/
+
+# --- エディタ・OS ---
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+
+# --- 秘密情報（Wi-Fi / APIキー。config_local.h は各自の環境で作る）---
+firmware/soil_node/config_local.h
+firmware/soil_node/wifi_local.h
+firmware/lora_gateway/config_local.h
+.env
+.env.local
+.env.*.local
+
+# チャットに添付した写真・作業資料は配布やソース公開に含めない
+/.codex-attachments/
+
+# --- DSH の一時作業物 ---
+.acl-recovery/
+*.tmp
+
+webflash/node_modules/
+mockup/xiao-wifi.js
+mockup/xiao-licenses.txt
+mockup/firmware-source.zip
+mockup/firmware-notices.txt
+*.dpapi
+# 個人用受信機、単体起動、開発用の実行データ
+/data/
+/Saved-*/
+/go/data/
+/go/tanokami
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite-*
+*.sqlite3-*
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+.env.*
+!.env.example
+**/config_local.h
+**/wifi_local.h
+admin.key
+device-hashes.json
+windows-admin.sid
+receiver.json
+usb-session
+usb-launch.html
+node_modules/
+.DS_Store
+
+# 同梱用に生成する署名済みファームと無線用イメージ
+/go/internal/api/ota/release.json
+/go/internal/api/ota/release.json.new
+/go/internal/api/radio/*.json
+# 作業用画像・端末別の配線メモ・外部資料
+/SNS/
+/TANOKAMI-XIAO-C3-wiring.*
+/*.pdf
+/*.docx

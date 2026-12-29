@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>圃場の天気｜TANOKAMI 操作見本</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f0f3ec;--fg:#1b3025;--muted:#53675a;--card:#fff;--tint:#ecf4e7;--line:#dce6db;--green:#276644;--on:#fff;--danger:#a13925;--sky:#e4f0f1}
+:root.dark{color-scheme:dark;--bg:#14221c;--fg:#edf5eb;--muted:#b1c5b6;--card:#20332a;--tint:#2c4436;--line:#405748;--green:#a5d8ac;--on:#14271e;--danger:#ffb39e;--sky:#273f44}
+body{margin:0;color:var(--fg);background:var(--bg);font:15px/1.65 "Segoe UI","Yu Gothic UI",sans-serif}
+main{width:min(940px,92%);margin:clamp(20px,5vw,64px) auto}
+header,.row,footer,.tools,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:30px}
+.brand{color:var(--green);letter-spacing:.09em;display:flex;gap:10px;align-items:center;font-size:18px}
+button,select{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:22px;font:inherit;font-size:14px;font-weight:600;min-height:43px;padding:8px 16px;cursor:pointer}
+button:hover,select:hover{border-color:var(--green)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+.primary{background:var(--green);color:var(--on)}
+button:disabled{opacity:.55;cursor:default}
+.danger{color:var(--danger);border:0;padding-inline:4px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,4vw,31px);margin:3px 0 20px}
+h2{font-size:19px}
+small,footer,.note{color:var(--muted);font-size:13px}
+.tag{background:var(--tint);color:var(--green);border-radius:8px;font-size:13px;padding:4px 10px;font-weight:600}
+section,dialog{padding:clamp(18px,3vw,30px);border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--fg);box-shadow:0 8px 24px #152f1a07}
+section{margin:16px 0}
+#scene{background:linear-gradient(110deg,var(--sky),var(--tint));padding:20px clamp(15px,3vw,32px);border-radius:14px;margin:20px 0;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+#scene svg{width:88px;max-width:23%}
+#skyText{font-size:18px;font-weight:600}
+.num{font-size:34px;font-weight:600;line-height:1.23;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#temperature{font-size:46px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);flex:1;min-width:min(100%,310px)}
+.metrics>div{padding:0 10px 0 clamp(8px,2vw,22px);border-left:1px solid var(--line)}
+@media(max-width:650px){.metrics>div:first-child{border-left:0}}
+.metrics .num{font-size:clamp(21px,3vw,29px)}
+.unit{font-size:14px;font-weight:400;white-space:nowrap;margin-left:4px;letter-spacing:0}
+#message{margin:18px 0;color:var(--danger)}
+#source{font-size:12px}
+#field{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+#field>div:first-child{flex:1;min-width:165px}
+#field .num{font-size:26px}
+footer{margin-top:28px}
+dialog{width:min(92%,480px)}
+dialog::backdrop{background:#0e251c66}
+dialog p,dialog label{display:block;margin:14px 0}
+#choose,dialog select{display:grid;gap:10px;width:100%;margin-top:12px}
+#choice{padding:14px;background:var(--tint);border-radius:10px}
+.actions{margin-top:22px}
+[hidden]{display:none!important}
+@media(max-width:650px){header{margin-bottom:18px}.metrics{flex-basis:100%}.metrics>div{padding:0 4px 0 8px}.metrics>div:first-child{padding-left:0}.metrics small{font-size:12px}.metrics .unit{font-size:12px}#scene{gap:14px;padding:16px 10px}#field{gap:16px}.tools{gap:6px}button,select{padding:7px 12px}#field>div:first-child{flex-basis:100%}.actions{gap:6px}}
+.metrics.short{grid-template-columns:repeat(2,1fr)}
+dialog{max-height:90dvh;overflow:auto}
+dialog label{font-weight:600}
+dialog select{max-width:100%;min-width:0;padding-right:4px}
+#providerHelp{margin:6px 0 12px}
+#choose{grid-template-columns:repeat(auto-fit,minmax(min(174px,100%),1fr))}
+#keyBox{border-left:3px solid var(--green);padding:4px 12px;background:var(--tint)}
+#keyBox button{margin:6px 0}
+#choice{margin:10px 0}
+</style>
+<main>
+<header>
+<strong class="brand"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" width="32" aria-hidden="true"><path d="M18 31V16M18 21C6 21 5 12 5 12Q18 12 18 21ZM18 16Q18 4 32 4Q32 16 18 16ZM4 29Q16 23 32 29"/></svg>TANOKAMI</strong>
+<div class="tools">
+<select id="state" aria-label="表示例を選ぶ"><option value="fresh">通常時</option><option value="stale">更新失敗</option><option value="unavailable">通信なし</option><option value="off">未設定</option></select>
+<button id="theme" aria-pressed="false">ダーク表示</button></div>
+</header>
+<small>操作見本　架空の値・位置取得と通信なし</small>
+<h1>今日の状態</h1>
+<section aria-labelledby="outdoor">
+<div class="row"><div><small id="place">長野県 松本市</small><h2 id="outdoor">屋外の天気</h2></div>
+<button id="settings">天気の設定</button></div>
+<div id="message" role="status" hidden></div>
+<div id="scene">
+<svg viewBox="0 0 112 90" aria-hidden="true"><g stroke="#d59839" stroke-width="4" stroke-linecap="round"><path d="M70 5v6m0 50v6M39 36h6m50 0h6M48 14l5 5m34 34 5 5m0-44-5 5"/><circle cx="70" cy="36" r="17" fill="#ffd479"/></g><path d="M23 78a15 15 0 0 1 0-30 25 25 0 0 1 48 3 14 14 0 1 1 4 27Z" fill="#fcffff" stroke="#71939e" stroke-width="3"/></svg>
+<div><div id="skyText">晴れ時々曇り</div><div class="num" id="temperature">8.4<span class="unit">℃</span></div></div>
+<div class="metrics" id="metrics">
+<div><small>湿度</small><div class="num">67<span class="unit">%</span></div></div>
+<div><small>風速</small><div class="num">1.8<span class="unit">m/s</span></div></div>
+<div id="rain"><small>降水量</small><div class="num">0<span class="unit">mm</span></div><small>直近15分</small></div>
+</div></div>
+<div class="row" id="meta"><small id="time"></small><small id="source">Open-Meteo · CC BY 4.0（日本語化・丸め）</small></div>
+</section>
+<section id="field" aria-label="圃場の測定値">
+<div><small>センサー実測</small><h2>第1区画</h2></div>
+<div><small>土壌水分</small><div class="num">23.9<span class="unit">%</span></div></div>
+<div><small>地温</small><div class="num">22.5<span class="unit">℃</span></div></div>
+<span class="tag">10:20 受信</span>
+</section>
+<footer>12月23日　10:20（日本時間）<span>画面を閉じると見本の設定は消えます</span></footer>
+</main>
+<dialog id="dialog" aria-labelledby="title">
+<div class="row"><h2 id="title">天気の設定</h2><button id="cancel">閉じる</button></div>
+<label>利用目的
+<select id="usage"><option value="">選択してください</option><option value="commercial">商用（販売用の栽培など）</option><option value="noncommercial">非商用</option></select></label>
+<label>天気の提供元<select id="provider"></select></label>
+<p id="providerHelp" class="note" aria-live="polite"></p>
+<div id="keyBox" hidden><small>操作見本です。実際のAPIキーは入力しません。</small><br><button id="demoKey" aria-pressed="false">見本のキーを使う</button></div>
+<p class="note" id="privacy"></p>
+<div id="choose"><button id="here">現在地を使う</button><button id="city">市区町村から選ぶ</button></div>
+<label id="cities" hidden>市区町村の候補（見本）
+<select id="cityName"><option>長野県 松本市</option><option>東京都 八王子市</option><option>北海道 札幌市</option></select></label>
+<p id="choice" aria-live="polite" hidden></p>
+<div class="actions"><button id="disable" class="danger">天気をオフにする</button><button id="apply" class="primary" disabled>確認して保存</button></div>
+</dialog>
+<script>
+const el=id=>document.getElementById(id);
+const services=[
+  {id:'open-meteo',name:'Open-Meteo',commercial:false,key:false,
+   help:'無料版は非商用専用です。APIキーは不要です。',kind:'屋外の推定値',time:'対象',rain:true,
+   credit:'Open-Meteo · CC BY 4.0（日本語化・丸め）'},
+  {id:'weatherapi',name:'WeatherAPI.com',commercial:true,key:true,
+   help:'商用利用に対応。無料枠は月10万回。利用者のAPIキーが必要です。',kind:'地域の天気',time:'更新',rain:false,
+   credit:'WeatherAPI.com（日本語化・単位換算）'}
+];
+const service=id=>services.find(item=>item.id===id);
+const sample=()=>({place:'長野県 松本市',usage:'noncommercial',id:'open-meteo'});
+let saved=sample(),pending='',hasKey=false;
+function render(){
+  const mode=el('state').value,off=mode==='off',old=mode==='stale',empty=mode==='unavailable';
+  const current=service(saved?.id);
+  el('place').textContent=off?'未設定':saved.place;
+  el('settings').textContent=off?'天気を設定':'天気の設定';
+  el('scene').hidden=el('meta').hidden=off||empty;
+  el('message').hidden=off||mode==='fresh';
+  el('message').textContent=old?'更新できませんでした。前回の天気を表示しています。':empty?'天気を取得できません。10:35に再確認します。':'';
+  if(off)return;
+  el('time').textContent=current.kind+'　'+(old?'09:45':'10:15')+' '+current.time+'・'+(old?'09:47':'10:17')+' 取得';
+  el('source').textContent=current.credit;
+  el('rain').hidden=!current.rain;
+  el('metrics').classList.toggle('short',!current.rain);
+}
+el('state').onchange=()=>{
+  if(el('state').value==='off') saved=null;
+  else if(!saved) saved=sample();
+  render();
+};
+el('theme').onclick=()=>{
+  const dark=document.documentElement.classList.toggle('dark');
+  el('theme').setAttribute('aria-pressed',String(dark));
+  el('theme').textContent=dark?'ライト表示':'ダーク表示';
+};
+function validate(){
+  const provider=service(el('provider').value);
+  const ready=provider && (!provider.key||hasKey);
+  el('demoKey').textContent=hasKey?'見本のキーを解除':'見本のキーを使う';
+  el('demoKey').setAttribute('aria-pressed',String(hasKey));
+  el('apply').disabled=!(ready && pending);
+  el('city').disabled=!ready;
+  el('here').disabled=!provider;
+}
+function prepare(){
+  const provider=service(el('provider').value);
+  hasKey=!!provider?.key && saved?.id===provider.id;
+  el('providerHelp').textContent=provider?.help||'利用目的と提供元を選んでください。';
+  el('keyBox').hidden=!provider?.key;
+  el('privacy').textContent=provider?'実際の設定では、検索時に市区町村名、保存時に概略座標が'+provider.name+'に伝わります。':'';
+  el('cities').hidden=true;
+  pending=saved?.place||'';
+  el('choice').hidden=!pending;
+  el('choice').textContent=pending?'登録地点を使用　'+pending:'';
+  validate();
+}
+function options(id){
+  const usage=el('usage').value;
+  const available=services.filter(s=>usage && (usage==='noncommercial'||s.commercial));
+  const list=el('provider');
+  list.replaceChildren(new Option('提供元を選択',''),...available.map(s=>new Option(s.name,s.id)));
+  list.disabled=!usage;
+  list.value=available.some(s=>s.id===id)?id:available.length===1?available[0].id:'';
+  prepare();
+}
+el('usage').onchange=()=>options(el('provider').value);
+el('provider').onchange=prepare;
+el('demoKey').onclick=()=>{hasKey=!hasKey;validate()};
+el('settings').onclick=()=>{
+  el('usage').value=saved?.usage||'';
+  el('disable').hidden=!saved;
+  options(saved?.id);
+  el('dialog').showModal();
+};
+el('cancel').onclick=()=>el('dialog').close();
+function choose(name,info){
+  pending=name;el('choice').textContent=info;el('choice').hidden=false;validate();
+}
+el('here').onclick=()=>{
+  el('cities').hidden=true;
+  choose('登録した現在地','現在地の例　北緯36.24°・東経137.97°。この地点を固定します。');
+};
+function city(){choose(el('cityName').value,el('cityName').value+' 周辺の天気を表示します。')}
+el('city').onclick=()=>{el('cities').hidden=false;city();el('cityName').focus()};
+el('cityName').onchange=city;
+el('apply').onclick=()=>{
+  if(el('apply').disabled)return;
+  saved={place:pending,id:el('provider').value,usage:el('usage').value};el('state').value='fresh';el('dialog').close();render();
+};
+el('disable').onclick=()=>{
+  saved=null;pending='';hasKey=false;el('state').value='off';el('dialog').close();render();
+};
+render();
+</script>
+</html>

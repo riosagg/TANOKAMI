@@ -1,0 +1,3984 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TANOKAMI 圃場モニタ</title>
+<link rel="stylesheet" href="text-scale.css">
+<script src="text-size.js"></script>
+<script src="escape.js"></script>
+<script src="api-request.js"></script>
+<style>
+  :root {
+
+    --canvas: #f0f3ec;
+    --surface: #ffffff;
+    --surface-soft: #f7f9f4;
+    --ink: #1b241e;
+    --ink-2: #445348;
+    --ink-3: #5d6a60;
+    --line: #e2e7de;
+    --line-soft: #edf1ea;
+    --sage: #2e6a4a;
+    --sage-deep: #1d4b32;
+    --sage-soft: #e7f0e2;
+    --sage-wash: #edf4e9;
+    --amber: #875716;
+    --amber-soft: #fbf3e4;
+    --amber-line: #ecd8b5;
+    --slate: #496b80;
+    --slate-soft: #edf2f5;
+    --radius: 20px;
+    --shadow: 0 1px 2px rgba(28, 45, 32, .035), 0 12px 30px rgba(28, 45, 32, .045);
+    --font-ui: "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", sans-serif;
+    --font-display: "Segoe UI Variable Display", "Segoe UI", "Noto Sans JP", sans-serif;
+    --font-text: "Segoe UI Variable Text", "Segoe UI", "Noto Sans JP", sans-serif;
+    --font-num: "Segoe UI Variable Display", "Segoe UI", "Noto Sans JP", sans-serif;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #6B6B5E;
+    --alert-time-info: #5F727A;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #5F6C62;
+    --map-text-soft: #647068;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #3E6B50;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #4E6775;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #5f6c63;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    --halo: #ffffff;
+    --chart-grid: #e6ebe2;
+
+
+
+
+
+
+
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+
+    --bg: var(--canvas);
+    --fg: var(--ink);
+    --muted: var(--ink-3);
+    --border: var(--line);
+    --accent: var(--sage);
+    --white: #ffffff;
+    --body: #e6ebe2;
+    --line-hover: #cfd9cc;
+    --surface-hover: #fbfcfa;
+    --sage-line: #d7e6d0;
+    --success: #3f8a5d;
+    --warn: #b47a1f;
+    --on-sage: #eaf2e7;
+    --on-dark: #f4f8f1;
+    --toast-bg: #1f3829;
+    --hero-ink: #1b3e28;
+    --hero-line: #ccdec6;
+    --hero-grad-1: #eef6e9;
+    --hero-grad-2: #e2eedb;
+    --hero-grad-3: #d8e7d2;
+    --hero-muted: #3d6b4f;
+    --hero-rule: #6d967a;
+    --hero-status-ink: #245a3d;
+    --hero-number: #173d27;
+    --hero-unit: #2a583d;
+    --hero-delta-ink: #3b634a;
+    --hero-label: #3e664c;
+    --hero-stat-label: #4f735a;
+    --hero-stat-value: #1c422b;
+    --hero-stat-muted: #50715b;
+    --hero-spark-text: #47725a;
+    --hero-soft: #eaf3e5;
+    --alert-warn-bg: #fcf7ed;
+    --alert-info-line: #d9e4e7;
+    --alert-info-bg: #f4f7f8;
+    --alert-held-line: #cddfe6;
+    --alert-held-bg: #f1f6f7;
+    --alert-warn-chip: #fff4e1;
+    --alert-warn-chip-line: #ebd3a9;
+    --alert-info-chip: #edf3f5;
+    --alert-info-chip-line: #d5e2e7;
+    --alert-info-chip-text: #446273;
+    --alert-time: #7a7a6c;
+    --alert-time-info: #6d7e85;
+    --alert-title: #2c2e25;
+    --alert-title-info: #26353b;
+    --alert-detail: #726b5a;
+    --alert-detail-info: #5d7078;
+    --sage-hover: #276040;
+    --sage-disabled-line: #c9ddc2;
+    --sage-disabled-bg: #e9f2e5;
+    --ghost-line: #ddd8c8;
+    --ghost-text: #5b5b4c;
+    --ghost-info-line: #cfdcdf;
+    --ghost-info-text: #526b74;
+    --hold-line: #b9d3dc;
+    --hold-bg: #e8f1f3;
+    --hold-text: #31596a;
+    --resolved-title: #6d786c;
+    --resolved-detail: #899286;
+    --map-ring: #87a881;
+    --map-label: #5b6a5f;
+    --map-value: #33453a;
+    --map-line: #dce6d7;
+    --map-text: #748175;
+    --map-text-soft: #899489;
+    --bed: #eaf2e5;
+    --bed-line: #dce8d8;
+    --bed-selected: #dfedd7;
+    --bed-selected-line: #a9c5a1;
+    --seg-bg: #f1f4ed;
+    --target-bg: #e8f1e2;
+    --target-text: #47785b;
+    --target-temp-bg: #eaf0f3;
+    --target-temp-text: #5a7483;
+    --qchip-line: #dbe2d7;
+    --qchip-bg: #f3f6f0;
+    --qchip-text: #56655a;
+    --qchip-none-line: #b9c4b8;
+    --qchip-none-text: #68766b;
+    --chart-text: #758177;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--body); }
+  body { font-family: var(--font-ui); color: var(--ink); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  button { font: inherit; }
+  button:focus-visible, .node:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
+  .page {
+    position: relative; width: 100%; max-width: 1440px; margin: 0 auto; height: 1080px; padding: 24px 24px 20px;
+    display: flex; flex-direction: column; overflow: hidden;
+    background:
+      radial-gradient(900px 520px at 78% -12%, rgba(255, 255, 255, .72), transparent 70%),
+      radial-gradient(720px 440px at 4% 108%, rgba(215, 230, 205, .5), transparent 68%),
+      var(--canvas);
+  }
+  @media (max-width: 1439px) {
+    .page { height: auto; min-height: 1080px; overflow: visible; }
+  }
+
+  .topbar { height: 60px; flex: none; display: flex; align-items: center; gap: 26px; margin-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 11px; flex: none; }
+  .brand-mark { width: 36px; height: 36px; border-radius: 12px; background: var(--sage-deep); display: grid; place-items: center; box-shadow: 0 3px 10px rgba(29, 75, 50, .18); }
+  .wordmark { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-16-5); letter-spacing: .13em; color: var(--ink); line-height: 1; }
+  .brand-sub { margin: 4px 0 0; font-size: var(--fs-10-5); letter-spacing: .02em; color: var(--ink-2); line-height: 1; }
+  .nav { display: flex; align-items: center; gap: 3px; flex: none; }
+  .nav button { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-family: var(--font-ui); font-size: var(--fs-12-5); font-weight: 500; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+  .nav button:hover { background: rgba(255, 255, 255, .66); }
+  .nav button.active { background: var(--surface); color: var(--sage-deep); font-weight: 700; box-shadow: 0 1px 2px rgba(28, 45, 32, .06); }
+  .nav .count { min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); font-family: var(--font-num); font-size: var(--fs-10-5); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+  @media (min-width: 1181px) and (max-width: 1259px) {
+    .topbar { gap: 16px; }
+    .nav button { padding: 0 11px; }
+  }
+  .site-select { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); display: flex; align-items: center; gap: 9px; cursor: pointer; box-shadow: 0 1px 2px rgba(28, 45, 32, .03); }
+  .site-icon { width: 24px; height: 24px; border-radius: 8px; background: var(--sage-wash); color: var(--sage); display: grid; place-items: center; }
+  .site-text { text-align: left; line-height: 1.15; }
+  .site-text strong { display: block; font-size: var(--fs-12); font-weight: 700; color: var(--ink); }
+  .site-text span { display: block; margin-top: 2px; font-size: var(--fs-10-5); color: var(--ink-2); }
+  .site-select svg.chev { color: var(--ink-3); }
+  .today { padding: 0 4px; text-align: left; line-height: 1.15; }
+  .today strong { display: block; font-family: var(--font-num); font-size: var(--fs-12); font-weight: 600; color: var(--ink-2); letter-spacing: .01em; }
+  .today span { display: block; margin-top: 2px; font-family: var(--font-num); font-size: var(--fs-10-5); color: var(--ink-2); }
+  .btn-quiet { height: 36px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-2); font-family: var(--font-ui); font-size: var(--fs-11-5); font-weight: 500; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; box-shadow: 0 1px 2px rgba(28, 45, 32, .03); }
+  .btn-quiet:hover, .site-select:hover, .icon-btn:hover { border-color: var(--line-hover); background: var(--surface-hover); }
+  .icon-btn { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-2); display: inline-grid; place-items: center; cursor: pointer; box-shadow: 0 1px 2px rgba(28, 45, 32, .03); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--sage-soft); color: var(--sage-deep); display: grid; place-items: center; font-family: var(--font-display); font-size: var(--fs-11); font-weight: 700; letter-spacing: .02em; border: 1px solid var(--sage-line); }
+
+  .bento { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card { min-width: 0; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex: none; }
+  .card-title { margin: 0; font-family: var(--font-display); font-size: var(--fs-17); font-weight: 700; line-height: 1.2; letter-spacing: .01em; color: var(--ink); }
+  .card-meta { margin: 5px 0 0; font-size: var(--fs-11); line-height: 1.4; color: var(--ink-2); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 25px; padding: 0 9px; border-radius: 999px; font-size: var(--fs-10-5); font-weight: 600; white-space: nowrap; line-height: 1; }
+  .pill.sage { background: var(--sage-soft); color: var(--sage-deep); border: 1px solid var(--sage-line); }
+  .pill.neutral { background: var(--surface-soft); color: var(--ink-3); border: 1px solid var(--line); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+  .dot.live { background: var(--success); box-shadow: 0 0 0 3px rgba(63, 138, 93, .12); }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px rgba(180, 122, 31, .12); }
+  .dot.slate { background: var(--slate); }
+  .status-ico { width: 13px; height: 13px; flex: none; }
+  .status-ico.small { width: 11px; height: 11px; }
+
+  .hero { grid-column: span 5; grid-row: 1; position: relative; padding: 22px 22px 18px; display: flex; flex-direction: column; color: var(--hero-ink); border-color: var(--hero-line); background: radial-gradient(520px 300px at 105% -12%, rgba(255, 255, 255, .82), transparent 64%), linear-gradient(128deg, var(--hero-grad-1) 0%, var(--hero-grad-2) 55%, var(--hero-grad-3) 100%); box-shadow: 0 18px 36px rgba(44, 86, 52, .09); }
+  .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(132deg, rgba(35, 81, 52, .035) 0, rgba(35, 81, 52, .035) 1px, transparent 1px, transparent 22px); opacity: .8; }
+  .hero > * { position: relative; z-index: 1; }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: var(--fs-10-5); font-weight: 700; letter-spacing: .1em; color: var(--hero-muted); }
+  .eyebrow::before { content: ""; width: 14px; height: 1px; background: var(--hero-rule); }
+  .hero-status { height: 25px; padding: 0 9px; border-radius: 999px; background: rgba(255, 255, 255, .68); border: 1px solid rgba(40, 92, 58, .14); color: var(--hero-status-ink); font-size: var(--fs-10-5); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+  .hero-status.alert { background: rgba(255, 250, 240, .82); border-color: rgba(135, 87, 22, .26); color: var(--amber); }
+  .hero-status .ico-clear { display: none; }
+  .hero-status.is-clear { background: rgba(255, 255, 255, .78); border-color: rgba(40, 92, 58, .22); color: var(--sage-deep); }
+  .hero-status.is-clear .ico-warn { display: none; }
+  .hero-status.is-clear .ico-clear { display: inline-block; }
+  .hero-value-row { display: flex; align-items: flex-end; gap: 12px; margin-top: 8px; }
+  .hero-value { margin: 0; font-family: var(--font-num); font-size: var(--fs-58); font-weight: 650; line-height: .92; letter-spacing: -.045em; color: var(--hero-number); font-variant-numeric: tabular-nums; }
+  .hero-unit { margin-left: 3px; font-family: var(--font-ui); font-size: var(--fs-18); font-weight: 600; letter-spacing: 0; color: var(--hero-unit); }
+  .hero-delta { margin-bottom: 8px; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 999px; background: rgba(255, 255, 255, .58); border: 1px solid rgba(40, 92, 58, .12); font-family: var(--font-num); font-size: var(--fs-10-5); font-weight: 600; color: var(--hero-delta-ink); white-space: nowrap; }
+  .hero-delta.alert { background: rgba(255, 250, 240, .78); border-color: rgba(135, 87, 22, .24); color: var(--amber); }
+  .hero-label { margin: 4px 0 0; font-size: var(--fs-12); line-height: 1.4; color: var(--hero-label); }
+  .hero-priority { margin-top: 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 9px 11px; border-radius: 13px; background: rgba(255, 255, 255, .62); border: 1px solid rgba(135, 87, 22, .24); }
+  .hero-priority-icon { width: 27px; height: 27px; border-radius: 9px; background: var(--amber-soft); color: var(--amber); display: grid; place-items: center; flex: none; }
+  .hero-priority-text { min-width: 0; flex: 1 1 150px; }
+  .hero-priority-text strong { display: block; font-size: var(--fs-12-5); font-weight: 700; color: var(--hero-ink); line-height: 1.2; }
+  .hero-priority-text p { margin: 2px 0 0; font-family: var(--font-num); font-size: var(--fs-10-5); color: var(--amber); line-height: 1.3; }
+  .hero-priority-btn { margin-left: auto; height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--sage-deep); color: var(--on-dark); font-family: var(--font-ui); font-size: var(--fs-11); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+  .hero-priority-btn:hover { background: var(--sage-hover); }
+  .hero-stats { margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(31, 77, 51, .14); display: grid; grid-template-columns: 1.1fr 1fr 1.35fr; gap: 0; flex: none; }
+  .hero-stat { padding: 0 12px; border-left: 1px solid rgba(31, 77, 51, .11); min-width: 0; }
+  .hero-stat:first-child { padding-left: 0; border-left: 0; }
+  .hero-stat:last-child { padding-right: 0; }
+  .hero-stat-label { margin: 0; font-size: var(--fs-10-5); font-weight: 600; letter-spacing: .02em; color: var(--hero-stat-label); white-space: nowrap; }
+  .hero-stat-value { margin: 4px 0 0; font-family: var(--font-num); font-size: var(--fs-15); font-weight: 650; color: var(--hero-stat-value); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hero-stat-value small { margin-left: 3px; font-family: var(--font-ui); font-size: var(--fs-10-5); font-weight: 500; color: var(--hero-stat-muted); letter-spacing: 0; }
+  .hero-stat-value .up { color: var(--sage); }
+
+  .side-stack { grid-column: span 7; grid-row: 1; display: grid; grid-template-rows: 1fr 92px; gap: 10px; min-height: 0; min-width: 0; }
+
+  .alerts { padding: 16px 18px 14px; display: flex; flex-direction: column; }
+  .alerts-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
+  .alerts-title { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .alerts-title h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-17); font-weight: 700; line-height: 1.2; }
+  .alerts-count { height: 24px; padding: 0 8px; display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; background: var(--amber-soft); border: 1px solid var(--amber-line); color: var(--amber); font-size: var(--fs-10-5); font-weight: 700; white-space: nowrap; }
+  .alerts-count .status-ico { width: 12px; height: 12px; }
+  .alerts-count .ico-clear { display: none; }
+  .alerts-count.is-clear { background: var(--sage-soft); border-color: var(--sage-line); color: var(--sage-deep); }
+  .alerts-count.is-clear .ico-warn { display: none; }
+  .alerts-count.is-clear .ico-clear { display: inline-block; }
+  .alerts-link { border: 0; background: transparent; min-height: 24px; padding: 0; color: var(--sage); font-size: var(--fs-11); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+  .alerts-link:hover { color: var(--sage-deep); }
+  .alert-list { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .alert-empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; color: var(--ink-3); }
+  .alert-more { flex: none; font-size: var(--fs-10-5); color: var(--ink-3); white-space: nowrap; }
+  .alert-more:empty { display: none; }
+  .alert-empty strong { font-size: var(--fs-12); font-weight: 700; color: var(--ink-2); }
+  .alert-empty span { font-size: var(--fs-10-5); }
+  .alert-card { min-width: 0; min-height: 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--amber-line); border-left-width: 3px; border-left-color: var(--amber); background: var(--alert-warn-bg); display: flex; flex-direction: column; }
+  .alert-card.info { border-color: var(--alert-info-line); border-left-color: var(--slate); background: var(--alert-info-bg); }
+  .alert-card.is-resolved { border-color: var(--sage-line); border-left-color: var(--sage); background: var(--surface-soft); }
+  .alert-card.is-held { border-color: var(--alert-held-line); border-left-color: var(--hold-text); background: var(--alert-held-bg); }
+  .alert-top { display: flex; align-items: center; gap: 7px; flex: none; }
+  .alert-chip { height: 22px; padding: 0 8px; border-radius: 999px; font-size: var(--fs-10-5); font-weight: 700; line-height: 1; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; border: 1px solid transparent; }
+  .alert-chip.warn { background: var(--alert-warn-chip); border-color: var(--alert-warn-chip-line); color: var(--amber); }
+  .alert-chip.info { background: var(--alert-info-chip); border-color: var(--alert-info-chip-line); color: var(--alert-info-chip-text); }
+  .alert-chip.resolved { display: none; background: var(--sage-soft); border-color: var(--sage-line); color: var(--sage-deep); }
+  .alert-card.is-resolved .alert-chip.warn, .alert-card.is-resolved .alert-chip.info { display: none; }
+  .alert-card.is-resolved .alert-chip.resolved { display: inline-flex; }
+  .alert-time { margin-left: auto; font-family: var(--font-num); font-size: var(--fs-10-5); color: var(--alert-time); white-space: nowrap; }
+  .alert-card.info .alert-time { color: var(--alert-time-info); }
+  .alert-title { margin: 4px 0 0; font-size: var(--fs-13); font-weight: 700; line-height: 1.35; color: var(--alert-title); }
+  .alert-card.info .alert-title { color: var(--alert-title-info); }
+  .alert-detail { margin: 2px 0 0; font-size: var(--fs-11); line-height: 1.45; color: var(--alert-detail); }
+  .alert-card.info .alert-detail { color: var(--alert-detail-info); }
+  .alert-actions { margin-top: auto; padding-top: 7px; display: flex; align-items: center; gap: 6px; flex: none; }
+  .alert-btn { height: 28px; padding: 0 9px; border-radius: 999px; font-size: var(--fs-10-5); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+  .alert-btn.primary { border: 1px solid var(--sage); background: transparent; color: var(--sage-deep); }
+  .alert-btn.primary:hover { background: var(--sage-soft); }
+  .alert-btn.primary:disabled { border-color: var(--sage-line); background: transparent; color: var(--ink-3); cursor: default; }
+  .alert-btn.ghost { border: 1px solid var(--ghost-line); background: rgba(255, 255, 255, .58); color: var(--ghost-text); }
+  .alert-card.info .alert-btn.ghost { border-color: var(--ghost-info-line); color: var(--ghost-info-text); }
+  .alert-btn.ghost:hover { background: rgba(255, 255, 255, .88); }
+  .alert-btn.ghost[aria-pressed="true"] { border-color: var(--hold-line); background: var(--hold-bg); color: var(--hold-text); }
+  .alert-card .resolved-mark { display: none; width: 15px; height: 15px; border-radius: 50%; background: var(--sage-soft); color: var(--sage); place-items: center; }
+  .alert-card.is-resolved .resolved-mark { display: grid; }
+  .alert-card.is-resolved .alert-title { color: var(--resolved-title); }
+  .alert-card.is-resolved .alert-detail { color: var(--resolved-detail); }
+
+  .system { padding: 12px 18px; display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; }
+  .system-title { min-width: 0; }
+  .system-title h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-13); font-weight: 700; line-height: 1.2; color: var(--ink); }
+  .system-title p { margin: 4px 0 0; font-size: var(--fs-10-5); color: var(--ink-2); white-space: nowrap; }
+  .system-items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .system-item { padding: 0 13px; border-left: 1px solid var(--line-soft); min-width: 0; }
+  .system-item:last-child { padding-right: 0; }
+  .system-label { margin: 0; font-size: var(--fs-10-5); font-weight: 500; color: var(--ink-3); white-space: nowrap; }
+  .system-value { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-13); font-weight: 650; color: var(--ink); line-height: 1.2; white-space: nowrap; }
+  .system-value.warn { color: var(--amber); }
+  .system-value small { font-family: var(--font-ui); font-size: var(--fs-10-5); font-weight: 500; color: var(--ink-3); }
+  .system-value > .status-ico { width: 14px; height: 14px; color: var(--sage); }
+  .system-value.warn > .status-ico { color: var(--amber); }
+  .system-value .ico-clear { display: none; }
+  .system-value.is-clear { color: var(--sage-deep); }
+  .system-value.is-clear .ico-warn { display: none; }
+  .system-value.is-clear .ico-clear { display: inline-block; color: var(--sage); }
+  .system-value .dot { width: 6px; height: 6px; }
+
+  .map { grid-column: span 4; grid-row: 2; padding: 16px 20px 12px; display: flex; flex-direction: column; }
+  .map .card-head { align-items: center; }
+  .map-now { height: 25px; padding: 0 9px; border-radius: 999px; background: var(--sage-soft); border: 1px solid var(--sage-line); color: var(--sage-deep); font-family: var(--font-num); font-size: var(--fs-10); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .map-now .status-ico { width: 12px; height: 12px; }
+  .map-alert-text { color: var(--amber); font-weight: 600; }
+  .map-svg { width: 100%; height: 160px; margin-top: 8px; display: block; flex: none; }
+  .map-svg.has-photo { height: 160px; }
+  .map-photo-tint { fill: transparent; pointer-events: none; }
+  .map-info { margin: 4px 0 0; font-family: var(--font-num); font-size: var(--fs-10-5); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .map-info b { color: var(--sage-deep); font-weight: 700; }
+  .map-legend { display: flex; align-items: center; gap: 13px; margin-top: 6px; flex: none; }
+  .map-legend span { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-10-5); color: var(--ink-2); white-space: nowrap; }
+  .map-legend .ring { width: 7px; height: 7px; border-radius: 50%; background: var(--sage); }
+  .map-legend .ring.off { background: transparent; border: 1px dashed var(--amber); }
+  .map-legend .ring.sel { background: transparent; border: 2px solid var(--map-ring); }
+  .map-note { margin: auto 0 0; padding-top: 6px; font-size: var(--fs-10-5); line-height: 1.35; color: var(--ink-2); }
+  .map-detail { display: none; }
+  .map-node { cursor: pointer; touch-action: manipulation; }
+  .map-node .halo { opacity: 0; transition: opacity .15s ease; }
+  .map-node.is-selected .halo { opacity: 1; }
+  .map-node .node-label { font-family: var(--font-ui); font-size: var(--fs-9-5); fill: var(--map-label); }
+  .map-node .node-value { font-family: var(--font-num); font-size: var(--fs-10-5); fill: var(--map-value); }
+  .map-node:not(.is-selected):not(.is-offline) .node-value { opacity: .78; }
+  .map-node.is-selected .node-label { fill: var(--sage-deep); font-weight: 700; }
+  .map-node.is-selected .node-value { fill: var(--sage-deep); font-weight: 700; }
+  .map-node.is-offline .node-label, .map-node.is-offline .node-value { fill: var(--amber); }
+  .map-node .node-dot { fill: var(--white); stroke: var(--sage); }
+  .map-node.is-offline .node-dot { fill: var(--amber-soft); stroke: var(--amber); stroke-dasharray: 2 2; }
+  .map-node.is-offline .halo { opacity: .9; stroke: var(--amber); stroke-opacity: .45; stroke-dasharray: 3 3; }
+  .map-node:focus { outline: none; }
+  .map-node:focus-visible .halo { opacity: 1; stroke: var(--sage-deep); stroke-width: 2; }
+  .map-node:focus-visible .node-dot { stroke-width: 3; }
+  .alert-badge { fill: var(--amber); stroke: var(--halo); stroke-width: 1.5; }
+  .alert-badge-text { font-family: var(--font-num); font-size: var(--fs-9); font-weight: 700; fill: var(--white); }
+  .bed-line { stroke: rgba(46, 106, 74, .10); stroke-width: 1; }
+  .bed-selected { fill: var(--bed-selected); stroke: var(--bed-selected-line); stroke-width: 1.2; }
+  .bed { fill: var(--bed); stroke: var(--bed-line); stroke-width: 1; }
+
+  .trend { grid-column: span 8; grid-row: 2; padding: 16px 20px 12px; display: flex; flex-direction: column; }
+  .trend .card-head { align-items: center; }
+  .trend-meta-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .trend-meta-row .card-meta { margin: 0; }
+  .trend-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .trend-controls select { height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 var(--fs-11) var(--font-ui); cursor: pointer; }
+  .trend-controls select:hover { border-color: var(--line-hover); }
+  @media (max-width: 980px), (pointer: coarse) {
+    .trend .card-head { flex-wrap: wrap; row-gap: 6px; }
+    .trend-controls select { height: 44px; }
+  }
+  .seg { height: 28px; padding: 2px; background: var(--seg-bg); border: 1px solid var(--line); border-radius: 999px; display: inline-flex; align-items: center; gap: 1px; flex: none; }
+  .seg button { height: 24px; padding: 0 9px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-3); font-size: var(--fs-10-5); font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .seg button.on { background: var(--surface); color: var(--sage-deep); box-shadow: 0 1px 2px rgba(28, 45, 32, .07); }
+  .seg button:disabled { opacity: .42; cursor: default; }
+  .trend-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+  .mini { min-width: 0; min-height: 0; padding: 10px 12px 7px; border-radius: 15px; background: var(--surface-soft); border: 1px solid var(--line-soft); display: flex; flex-direction: column; }
+  .mini-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; }
+  .mini-title { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-11); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+  .mini-title .series-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sage); }
+  .mini-title .series-dot.temp { background: var(--slate); }
+  .mini-value { margin: 0; font-family: var(--font-num); font-size: var(--fs-20); font-weight: 650; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mini-value small { margin-left: 2px; font-family: var(--font-ui); font-size: var(--fs-10-5); font-weight: 500; color: var(--ink-3); }
+  .mini.primary .mini-value { font-size: var(--fs-22); }
+  .mini.primary path[stroke] { stroke-width: 2.2; }
+  .mini.secondary { background: transparent; }
+  .mini.secondary .mini-title { font-weight: 500; color: var(--ink-3); }
+  .mini.secondary .mini-value { font-size: var(--fs-17); color: var(--ink-2); }
+  .mini.secondary path[stroke] { stroke-width: 1.4; }
+  .mini-meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; flex: none; }
+  .mini-delta { font-family: var(--font-num); font-size: var(--fs-10-5); color: var(--ink-2); white-space: nowrap; }
+  .mini-target { height: 18px; padding: 0 7px; border-radius: 999px; background: var(--target-bg); color: var(--target-text); font-size: var(--fs-10-5); font-weight: 600; display: inline-flex; align-items: center; white-space: nowrap; }
+  .mini-target.temp { background: var(--target-temp-bg); color: var(--target-temp-text); }
+  .mini svg { width: 100%; height: 126px; margin-top: 2px; display: block; flex: none; }
+  .trend-note { flex: none; margin: 6px 0 0; font-size: var(--fs-10-5); line-height: 1.4; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .data { grid-column: span 12; grid-row: 3; padding: 16px 20px 12px; display: flex; flex-direction: column; }
+  .data .card-head { align-items: center; }
+  .data-head-right { display: flex; align-items: center; gap: 10px; flex: none; }
+  .data-pill { height: 24px; padding: 0 9px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-10-5); font-weight: 500; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .data-groups { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 4px; }
+  .data-group { min-width: 0; display: flex; flex-direction: column; }
+  .group-head { display: flex; align-items: center; gap: 7px; height: 20px; flex: none; }
+  .group-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sage); }
+  .group-dot.ref { background: var(--amber); }
+  .group-title { margin: 0; font-size: var(--fs-11-5); font-weight: 700; color: var(--ink); }
+  .group-sub { font-size: var(--fs-10-5); color: var(--ink-2); }
+  .group-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 2px; }
+  .group-table th { height: 22px; padding: 0 8px; border-bottom: 1px solid var(--line); font-size: var(--fs-10); font-weight: 600; color: var(--ink-2); text-align: right; white-space: nowrap; }
+  .group-table th:first-child { padding-left: 0; text-align: left; }
+  .group-table th:last-child { text-align: left; }
+  .group-table td { height: 35px; padding: 0 8px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  .group-table td:first-child { padding-left: 0; }
+  .group-table tr:last-child td { border-bottom: 0; }
+  .metric-name { font-size: var(--fs-12); font-weight: 600; color: var(--ink); line-height: 1.2; white-space: nowrap; }
+  .metric-note { margin-top: 2px; font-size: var(--fs-10); line-height: 1.2; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .metric-note .target { color: var(--target-text); }
+  .num-cell { text-align: right; }
+  .num-inner { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 2px; width: 100%; }
+  .num-val { width: 58px; text-align: right; font-family: var(--font-num); font-size: var(--fs-16-5); font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1; }
+  .num-unit { width: 54px; text-align: left; font-family: var(--font-ui); font-size: var(--fs-10); color: var(--ink-2); line-height: 1; }
+  .prev-cell { text-align: right; font-family: var(--font-num); font-size: var(--fs-12); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .delta-cell { text-align: right; font-family: var(--font-num); font-size: var(--fs-11); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .qchip { display: inline-flex; align-items: center; justify-content: center; height: 21px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--qchip-line); background: var(--qchip-bg); color: var(--qchip-text); font-size: var(--fs-10); font-weight: 500; line-height: 1; white-space: nowrap; }
+  .qchip.ref { border-color: var(--amber-line); background: var(--amber-soft); color: var(--amber); }
+  .qchip.none { border-style: dashed; border-color: var(--qchip-none-line); background: transparent; color: var(--qchip-none-text); }
+  .data-note { flex: none; margin: 4px 0 0; padding-top: 5px; border-top: 1px solid var(--line-soft); font-size: var(--fs-10); line-height: 1.4; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .data-note strong { color: var(--amber); font-weight: 600; }
+
+  .footer { height: 20px; flex: none; margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink-2); font-size: var(--fs-10-5); }
+  .footer-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .demo-pill { height: 18px; padding: 0 7px; border-radius: 999px; background: var(--amber-soft); border: 1px solid var(--amber-line); color: var(--amber); font-size: var(--fs-10); font-weight: 700; display: inline-flex; align-items: center; white-space: nowrap; }
+  .footer-right { font-family: var(--font-num); font-size: var(--fs-10); white-space: nowrap; color: var(--ink-2); }
+  .toast { position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 12px); max-width: 520px; padding: 10px 16px; border-radius: 999px; background: var(--toast-bg); color: var(--on-dark); font-size: var(--fs-11-5); line-height: 1.4; box-shadow: 0 8px 24px rgba(20, 40, 26, .22); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 50; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  }
+
+  @media (max-width: 1180px) {
+    .page { width: 100%; height: auto; min-height: 100vh; padding: 18px 18px 22px; overflow: visible; }
+    .topbar { height: auto; flex-wrap: wrap; gap: 12px 14px; margin-bottom: 16px; }
+    .brand { order: 1; }
+    .nav { order: 3; width: 100%; overflow-x: auto; padding-bottom: 2px; padding-right: 18px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
+    .nav button { flex: 0 0 auto; white-space: nowrap; }
+    .top-actions { order: 2; margin-left: auto; gap: 6px; }
+    .today { display: none; }
+    .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: auto; gap: 14px; }
+    .side-stack { display: contents; }
+    .hero { grid-column: 1 / -1; grid-row: 1; min-height: 300px; }
+    .alerts { grid-column: 1 / -1; grid-row: 2; }
+    .system { grid-column: 1 / -1; grid-row: 3; }
+    .map { grid-column: 1; grid-row: 4; min-height: 0; }
+    .trend { grid-column: 2; grid-row: 4; min-height: 0; }
+    .data { grid-column: 1 / -1; grid-row: 5; }
+    .trend-grid { grid-template-columns: 1fr; }
+    .data-groups { grid-template-columns: 1fr; gap: 16px; }
+    .data-note, .trend-note { white-space: normal; }
+    .alert-list { grid-template-columns: 1fr 1fr; }
+    .alert-card { min-height: 128px; }
+    .system { grid-template-columns: 1fr; gap: 10px; }
+    .system-items { gap: 8px; }
+    .system-item { border-left: 0; border-top: 1px solid var(--line-soft); padding: 8px 0 0; }
+    .system-item:last-child { padding-right: 0; }
+    .alert-btn, .nav button, .btn-quiet, .icon-btn, .site-select, .avatar, .seg button, .alerts-link, .hero-priority-btn { min-height: 44px; }
+    .icon-btn { min-width: 44px; }
+    .nav button, .seg button { height: 44px; }
+    .seg { height: 48px; }
+    .seg button { height: 42px; min-width: 44px; }
+    .alert-btn { height: 44px; }
+    .map-svg { height: 180px; }
+    .map-svg.has-photo { height: 220px; }
+    .map-info, .map-note { display: none; }
+    .map-detail { display: flex; flex: none; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line-soft); flex-direction: column; }
+    .map-detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex: none; }
+    .map-detail-title { font-size: var(--fs-11); font-weight: 700; color: var(--ink); }
+    .map-detail-node { font-family: var(--font-num); font-size: var(--fs-10); color: var(--ink-3); }
+    .map-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; flex: none; }
+    .map-detail-item p { margin: 0; font-size: var(--fs-10-5); color: var(--ink-3); }
+    .map-detail-item strong { display: block; margin-top: 4px; font-family: var(--font-num); font-size: var(--fs-16); font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .map-detail-item strong.is-offline { color: var(--amber); }
+    .map-detail-note { margin: auto 0 0; padding-top: 6px; font-size: var(--fs-10-5); line-height: 1.4; color: var(--ink-3); }
+    .mini svg { height: 170px; }
+  }
+
+  @media (max-width: 560px) {
+    .alerts-head, .trend .card-head { flex-wrap: wrap; row-gap: 6px; }
+    .group-table-scroll { overflow-x: auto; }
+    .group-table { min-width: calc(22rem * var(--text-scale, 1)); }
+    .group-table th, .group-table td { padding-inline: 4px; }
+  }
+
+  @media (max-width: 760px) {
+    .page { padding: 14px 14px 18px; }
+    .bento { grid-template-columns: 1fr; gap: 12px; }
+    .hero, .alerts, .system, .map, .trend, .data { grid-column: 1 / -1; grid-row: auto; }
+    .alert-list { grid-template-columns: 1fr; }
+    .map-svg.has-photo { height: clamp(160px, 28vw, 220px); }
+    .map-detail { flex: none; margin-top: 8px; }
+    .top-actions .site-select { max-width: 190px; }
+    .top-actions .btn-quiet { padding: 0 10px; min-width: 44px; }
+    .top-actions .btn-quiet span { display: none; }
+    .nav { gap: 1px; }
+    .nav button { padding: 0 10px; }
+    .hero-value { font-size: var(--fs-54); }
+    .hero-stats { grid-template-columns: 1fr 1fr; row-gap: 10px; }
+    .hero-stat:nth-child(3) { grid-column: span 2; border-left: 0; padding-left: 0; border-top: 1px solid rgba(31, 77, 51, .11); padding-top: 8px; }
+    .alert-card { min-height: 0; }
+    .alert-list { gap: 8px; }
+    .system-items { grid-template-columns: 1fr 1fr; }
+    .system-item:nth-child(3) { border-left: 0; padding-left: 0; }
+    .data-head-right .data-pill { display: none; }
+    .mini svg { height: 150px; }
+    .footer { height: auto; align-items: flex-start; flex-direction: column; gap: 4px; }
+    .footer-right { white-space: normal; }
+    .metric-note { white-space: normal; overflow: visible; text-wrap: balance; }
+    .map-node .node-hit { r: 30; }
+  }
+</style>
+<style>
+  .map-axis { font-family: var(--font-num); font-size: var(--fs-10); fill: var(--map-text); pointer-events: none; }
+  .map-node .node-index { font-family: var(--font-num); font-size: var(--fs-10); font-weight: 700; fill: var(--sage-deep); pointer-events: none; }
+  .map-node .node-hit { fill: transparent; pointer-events: all; }
+  .map-info { flex: none; }
+  .map-node.is-offline .node-index { fill: var(--amber); }
+</style>
+
+<link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="weather.css">
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="dashboard-consult.css">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 256 256" fill="none" stroke="var(--on-sage)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M128 52 L164 80 H188 V102 H68 V80 H92 Z" stroke-width="22"/><path d="M128 150 V226"/><path d="M48 172 H208"/><path d="M48 172 Q38 172 30 186"/><path d="M208 172 Q218 172 226 186"/><circle cx="128" cy="124" r="26" fill="var(--on-sage)" stroke="none"/></svg>
+      </div>
+      <div>
+        <p class="wordmark">TANOKAMI</p>
+        <p class="brand-sub">圃場モニタリング</p>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="画面">
+      <button class="active" aria-current="page" data-goto="index.html" data-nav="概要">概要</button>
+      <button data-goto="history.html" data-nav="時系列">時系列</button>
+      <button data-goto="devices.html" id="devicesNav" data-nav="子機">子機</button>
+      <button data-goto="sensors.html" data-nav="子機とセンサー">子機とセンサー</button>
+      <button data-goto="alerts.html" data-nav="アラート">アラート<span class="count" data-alert-nav>2</span></button>
+      <button data-goto="llm.html" data-nav="LLM設定">LLM設定</button>
+      <button data-goto="settings.html" data-nav="設定">設定</button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="site-select" type="button" data-site>
+        <span class="site-icon" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 20V9l7-4 7 4v11"/><path d="M9 20v-6h6v6"/></svg>
+        </span>
+        <span class="site-text"><strong>第一圃場</strong><span>北区画 ・ ほうれん草</span></span>
+        <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg>
+      </button>
+      <div class="today"><strong>11/20 金</strong><span>06:00 受信</span></div>
+      <button class="btn-quiet" type="button" aria-label="CSV出力" title="CSV出力" data-csv>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+        <span>CSV出力</span>
+      </button>
+      <button class="icon-btn" type="button" aria-label="再読み込み" data-refresh>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      </button>
+      <button type="button" id="showWeather" aria-haspopup="dialog" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 19a4 4 0 1 1 0-8 6 6 0 0 1 11.8 1 3.5 3.5 0 1 1 0 7Z"/><path d="M13 6a4 4 0 0 1 7 4M16 1v1m6 2-1 1M10 3l1 1"/></svg>天気
+      </button>
+    </div>
+  </header>
+
+  <dialog id="weatherOverview" class="wx-ui" aria-labelledby="weatherHeading">
+    <header class="wx-line"><h2 id="weatherHeading">屋外の天気</h2><button type="button" aria-label="閉じる">×</button></header>
+    <p id="weatherStatus" role="status"></p>
+    <section id="weatherPanel" aria-label="現在の天気" hidden></section>
+  </dialog>
+  <main class="bento" aria-label="圃場ダッシュボード">
+    <section class="card hero" data-od-id="hero-overview" aria-labelledby="heroTitle">
+      <div class="hero-top">
+        <p class="eyebrow" id="heroTitle">今日の状態</p>
+        <span class="hero-status alert" id="heroAlertStatus">
+          <svg class="status-ico ico-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 18H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r=".9"/></svg>
+          <svg class="status-ico ico-clear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+          <span id="heroAlertText">要対応 2件</span>
+        </span>
+      </div>
+      <div class="hero-value-row">
+        <p class="hero-value"><span id="heroOnline">11</span><span class="hero-unit">/ <span id="heroTotal">12</span> 台</span></p>
+        <span class="hero-delta alert"><svg class="status-ico small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 18H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r=".9"/></svg>1地点 停止</span>
+      </div>
+      <p class="hero-label" id="heroLabel">正常 11地点 ・ 土壌水分は目安内 ・ node-04 は通信停止</p>
+      <div class="hero-priority">
+        <span class="hero-priority-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 18H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r=".9"/></svg>
+        </span>
+        <div class="hero-priority-text">
+          <strong>node-04 の通信が停止</strong>
+          <p>最終受信 05:30:04 ・ 32分前</p>
+        </div>
+        <button class="hero-priority-btn" type="button" data-goto="devices.html">子機を確認
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M14 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <p class="hero-stat-label">土壌水分</p>
+          <p class="hero-stat-value"><span id="heroMoistState">目安内</span><small>30–35%</small></p>
+        </div>
+        <div class="hero-stat">
+          <p class="hero-stat-label">土壌温度</p>
+          <p class="hero-stat-value"><span id="heroTemp">18.3</span><small>°C ・ 参考</small></p>
+        </div>
+        <div class="hero-stat">
+          <p class="hero-stat-label">平均水分</p>
+          <p class="hero-stat-value"><span id="heroAvg">33.6</span><small>% ・ <span id="heroAvgCount">11</span>台</small></p>
+        </div>
+      </div>
+    </section>
+
+    <div class="side-stack">
+      <section class="card alerts" data-od-id="alerts" aria-labelledby="alertsTitle">
+        <div class="alerts-head">
+          <div class="alerts-title">
+            <h2 id="alertsTitle">アラート</h2>
+            <span class="alerts-count" id="alertsCount">
+              <svg class="status-ico ico-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 18H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r=".9"/></svg>
+              <svg class="status-ico ico-clear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+              <span id="alertsCountText">要対応</span>
+              <span data-alert-count id="alertsHeaderCount">2</span>
+            </span>
+          </div>
+          <button class="alerts-link" type="button" data-goto="alerts.html">一覧を見る
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M14 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+        <div class="alert-list">
+          <article class="alert-card attention-card">
+            <div class="alert-top">
+              <span class="alert-chip warn"><svg class="status-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 18H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r=".9"/></svg>注意</span>
+              <span class="alert-chip resolved"><svg class="status-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>確認済み</span>
+              <span class="alert-time">05:30:04</span>
+            </div>
+            <h3 class="alert-title">node-04 の通信が停止</h3>
+            <p class="alert-detail">最終受信 05:30:04（32分前）。電池と設置状態を確認。</p>
+            <div class="alert-actions">
+              <button class="alert-btn primary" type="button" data-action="confirm" aria-label="node-04の通信アラートを確認済みにする">確認済みにする</button>
+              <button class="alert-btn ghost" type="button" data-action="hold" aria-pressed="false" aria-label="node-04の通信アラートを一時的に保留して対応中にする">対応中</button>
+            </div>
+          </article>
+          <article class="alert-card info">
+            <div class="alert-top">
+              <span class="alert-chip info"><svg class="status-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".9"/></svg>情報</span>
+              <span class="alert-chip resolved"><svg class="status-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>確認済み</span>
+              <span class="alert-time">12/12 期限</span>
+            </div>
+            <h3 class="alert-title">pH電極の校正期限が接近</h3>
+            <p class="alert-detail">12月12日（あと22日）。校正後に再測定。</p>
+            <div class="alert-actions">
+              <button class="alert-btn primary" type="button" data-action="confirm" aria-label="pH電極の校正アラートを確認済みにする">確認済みにする</button>
+              <button class="alert-btn ghost" type="button" data-action="hold" aria-pressed="false" aria-label="pH電極の校正アラートを一時的に保留して対応中にする">対応中</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="card system" data-od-id="system-status" aria-label="システム状態">
+        <div class="system-title">
+          <h2>システム</h2>
+          <p>最終描画 06:02:18</p>
+        </div>
+        <div class="system-items">
+          <div class="system-item">
+            <p class="system-label">記録・保存</p>
+            <p class="system-value"><svg class="status-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>正常</p>
+          </div>
+          <div class="system-item">
+            <p class="system-label">通信基盤</p>
+            <p class="system-value"><svg class="status-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>正常</p>
+          </div>
+          <div class="system-item">
+            <p class="system-label">子機</p>
+            <p class="system-value warn"><svg class="status-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 18H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r=".9"/></svg><span id="sysOnline">11</span> / <span id="sysTotal">12</span> <small>正常</small></p>
+          </div>
+          <div class="system-item">
+            <p class="system-label">要対応アラート</p>
+            <p class="system-value warn" id="systemAlertValue">
+              <svg class="status-ico ico-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 18H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r=".9"/></svg>
+              <svg class="status-ico ico-clear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+              <span data-alert-count>2</span> <small>件</small>
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card data" data-od-id="measurements" aria-labelledby="dataTitle">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="dataTitle">最新の測定値</h2>
+          <p class="card-meta">子機からの受信待ち</p>
+        </div>
+        <div class="data-head-right">
+          <button type="button" id="editFavorites" aria-haspopup="dialog" disabled>☆ お気に入り</button>
+          <button class="alerts-link" type="button" data-goto="history.html">時系列で見る
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M14 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="latestMetrics"></div>
+      <dialog id="favoritesDialog" aria-labelledby="favoritesTitle">
+        <header><h2 id="favoritesTitle">お気に入りの測定項目</h2><button type="button" aria-label="閉じる" data-dismiss>×</button></header>
+        <div class="favorite-summary"><span id="favoritesNode"></span><strong role="status" id="favoritesCount"></strong></div>
+        <div id="favoritesList"></div>
+        <p id="favoritesError" role="alert"></p>
+        <footer><button type="button" id="favoritesDefault">標準に戻す</button>
+          <button type="button" data-dismiss>キャンセル</button><button type="button" id="favoritesSave">保存</button>
+        </footer>
+      </dialog>
+    </section>
+
+    <section class="card map" data-od-id="field-map" aria-labelledby="mapTitle">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="mapTitle">圃場マップ</h2>
+          <p class="card-meta"><span id="mapCount">12</span>地点 ・ 土壌水分<span class="map-health"> ・ <span class="map-alert-text">node-04 停止</span></span></p>
+        </div>
+        <span class="map-now"><svg class="status-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><span id="mapSelectedName">選択中 node-01</span></span>
+      </div>
+      <svg class="map-svg" viewBox="0 0 413 160" role="group" aria-label="圃場マップの子機配置。地点を選択、ダブルクリックで子機の詳細を開けます">
+        <rect x="7" y="5" width="399" height="150" rx="14" fill="var(--surface-soft)" stroke="var(--map-line)" stroke-width="1"/>
+        <g id="mapPhoto"></g>
+        <g id="mapBeds"></g>
+        <g id="mapNodes"></g>
+        <text x="397" y="18" text-anchor="end" font-family="Noto Sans JP, sans-serif" font-size="10" fill="var(--map-text)">北 ↑</text>
+
+
+      </svg>
+      <p class="map-info" id="mapInfo"><b>選択中 node-01</b> ・ 32.5% ・ 最終受信 06:00:12</p>
+      <div class="map-legend" aria-label="凡例">
+        <span><i class="ring"></i>正常</span>
+        <span><i class="ring off"></i>通信停止</span>
+        <span><i class="ring sel"></i>選択中</span>
+      </div>
+      <p class="map-note">A–C区画 × ベッド1–4の概略。番号は子機No。ダブルクリックで子機詳細。</p>
+      <div class="map-detail" aria-live="polite">
+        <div class="map-detail-head"><span class="map-detail-title">地点の詳細</span><span class="map-detail-node" id="mapDetailNode">node-01</span></div>
+        <div class="map-detail-grid">
+          <div class="map-detail-item"><p>土壌水分</p><strong id="mapDetailValue">32.5%</strong></div>
+          <div class="map-detail-item"><p>最終受信</p><strong id="mapDetailTime">06:00:12</strong></div>
+          <div class="map-detail-item"><p>状態</p><strong id="mapDetailState">正常</strong></div>
+        </div>
+        <p class="map-detail-note">数値は最終受信時点。ダブルクリック／ダブルタップで子機の詳細へ。</p>
+      </div>
+    </section>
+
+    <section class="card trend" data-od-id="environment-trend" aria-labelledby="trendTitle">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="trendTitle">環境の推移</h2>
+          <div class="trend-meta-row"><p class="card-meta">基準子機 node-01 ・ 1時間ごとの代表値</p></div>
+        </div>
+        <div class="seg" role="group" aria-label="グラフの表示期間">
+          <button class="on" aria-current="true">24時間</button>
+          <button disabled title="デモデータは24時間のみ">7日</button>
+          <button disabled title="デモデータは24時間のみ">30日</button>
+        </div>
+      </div>
+      <div class="trend-grid">
+        <div class="mini primary">
+          <div class="mini-head">
+            <span class="mini-title"><span class="series-dot"></span>土壌水分</span>
+            <p class="mini-value">32.5<small>%</small></p>
+          </div>
+          <div class="mini-meta"><span class="mini-delta">24h −0.7 pt</span><span class="mini-target">目安 30–35%</span></div>
+          <svg viewBox="0 0 404 126" role="img" aria-label="過去24時間の土壌水分。目安30から35%の範囲内">
+            <rect x="38" y="8" width="358" height="42" fill="var(--sage)" fill-opacity=".10" stroke="var(--sage)" stroke-opacity=".26" stroke-dasharray="3 3"/>
+            <line x1="38" y1="8" x2="396" y2="8" stroke="var(--sage)" stroke-opacity=".38" stroke-dasharray="3 4"/>
+            <line x1="38" y1="50" x2="396" y2="50" stroke="var(--sage)" stroke-opacity=".38" stroke-dasharray="3 4"/>
+            <text x="392" y="18" text-anchor="end" font-family="Noto Sans JP, sans-serif" font-size="10" font-weight="600" fill="var(--target-text)">目安 30–35%</text>
+            <g stroke="var(--chart-grid)" stroke-width="1">
+              <line x1="38" y1="92" x2="396" y2="92"/>
+            </g>
+            <g font-family="Segoe UI, sans-serif" font-size="10" fill="var(--chart-text)">
+              <text x="30" y="12" text-anchor="end">35</text>
+              <text x="30" y="54" text-anchor="end">30</text>
+              <text x="30" y="96" text-anchor="end">25</text>
+              <text x="38" y="122">06:00</text>
+              <text x="127.5" y="122" text-anchor="middle">12:00</text>
+              <text x="217" y="122" text-anchor="middle">18:00</text>
+              <text x="306.5" y="122" text-anchor="middle">00:00</text>
+              <text x="396" y="122" text-anchor="end">06:00</text>
+            </g>
+            <defs>
+              <linearGradient id="moistFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="var(--sage)" stop-opacity=".16"/>
+                <stop offset="1" stop-color="var(--sage)" stop-opacity=".01"/>
+              </linearGradient>
+            </defs>
+            <path d="M 38.0,23.1 L 67.8,28.2 L 97.7,33.2 L 127.5,36.6 L 157.3,38.2 L 187.2,37.4 L 217.0,34.9 L 246.8,32.4 L 276.7,29.8 L 306.5,28.2 L 336.3,27.3 L 366.2,28.2 L 396.0,29.0 L 396,92 L 38,92 Z" fill="url(#moistFill)"/>
+            <path d="M 38.0,23.1 L 67.8,28.2 L 97.7,33.2 L 127.5,36.6 L 157.3,38.2 L 187.2,37.4 L 217.0,34.9 L 246.8,32.4 L 276.7,29.8 L 306.5,28.2 L 336.3,27.3 L 366.2,28.2 L 396.0,29.0" fill="none" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="396" cy="29" r="4.5" fill="var(--sage)" stroke="var(--halo)" stroke-width="2.5"/>
+          </svg>
+        </div>
+        <div class="mini secondary">
+          <div class="mini-head">
+            <span class="mini-title"><span class="series-dot temp"></span>土壌温度</span>
+            <p class="mini-value">18.6<small>°C</small></p>
+          </div>
+          <div class="mini-meta"><span class="mini-delta">24h −0.6 °C</span><span class="mini-target temp">参考表示</span></div>
+          <svg viewBox="0 0 404 126" role="img" aria-label="過去24時間の土壌温度。現在18.6度">
+            <g stroke="var(--chart-grid)" stroke-width="1">
+              <line x1="38" y1="8" x2="396" y2="8"/>
+              <line x1="38" y1="50" x2="396" y2="50"/>
+              <line x1="38" y1="92" x2="396" y2="92"/>
+            </g>
+            <g font-family="Segoe UI, sans-serif" font-size="10" fill="var(--chart-text)">
+              <text x="30" y="12" text-anchor="end">25</text>
+              <text x="30" y="54" text-anchor="end">20</text>
+              <text x="30" y="96" text-anchor="end">15</text>
+              <text x="38" y="122">06:00</text>
+              <text x="127.5" y="122" text-anchor="middle">12:00</text>
+              <text x="217" y="122" text-anchor="middle">18:00</text>
+              <text x="306.5" y="122" text-anchor="middle">00:00</text>
+              <text x="396" y="122" text-anchor="end">06:00</text>
+            </g>
+            <defs>
+              <linearGradient id="tempFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="var(--slate)" stop-opacity=".14"/>
+                <stop offset="1" stop-color="var(--slate)" stop-opacity=".01"/>
+              </linearGradient>
+            </defs>
+            <path d="M 38.0,56.7 L 67.8,58.4 L 97.7,59.2 L 127.5,55.0 L 157.3,45.0 L 187.2,34.0 L 217.0,24.0 L 246.8,17.2 L 276.7,22.3 L 306.5,32.4 L 336.3,42.4 L 366.2,51.7 L 396.0,61.8 L 396,92 L 38,92 Z" fill="url(#tempFill)"/>
+            <path d="M 38.0,56.7 L 67.8,58.4 L 97.7,59.2 L 127.5,55.0 L 157.3,45.0 L 187.2,34.0 L 217.0,24.0 L 246.8,17.2 L 276.7,22.3 L 306.5,32.4 L 336.3,42.4 L 366.2,51.7 L 396.0,61.8" fill="none" stroke="var(--slate)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="392.2" y="58" width="7.6" height="7.6" transform="rotate(45 396 61.8)" fill="var(--slate)" stroke="var(--halo)" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+      <p class="trend-note">網掛けは土壌水分の目安 30–35%。土壌温度は作物別の目標帯が未設定のため参考表示。</p>
+    </section>
+
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-left"><span class="demo-pill">デモデータ</span><span>表示値は資料のJSON例を基に構成。施肥・灌水の自動判断には使用しません。</span></div>
+    <span class="footer-right">データ基準 2026-11-20 06:00 ・ 次回測定 06:10</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="pages.js"></script>
+<script src="field-data.js"></script>
+<script src="live-data.js"></script>
+<script src="farm-map.js"></script>
+<script src="map-store.js"></script>
+<script src="trend-view.js"></script>
+<script src="agriculture-catalog.js"></script>
+<script src="dashboard-metrics.js"></script>
+<script src="consult-library.js"></script>
+<script src="dashboard-consult.js"></script>
+<script src="dashboard-overview.js"></script>
+<script src="index-page.js"></script>
+<script src="assistant.js"></script>
+<script src="weather-tools.js"></script>
+<script src="weather.js"></script>
+</body>
+</html>
+

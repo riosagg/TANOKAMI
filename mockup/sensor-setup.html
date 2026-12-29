@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>センサーの導入ガイド | TANOKAMI</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect width='256' height='256' rx='48' fill='%23285b40'/%3E%3Cg fill='none' stroke='%23eaf2e7' stroke-width='21' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M128 52L164 80H188V102H68V80H92ZM128 150V226M48 172H208M48 172Q38 172 30 186M208 172Q218 172 226 186'/%3E%3C/g%3E%3Ccircle cx='128' cy='124' r='26' fill='%23eaf2e7'/%3E%3C/svg%3E">
+  <script>if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.dataset.theme = 'dark';</script>
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="theme-dark.css">
+  <link rel="stylesheet" href="sensor-setup.css">
+  <script src="escape.js"></script>
+  <script src="text-size.js"></script>
+  <script src="agriculture-catalog.js" defer></script>
+  <script src="sensor-picker.js" defer></script>
+  <script src="sensor-compatibility.js" defer></script>
+  <script src="wiring-reference.js" defer></script>
+  <script src="sensor-models-data.js" defer></script>
+  <script src="sensor-setup-samples.js" defer></script>
+  <script src="sensor-setup.js" defer></script>
+</head>
+<body class="setup">
+  <header class="setup-bar">
+    <a class="setup-brand" id="dashboardLink" href="sensors.html" aria-label="TANOKAMI 子機とセンサーへ戻る">
+      <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 256 256" fill="none" stroke="#eaf2e7" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M128 52 L164 80 H188 V102 H68 V80 H92 Z"/><path d="M128 150 V226M48 172H208M48 172Q38 172 30 186M208 172Q218 172 226 186"/><circle cx="128" cy="124" r="26" fill="#eaf2e7" stroke="none"/></svg></span>
+      <span>TANOKAMI</span>
+    </a>
+  </header>
+  <main class="setup-main">
+    <a class="back-link" id="returnLink" href="sensors.html">← 子機とセンサー</a>
+    <div class="guide-heading">
+      <div>
+        <h1>センサーの導入ガイド</h1>
+        <p class="intro">機種を選んで、配線、書き込み、最初の測定値の確認へ進みます。</p>
+      </div>
+      <a class="secondary setup-action-link" id="usbFromGuide" href="usb-setup.html" data-usb-link>USBセットアップへ</a>
+    </div>
+    <ol class="step-track" aria-label="導入の進み具合">
+      <li aria-current="step">機種を選ぶ</li><li>配線を確認</li><li>書き込み・受信</li>
+    </ol>
+
+    <section id="choose" class="step-panel" aria-labelledby="chooseTitle">
+      <h2 id="chooseTitle" tabindex="-1">何を測りたいですか？</h2>
+      <div class="catalog-filters">
+        <label class="search-field"><span>型番・測りたい項目で探す</span><input type="search" id="modelSearch" placeholder="例　SHT31、水温、明るさ"></label>
+        <label class="search-field"><span>用途で絞り込む</span><select id="modelGroup"><option value="">すべての用途</option></select></label>
+      </div>
+      <p id="modelCount" class="muted" role="status"></p>
+      <div id="modelList"></div>
+      <p id="searchEmpty" class="muted" hidden>一致する機種がありません。用途を「すべての用途」に戻すか、型番や測定項目の一部で探せます。</p>
+      <div id="drafts"></div>
+      <button type="button" class="text-button candidate-entry" id="addCandidate">一覧にない型番を追加</button>
+      <p id="candidateMessage" class="muted" role="status"></p>
+    </section>
+
+    <section id="wire" class="step-panel" aria-labelledby="wireTitle" hidden>
+      <h2 id="wireTitle" tabindex="-1">配線を確認する</h2>
+      <p class="model-caption" id="wireModel"></p>
+      <div class="wiring-controls">
+        <fieldset class="guide-transport">
+          <legend>通信方式</legend>
+          <div class="guide-transport-options">
+            <label><input type="radio" name="guide-transport" value="wifi" checked> Wi-Fi</label>
+            <label><input type="radio" name="guide-transport" value="lora"> LoRa</label>
+          </div>
+        </fieldset>
+        <label class="search-field" for="childBoard"><span>子機の基板</span>
+          <select id="childBoard">
+            <option value="">基板を選ぶ</option>
+            <option value="xiao-c3">XIAO ESP32C3</option>
+            <option value="devkit-s3">ESP32-S3 DevKitC-1</option>
+          </select>
+        </label>
+        <label class="search-field" id="gatewayBoardField" for="gatewayBoard" hidden><span>中継機の基板</span>
+          <select id="gatewayBoard">
+            <option value="">基板を選ぶ</option>
+            <option value="xiao-c3">XIAO ESP32C3</option>
+            <option value="devkit-s3">ESP32-S3 DevKitC-1</option>
+          </select>
+        </label>
+      </div>
+      <figure class="transport-diagram" id="wifiDiagram">
+        <figcaption>Wi-Fiの接続図</figcaption>
+        <ol class="route-flow">
+          <li class="route-stop"><strong>センサー</strong></li>
+          <li class="route-connection">配線</li>
+          <li class="route-stop"><strong>子機</strong><span>ESP32</span></li>
+          <li class="route-connection route-wireless">2.4 GHz Wi-Fi</li>
+          <li class="route-stop"><strong>PC</strong><span>Go受信機</span></li>
+        </ol>
+      </figure>
+      <figure class="transport-diagram" id="loraDiagram" hidden>
+        <figcaption>LoRaの接続図</figcaption>
+        <ol class="route-flow">
+          <li class="route-stop"><strong>センサー</strong></li>
+          <li class="route-connection">配線</li>
+          <li class="route-stop"><strong>子機</strong><span>ESP32 + E220</span></li>
+          <li class="route-connection route-wireless">LoRa無線</li>
+          <li class="route-stop"><strong>中継機</strong><span>E220 + ESP32</span></li>
+          <li class="route-connection">USB</li>
+          <li class="route-stop"><strong>PC</strong><span>Go受信機</span></li>
+        </ol>
+      </figure>
+      <p class="wiring-safety">配線前にUSBとセンサー電源を外し、端子と電源の定格を現物で確認してください。</p>
+      <div class="wire-layout">
+        <div class="wire-options">
+          <h3>接続に使うもの</h3>
+          <p id="wireEquipment" class="equipment"></p>
+          <p id="wireParams" class="equipment" hidden></p>
+          <a id="wireSource" class="back-link" target="_blank" rel="noopener noreferrer" hidden>メーカー資料（別のタブ）</a>
+        </div>
+        <figure class="wiring" aria-labelledby="wireDiagramTitle">
+          <figcaption id="wireDiagramTitle">センサーと子機の標準配線例</figcaption>
+          <p id="wiringConflict" role="status" hidden>このセンサーとLoRaは、XIAO ESP32C3のD10を使います。LoRaで測る場合は、子機にESP32-S3 DevKitC-1を選んでください。</p>
+          <div id="wiringRows"></div>
+          <p id="wireNote"></p>
+        </figure>
+      </div>
+      <section class="lora-wiring" id="loraWiring" aria-labelledby="loraWiringTitle" hidden>
+        <h3 id="loraWiringTitle">E220-900T22S(JP)の配線</h3>
+        <p>E220を各基板に1個ずつつなぎ、アンテナを取り付けてから通電します。VCCは5 V、VDDは空け、信号は3.3 Vです。</p>
+        <div class="lora-maps">
+          <div class="pin-map">
+            <h4>子機とE220</h4>
+            <p id="childMapPrompt">子機の基板を選ぶと、端子が表示されます。</p>
+            <table id="childPinMap" aria-label="子機とE220の配線" hidden>
+              <thead><tr><th scope="col">ESP32の端子</th><th scope="col">E220の端子</th></tr></thead><tbody></tbody>
+            </table>
+          </div>
+          <div class="pin-map">
+            <h4>中継機とE220</h4>
+            <p id="gatewayMapPrompt">中継機の基板を選ぶと、端子が表示されます。</p>
+            <table id="gatewayPinMap" aria-label="中継機とE220の配線" hidden>
+              <thead><tr><th scope="col">ESP32の端子</th><th scope="col">E220の端子</th></tr></thead><tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <p class="wiring-safety" id="xiaoLoraNote" hidden>XIAOの子機は、D0とD8をそれぞれ10 kΩで3V3へつなぎます。D3に外付けLEDがあれば外してください。</p>
+        <details>
+          <summary>モジュール単体の端子・電源</summary>
+          <p>変換基板を使い、GND（4・11・13・19）とAGND（1・2・3・20・22）をすべて共通GNDにつなぎます。VCCの近くに100 nFのコンデンサを置きます。</p>
+          <a class="back-link" href="https://support.dragon-torch.tech/docs/lora/E220_ver.2.0/E220_ver.2.0_3/" target="_blank" rel="noopener noreferrer">メーカーの端子図（別のタブ）</a>
+        </details>
+      </section>
+      <div class="step-actions wire-actions">
+        <a class="primary setup-action-link" href="usb-setup.html" data-usb-link>USBセットアップへ</a>
+        <button type="button" class="secondary" id="backChoose">機種を選び直す</button>
+        <button type="button" class="text-button" id="startCheck">受信の見本を見る</button>
+      </div>
+    </section>
+
+    <section id="check" class="step-panel" aria-labelledby="checkTitle" hidden>
+      <h2 id="checkTitle" tabindex="-1">最初の測定を試す（見本）</h2>
+      <p id="checkTarget" class="model-caption"></p>
+      <div class="sample-options">
+        <label class="search-field" for="nodeChoice"><span>設置場所（見本）</span>
+          <select id="nodeChoice"><option value="house">ハウス1・中央の畝</option><option value="nursery">育苗棚・入口</option></select>
+        </label>
+        <label id="metricField" class="search-field" hidden><span>測定項目（見本）</span><select id="metricChoice"></select></label>
+      </div>
+      <div class="receipt" id="receipt" role="status" aria-live="polite" aria-atomic="true">
+        <strong id="receiptTitle"></strong><p id="receiptHelp"></p>
+        <p id="sampleLine" class="sample-line" hidden><span id="sampleValue"></span> <span id="sampleUnit"></span></p>
+      </div>
+      <div class="step-actions"><button type="button" class="secondary" id="backWire">配線に戻る</button><button type="button" class="primary" id="sampleNext">サンプルを受信</button></div>
+      <div id="sampleHistory" class="sample-history" hidden>
+        <h3>測定履歴（見本）</h3>
+        <figure class="plot"><figcaption id="plotLabel"></figcaption><div class="plot-area" id="plotArea" aria-hidden="true"></div><div class="plot-times" id="plotTimes" aria-hidden="true"></div></figure>
+        <table><thead><tr><th scope="col">測定時刻</th><th scope="col" id="metricHeading">測定値</th></tr></thead><tbody id="sampleRows"></tbody></table>
+      </div>
+      <details class="troubleshooting">
+        <summary>値が届かないときの表示を試す</summary>
+        <div class="scenario-buttons">
+          <button type="button" class="secondary" data-scenario="receiver">親機に接続できない</button>
+          <button type="button" class="secondary" data-scenario="waiting">子機からの受信待ち</button>
+          <button type="button" class="secondary" data-scenario="missing">子機は通信・測定は欠測</button>
+        </div>
+      </details>
+      <button type="button" class="text-button candidate-entry" id="restart">別のセンサーを試す</button>
+    </section>
+    <a id="registerModel" class="back-link registration-link" hidden>この型番の登録に進む →</a>
+  </main>
+
+  <dialog id="candidateDialog" class="candidate-dialog" aria-labelledby="candidateTitle">
+    <form id="candidateForm">
+      <div class="dialog-head"><h2 id="candidateTitle">型番を候補に追加</h2><button type="button" class="close-button" id="closeCandidate" aria-label="閉じる">×</button></div>
+      <p>箱や本体の表記を入力してください。候補はこのブラウザーに保存します。</p>
+      <label for="candidateModel">型番</label><input id="candidateModel" required maxlength="80" autofocus>
+      <label for="candidateManual">説明書のURL（任意）</label><input id="candidateManual" type="url" maxlength="1000" placeholder="https://">
+      <p id="candidateError" class="form-error" role="alert"></p>
+      <div class="dialog-actions"><button id="removeCandidate" type="button" class="text-button" hidden>候補から外す</button><button type="submit" class="primary">候補を保存</button></div>
+    </form>
+  </dialog>
+  <noscript>導入ガイドを操作するには、ブラウザーの JavaScript を有効にしてください。</noscript>
+</body>
+</html>

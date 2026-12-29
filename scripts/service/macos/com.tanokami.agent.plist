@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  TANOKAMI 農業IoT 受信サーバ（macOS launchd 定義）
+
+  使い方:
+    install-service.command をダブルクリック（またはターミナルで実行）
+
+  手動で入れる場合:
+    cp com.tanokami.agent.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.tanokami.agent.plist
+
+  **WorkingDirectory は install-service.command が実際のパスに書き換えます。**
+  このファイルはテンプレートです。__INSTALL_DIR__ は置換されます。
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.tanokami.agent</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>__INSTALL_DIR__/tanokami</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>__INSTALL_DIR__</string>
+
+    <!-- ログオン時に起動 -->
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!-- 落ちたら再起動（10秒後） -->
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+
+    <key>StandardOutPath</key>
+    <string>__INSTALL_DIR__/logs/tanokami.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>__INSTALL_DIR__/logs/tanokami.err.log</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>TANOKAMI_DATA_DIR</key>
+        <string>__INSTALL_DIR__/data</string>
+    </dict>
+</dict>
+</plist>

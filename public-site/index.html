@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TANOKAMI（タノカミ）｜畑やハウスの栽培データを手元で管理</title>
+<meta name="description" content="畑やハウスに必要なセンサーだけを設置し、土壌水分や気温の変化を手元のパソコンに記録。TANOKAMIは無料のOSS（オープンソースソフトウェア）です。測定履歴の保存にクラウド契約は不要です。">
+<style>
+:root {
+  --paper:#fffcf6; --leaf:#176348; --pine:#103f33; --text:#314d44;
+  --mist:#eff4e7; --rule:#dce4d6; --gold:#e69730;
+  --measure:min(1080px,87%);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--pine);font:500 16px/1.95 "Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;letter-spacing:.035em}
+a{color:inherit;text-underline-offset:.32em}
+a:focus-visible,summary:focus-visible{outline:3px solid #a9591c;outline-offset:5px}
+a:hover{color:var(--leaf)}
+svg,img{display:block}
+svg{flex:none}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{line-height:1.5;font-weight:700;text-wrap:balance}
+p{color:var(--text);overflow-wrap:anywhere}
+nav,footer,.intro,.inner,.guide,.screen{width:var(--measure);margin-inline:auto}
+nav,.links,.brand,.actions,.button,.eyebrow,.sample,.title,footer{display:flex;align-items:center}
+nav,footer{justify-content:space-between}
+nav{height:84px;border-bottom:1px solid #e4e6dc}
+nav a,.button,.sample{text-decoration:none;font-weight:700}
+.brand{gap:8px;font:700 23px/1 Arial,sans-serif;letter-spacing:.045em}
+.brand svg{width:43px;height:41px}
+.links{gap:clamp(20px,3vw,41px);font-size:15px}
+.links a:not(.button):hover{text-decoration:underline}
+.button{justify-content:center;gap:18px;padding:11px 26px;border:1.5px solid var(--leaf);border-radius:40px;min-height:55px;line-height:1.5;color:var(--leaf)}
+.button svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.solid,.button:hover{color:white;background:var(--leaf)}
+.solid:hover{background:var(--pine)}
+.links .button{min-height:45px;padding:10px 21px;color:white;background:var(--pine);border-color:var(--pine);font-size:14px;gap:12px}
+.links .button:hover{background:var(--leaf)}
+.intro{display:grid;grid-template-columns:50% 50%;align-items:center;padding:clamp(48px,5.5vw,78px) 0 62px}
+.eyebrow,.label{color:var(--leaf);font-weight:700;letter-spacing:.075em}
+.eyebrow{gap:10px;font-size:17px}
+.eyebrow svg{width:28px;height:28px}
+h1{font-size:clamp(35px,4vw,54px);line-height:1.43;margin:21px 0 23px;letter-spacing:.03em}
+h1 span{color:var(--leaf)}
+.lead{font-size:clamp(15px,1.35vw,17px);line-height:2}
+.lead strong{color:var(--pine)}
+.cost{margin-top:14px}
+.cost strong span{display:inline-block}
+.cost a,.record-links a{font-weight:700;color:var(--leaf)}
+#records{background:var(--mist);padding:62px 0}
+#records .inner{display:grid;grid-template-columns:36% 59%;justify-content:space-between;align-items:center}
+#records svg{margin-bottom:13px}
+#records p+p{margin-top:16px}
+.record-links{display:flex;flex-wrap:wrap;gap:6px 26px;font-size:15px}
+#help details{scroll-margin-top:24px}
+.actions{gap:16px;margin:29px 0 0}
+.art{position:relative;isolation:isolate;margin-right:-2%}
+.art>img{width:100%;height:auto}
+.sample{position:absolute;top:27%;left:1%;gap:clamp(10px,1.2vw,17px);border-radius:19px;background:white;box-shadow:0 6px 24px #423e2119,0 1px 4px #423e2109;padding:15px 22px 13px;line-height:1.4;transition:transform .18s}
+.sample:hover{transform:translateY(-3px)}
+.sample .marks{position:absolute;width:34px;left:-19px;top:-23px}
+.sample .drop{width:42px}
+.sample span{font-size:14px;letter-spacing:.06em;display:block}
+.sample b{font:700 30px/1.2 Arial,sans-serif;letter-spacing:.01em;display:block}
+.sample small{font-size:.65em;margin-left:4px}
+.wave{display:block;width:100%;height:clamp(30px,4vw,65px);fill:var(--mist)}
+.features{background:var(--mist);padding:48px 0 75px}
+h2{font-size:clamp(26px,2.65vw,36px)}
+.title{justify-content:center;gap:19px}
+.title svg{width:34px;height:34px}
+.title svg:last-child{transform:scaleX(-1)}
+.guide>p,.guide>h2{text-align:center}
+.topics{display:grid;grid-template-columns:repeat(3,1fr);gap:19px;align-items:start}
+details{border-bottom:1px solid var(--rule)}
+summary{display:flex;cursor:pointer;position:relative;align-items:center;font-weight:700;padding:23px 52px 23px 0;line-height:1.65;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{position:absolute;right:0;content:"+";font:400 24px/32px Arial;text-align:center;color:var(--leaf);width:32px;height:32px;border-radius:50%;background:var(--mist)}
+details[open]>summary:after{content:"−"}
+summary:hover:after,details[open]>summary:after{background:var(--leaf);color:white}
+details p{padding:0 32px 22px 0}
+.topics details{background:var(--paper);border-radius:26px;border:0}
+.topics summary{display:block;text-align:center;padding:26px 12px 28px;font-size:19px}
+.topics summary:after{top:16px;right:16px}
+.topics summary svg{margin:0 auto 15px;width:98px;height:86px;stroke:var(--pine);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.topics summary span{display:block;margin-top:8px;color:var(--text);font-weight:500;line-height:1.8;font-size:15px}
+.topics p{border-top:1px solid var(--rule);padding:18px 0 24px;margin:0 26px;font-size:15px}
+.screen,article{display:grid;align-items:center;grid-template-columns:36% 59%;justify-content:space-between}
+.screen{padding:88px 0}
+.screen h2{margin:12px 0 21px}
+.screen p+p,article p+p{margin-top:14px}
+figure a,figure img{display:block;width:100%;height:auto;border-radius:12px}
+figure img{border:1px solid var(--rule)}
+figure a{cursor:zoom-in}
+figure a:hover{outline:2px solid var(--leaf)}
+figcaption{margin-top:12px;font-size:13px;text-align:center;color:var(--text)}
+.story{text-align:center;padding:62px 0;border-bottom:1px solid var(--rule)}
+.story h2{margin:10px 0 21px}
+.story h2 span{display:inline-block}
+.story h2 span+span{margin-left:.45em}
+.story p{max-width:43em;margin-inline:auto;text-wrap:balance}
+.story p+p{margin-top:12px}
+.story a{display:inline-block;color:var(--leaf);font-weight:700;font-size:15px;margin-top:18px}
+#help h3{font-size:19px;margin:34px 0 0;color:var(--leaf);border-bottom:1px solid var(--rule);padding-bottom:12px;scroll-margin-top:24px}
+#help summary{text-wrap:balance}
+#help summary:focus-visible{outline-offset:-2px}
+@media(max-width:710px){
+ .story{max-width:32em;padding:42px 0}
+ .story h2 span{display:block}
+ .story h2 span+span{margin-left:0}
+ .story p:not(.label){text-align:left;text-wrap:balance}
+}
+.guide{padding:68px 0 0}
+.guide>h2{margin:10px 0 14px}
+.label{font-size:15px}
+.jump{margin-top:16px;font-size:15px;font-weight:700;color:var(--leaf)}
+article{grid-template-columns:42% 52%;padding:50px 0;border-bottom:1px solid var(--rule)}
+h3{font-size:clamp(21px,2vw,27px);margin:7px 0 16px}
+article div>a{display:inline-block;font-weight:700;color:var(--leaf);margin-top:12px}
+#help{width:min(810px,87%);margin:auto;padding:74px 0 92px}
+#help h2{text-align:center;margin-bottom:19px}
+footer{border-top:1px solid var(--rule);padding:32px 0;gap:16px;font-size:14px;flex-wrap:wrap}
+@media(max-width:1050px){
+ :root{--measure:90%}
+ .sample{padding:12px 17px;left:0;top:26%}
+ .sample .drop{width:33px}.sample b{font-size:25px}
+ .button{padding:10px 19px;gap:12px;font-size:15px}
+ .topics summary{font-size:17px}.topics summary span{font-size:14px}
+ .intro{grid-template-columns:48% 49%;justify-content:space-between}
+ .links{gap:20px;font-size:14px}
+}
+@media(max-width:850px){
+ .intro{grid-template-columns:1fr;gap:26px;padding:43px 0 27px}
+ .intro>div:first-child{max-width:545px;margin:auto;text-align:center}
+ .eyebrow,.actions{justify-content:center}
+ h1{font-size:clamp(30px,6.8vw,44px);margin:14px 0 18px}
+ .art{width:min(92%,424px);margin:auto}
+ .links a:not(:first-child):not(.button){display:none}
+ .features{padding:35px 0 48px}
+ .topics,.screen,article{grid-template-columns:1fr;gap:26px}
+ .topics{gap:14px;max-width:560px;margin:auto}
+ .topics summary{text-align:left;padding:22px 48px 22px 116px}
+ .topics summary svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:85px}
+ .topics summary:after{right:14px;top:calc(50% - 16px)}
+ .topics summary span{margin-top:4px}
+ .screen,.guide{max-width:640px;padding:44px 0}
+ #records{padding:40px 0}
+ #records .inner{grid-template-columns:1fr;max-width:640px;gap:20px}
+ #records .inner>div:first-child{display:flex;align-items:center;gap:18px}
+ #records svg{width:clamp(68px,21vw,98px);height:auto;margin:0}
+ .record-links{font-size:14px;column-gap:18px}
+ .guide{padding-bottom:0}
+ article{padding:36px 0}
+ #help{padding:48px 0}
+}
+@media(max-width:560px){
+ nav{height:68px}.brand{font-size:17px;gap:5px}.brand svg{width:33px}
+ .links a:not(.button){display:none}
+ .links .button{font-size:13px;min-height:40px;padding:8px 13px;gap:6px}
+ .links svg{width:15px}
+ .eyebrow{font-size:14px}.eyebrow svg{width:23px}
+ .intro{padding-top:30px;gap:20px}
+ h1{font-size:clamp(29px,8.35vw,39px)}
+ .lead{font-size:14px;line-height:1.9;letter-spacing:.01em}
+ .actions{margin-top:22px;gap:10px}
+ .button{min-height:47px;font-size:14px;padding:10px 15px;gap:9px}
+ .button svg{width:16px}
+ .sample{padding:9px 13px;gap:9px;border-radius:13px;left:-3%}
+ .sample .drop{width:28px}.sample .marks{width:23px;left:-12px;top:-15px}
+ .sample span{font-size:12px}.sample b{font-size:22px}
+ .title{gap:8px;font-size:clamp(18px,5.55vw,26px)}.title svg{width:23px}
+ body{font-size:15px}
+ .topics summary{padding:18px 42px 18px 85px;font-size:16px}
+ .topics summary svg{width:63px;left:12px}
+ .topics summary:after{width:26px;height:26px;font-size:20px;line-height:26px;right:12px;top:calc(50% - 13px)}
+ .guide>p br{display:none}
+}
+@media(max-width:374px){
+ .button{font-size:13px;padding:8px 12px;gap:5px}
+ .topics summary{padding-left:76px;padding-right:38px;font-size:15px}
+ .topics summary span{font-size:13px}
+ .topics summary svg{width:55px}
+ .lead{letter-spacing:0}
+ .sample{padding:8px 10px}.sample .drop{width:23px}
+}
+@media(prefers-reduced-motion:reduce){.sample{transition:none}}
+.catalog{display:grid;grid-template-columns:1fr 1fr 1.16fr;max-width:912px;margin:28px auto 40px}
+.catalog button,.panel button{cursor:pointer;background:none;border:0;color:var(--pine);font:inherit;font-weight:700}
+.catalog button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;letter-spacing:.04em;padding:4px 10px}
+.catalog button+button{border-left:1px solid #c6d5c0}
+.catalog button span{font-size:15px;color:var(--text)}
+.catalog strong{position:relative;font-size:19px;display:flex;gap:6px;align-items:baseline;line-height:1.26;letter-spacing:.01em;color:var(--leaf)}
+.catalog b{font:700 45px/1.24 Arial,sans-serif;letter-spacing:-.035em}
+.catalog .wireless b{font:700 28px/56px Arial,sans-serif;letter-spacing:.005em}
+.catalog strong:after{content:"";position:absolute;left:calc(100% + 12px);top:47%;width:8px;height:8px;transform:rotate(45deg);border:solid var(--leaf);border-width:2px 2px 0 0}
+.catalog button:hover strong{text-decoration:underline;text-decoration-color:#dca14a;text-decoration-thickness:3px;text-underline-offset:6px}
+button:focus-visible{outline:3px solid #a9591c;outline-offset:2px}
+html:has(.panel[open]){overflow:hidden}
+.panel{border:0;width:min(660px,94%);max-width:none;max-height:88vh;max-height:88dvh;overscroll-behavior:contain;border-radius:22px;padding:0;background:var(--paper);color:var(--pine);box-shadow:0 20px 70px #112f2440}
+.panel::backdrop{background:rgba(17,50,40,.44)}
+.panel header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 28px;z-index:2}
+.panel h2{font-size:23px;letter-spacing:.02em}
+.panel button{border-radius:30px;background:var(--mist);padding:7px 16px;font-size:14px;white-space:nowrap}
+.panel button:hover{background:var(--leaf);color:white}
+.panel .body{padding:22px 28px 28px}
+.panel p{font-size:15px;line-height:1.85}
+.panel .body>p:first-child{margin-bottom:12px}
+.panel .caution{font-size:14px;margin-top:18px;color:#4b5b4d}
+.panel summary{padding:14px 42px 14px 0;gap:10px;flex-wrap:wrap}
+.panel summary span{color:var(--leaf);font-size:14px;font-weight:500}
+.panel ul{margin:0 0 18px;list-style:none;padding:0}
+.panel .types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+.panel li{overflow-wrap:anywhere;font-size:15px}
+.panel .models li{padding:11px 0;border-top:1px dashed var(--rule);line-height:1.75}
+.panel li small{display:block;font-size:14px;color:var(--text)}
+.panel .models li span{display:block;font-size:13px;color:var(--leaf)}
+.panel h3{font-size:18px;margin:18px 0 5px}
+.panel dl{margin:0}
+.panel dl>div{display:grid;grid-template-columns:34% auto;padding:10px 0;border-bottom:1px solid var(--rule);gap:12px;font-size:15px}
+.panel dt{font-weight:700}.panel dd{margin:0;color:var(--text)}
+@media(max-width:680px){
+ .catalog{grid-template-columns:1fr 1fr;row-gap:10px;margin:20px auto 26px;max-width:470px}
+ .catalog button{gap:0}
+ .catalog button span{font-size:14px}
+ .catalog b{font-size:37px}
+ .catalog strong{font-size:16px}
+ .catalog strong:after{left:calc(100% + 8px);width:6px;height:6px}
+ .catalog button.wireless{grid-column:1/-1;flex-direction:row;gap:14px;border-left:0;border-top:1px solid #c6d5c0;padding:12px 0 2px}
+ .catalog .wireless b{font-size:19px;line-height:1.6}
+ .panel header{padding:14px 16px}
+ .panel .body{padding:14px 16px 20px}
+ .panel h2{font-size:18px;text-wrap:wrap}.panel summary{font-size:15px;gap:6px}
+ .panel .types{grid-template-columns:1fr}
+ .panel button{padding:6px 12px;font-size:13px}
+ .panel dl>div{grid-template-columns:1fr;gap:2px}
+}
+@media(max-width:360px){.catalog button span{font-size:13px}.panel h2{font-size:15px}}
+
+</style>
+</head>
+<body id="top">
+<nav aria-label="ページ内">
+<a href="#top" class="brand">
+<svg viewBox="0 0 46 42" aria-hidden="true" stroke="#185d43" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M3 32q21-18 40 0M9 36q12-11 23-10M19 39q9-9 19-10M23 23q0-7-4-11"/><path d="M21 16Q8 17 7 6q12 0 14 10Z" fill="#c6daaa"/><path d="M23 18Q22 4 38 3q-2 14-15 15Z" fill="#7fa669"/>
+</svg>TANOKAMI</a>
+<div class="links"><a href="#features">できること</a><a href="#screen">測定画面</a><a href="#records">データ管理</a><a href="#help">よくある質問</a><a class="button" href="#start">導入ガイド <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a></div>
+</nav>
+<main>
+<section class="intro" aria-labelledby="headline">
+<div>
+<p class="eyebrow"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 2v3m0 20v3M2 15l3-.3m20 .4 3-.2M5 6l3 2m14 14 2 2M6 25l2-3M22 8l2-3" fill="none" stroke="#d8932f" stroke-width="2" stroke-linecap="round"/><path d="M8 15C8 6 22 5 22 15c0 9-14 10-14 0" fill="#eaa543"/></svg>畑やハウスの見回りに</p>
+<h1 id="headline">畑の変化を<br><span>手元</span>で知る</h1>
+<p class="lead">畑の土壌水分やハウスの温度と湿度。<br>必要なセンサーだけを設置して、<br>測定値を手元のパソコンに記録します。</p>
+<p class="lead cost"><strong><span>TANOKAMI（タノカミ）は無料のOSS</span><span>（オープンソースソフトウェア）です。</span></strong><br>手持ちのパソコンとWi-Fiを使い、<br>自分で設置すれば初期費用は<a href="#costs">機器代だけ</a>。</p>
+<div class="actions"><a class="button solid" href="#features">できることを見る <svg style="transform:rotate(90deg)" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a><a class="button go" href="#start">はじめ方 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a></div>
+</div>
+<div class="art">
+<img src="images/garden.png" width="1402" height="1122" alt="畑で野菜の葉に触れる人と、株元の土壌センサー">
+<a class="sample" href="#screen" aria-label="土壌水分32.5パーセントの表示例。測定画面を見る">
+<svg class="marks" viewBox="0 0 34 35" aria-hidden="true" fill="none" stroke="#e59b35" stroke-width="3.5" stroke-linecap="round"><path d="m4 26 8 2M10 9l9 10M27 4l1 9"/></svg>
+<svg class="drop" viewBox="0 0 44 52" aria-hidden="true"><path d="M22 2C18 12 3 24 3 32c0 23 38 24 38-1 0-9-13-17-19-29" fill="#68aec2"/><path d="M11 31q-1 7 6 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+<span>土壌水分<b>32.5<small>%</small></b></span>
+</a>
+</div>
+</section>
+<svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 36C233-7 465 66 789 30S1230 5 1440 35V64H0Z"/></svg>
+<section id="features" class="features" aria-labelledby="features-title">
+<div class="inner">
+<h2 class="title" id="features-title"><svg viewBox="0 0 40 40" aria-hidden="true" fill="#89aa77"><path d="M34 33Q18 29 10 10" stroke="#79986a" stroke-width="1.6" fill="none"/><path d="M16 20Q1 17 3 4q12 1 13 16M22 25Q17 10 25 6q6 8-3 19M29 32Q14 35 9 26q10-4 20 6"/></svg>TANOKAMIでできること<svg viewBox="0 0 40 40" aria-hidden="true" fill="#89aa77"><path d="M34 33Q18 29 10 10" stroke="#79986a" stroke-width="1.6" fill="none"/><path d="M16 20Q1 17 3 4q12 1 13 16M22 25Q17 10 25 6q6 8-3 19M29 32Q14 35 9 26q10-4 20 6"/></svg></h2>
+<div class="catalog" role="group" aria-label="対応機器・測定項目・通信方式">
+<button type="button" aria-haspopup="dialog" aria-controls="models"><span>機種・用途</span><strong><b>42</b>通り</strong></button>
+<button type="button" aria-haspopup="dialog" aria-controls="types"><span>測定値・計算値</span><strong><b>59</b>項目</strong></button>
+<button type="button" class="wireless" aria-haspopup="dialog" aria-controls="connections"><span>子機からPCへ</span><strong><b>Wi-Fi / LoRa</b></strong></button>
+</div>
+<div class="topics">
+<details>
+<summary>
+<svg viewBox="0 0 112 96" aria-hidden="true">
+<path d="M15 81q37-21 82-1l-4 7H20" fill="#eac8a0" stroke="none"/>
+<path d="M10 82c22-14 70-14 92-1m-67-7q4-26-7-39M36 63q1-9 13-17"/>
+<path d="M34 48Q9 48 9 21q25 1 25 27Z" fill="#b4ce93"/><path d="M36 59Q37 34 62 36q-2 21-26 23Z" fill="#d2dfb6"/>
+<path d="m76 76 2-27" stroke-width="5"/><path d="m69 51-1-17q0-5 6-5l14 1q5 0 4 6l-2 16q0 4-5 3l-12-1q-4 0-4-3Z" fill="#ffc18b"/>
+<path d="m77 40 5 1M74 20q6-4 13 1M68 13q13-8 26 1M29 83h1m29-4h2m23 5h1"/>
+</svg>
+センサーを選ぶ<span>土壌計1台から始めて、<br>日射計も追加できます。</span></summary>
+<p>温湿度計と照度計、水温計とEC計など、測りたい項目に合わせてセンサーを組み合わせられます。センサーをつなぐ子機1台につき、読み取り設定は最大16枠です。<a href="#sensors">対応機種と選び方</a></p>
+</details>
+<details>
+<summary>
+<svg viewBox="0 0 112 96" aria-hidden="true">
+<path d="M15 18Q14 13 23 13L89 11Q98 11 98 19l2 45q0 6-7 6l-71 2q-7 0-7-6Z" fill="#fffefa"/>
+<path d="m16 59 83-2M50 72l-5 12m17-13 4 12m-32 2 43-1M55 65h3"/>
+<circle cx="76" cy="28" r="9" fill="#f3ad60" stroke="none"/><path d="M25 47q13 0 20-12l12 8 14-3q7 1 17-6v17l-63 1Z" fill="#c1d9b6" stroke="none"/><path d="M25 47q13 0 20-12l12 8 14-3q7 1 17-6"/>
+</svg>
+昨日と今日を比べる<span>水やり前後の土壌水分を<br>グラフで比べられます。</span></summary>
+<p>標準の測定間隔は5分です。よく見る項目を子機ごとに8つまで選ぶと、最新の値と前日の同じ時刻との差が並びます。表示から外した項目も記録は続きます。</p>
+</details>
+<details>
+<summary>
+<svg viewBox="0 0 112 96" aria-hidden="true">
+<path d="M11 28q0-9 9-9l38 1q9 0 9 9l-1 22q0 10-10 10l-19 1-12 12-1-12q-14 0-14-10Z" fill="#ffcb98"/>
+<path d="M30 45q5-16 18-14-1 16-18 14Zm7-6L25 50"/>
+<path d="M50 48q0-8 10-8l31-1q11 0 10 10l-1 18q0 8-9 8l-5 1 2 11-15-11H58q-9 0-9-9Z" fill="#e0ead5"/><path d="m63 58 1 0m10 0h1m10 0h1" stroke-width="5"/>
+</svg>
+AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます。</span></summary>
+<p>「昨日から土壌水分はどう変わった？」など、測定記録を選んで質問できます。数値を打ち直す必要はありません。<a href="#local">クラウドに送らずに相談する方法</a></p>
+</details>
+</div>
+</div>
+</section>
+<section class="screen" id="screen" aria-labelledby="screen-title">
+<div><p class="label">測定画面</p>
+<h2 id="screen-title">見回りの前に<br>圃場ごとの変化を確認</h2>
+<p>昨夜のハウスは何度まで冷えたか。昨日の水やりから土壌水分はどう変わったか。圃場マップで子機を選ぶと、その場所の測定値とグラフに切り替わります。</p>
+<p>作物ごとに目安を登録しておけば、範囲を外れた項目がアラートに表示されます。</p>
+</div>
+<figure><a href="images/dashboard.png"><img src="images/dashboard.png" width="1366" height="815" alt="概要画面を拡大。7項目の最新値と24時間の推移（試験データ）"></a>
+<figcaption>ほうれん草を例にした試験画面です。画像を選ぶと拡大します。</figcaption></figure>
+</section>
+<section id="records" aria-labelledby="records-title">
+<div class="inner">
+<div>
+<svg viewBox="0 0 122 83" width="112" height="76" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path fill="#fffcf6" d="M9 21Q31 13 55 24Q76 14 102 19L106 69Q78 64 56 75Q38 65 7 70Z"/>
+<path d="M55 25l1 49M17 58q15-3 29 2M66 49q12-5 27-4M66 58q12-5 26-4"/>
+<path fill="#adcc8b" d="M32 49Q31 33 17 32Q18 45 32 45M32 46Q33 32 46 33Q43 46 32 46Z"/>
+<path fill="#f6b45d" d="m75 32 28-28q3-3 9 3l2 4-30 29-13 5z"/>
+<path d="m75 32 9 8m14-31 10 9M75 39l3 3"/>
+</svg>
+<h2 id="records-title">栽培データは<br>自分の手元に</h2>
+</div>
+<div>
+<p>測定記録は農場のパソコンに保存します。クラウド契約は不要です。記録をCSVで書き出せば、手元の作業日誌と同じ日時の測定値を照らし合わせられます。</p>
+<p>AIには最長90日分の測定記録と栽培資料を使って相談できます。回答と資料検索を手元のパソコンで行えば、測定値も資料もクラウドに送らずに済みます。</p>
+<p class="record-links"><a href="#backup">記録のバックアップ</a><a href="#local">ローカルAIの設定</a></p>
+</div>
+</div>
+</section>
+<section class="story inner" aria-labelledby="story-title">
+<p class="label">TANOKAMIをつくった理由</p>
+<h2 id="story-title"><span>一作ごとの経験を</span><span>次の一作に生かす</span></h2>
+<p>「あの朝、なぜ水やりを見送ったのか」</p>
+<p>作業日誌を読み返すときに、その日の土の湿り具合や気温も確かめたい。</p>
+<p>初めて育てた年の気づきも、長年の工夫も、後から振り返れるようにしたい。<br>そんな思いから、TANOKAMIをつくりました。</p>
+<a href="#practice">測定記録の見方を読む</a>
+</section>
+<section class="guide" id="start">
+<p class="label">Windows 11 x64 ・ Wi-Fi</p>
+<h2>最初の1台をつなぐ</h2>
+<p>Windows版のインストーラーは公開準備中です。<br>配布開始後の手順を、土壌計を例に紹介します。機器の検出と受信には試験画面を使っています。</p>
+<p class="jump"><a href="#connect">子機の追加から読む</a>　<a href="#help">よくある質問</a></p>
+<article>
+<div><p class="label">01 ／ 07</p><h3>パソコンにインストールする</h3>
+<p>PowerShell 7.6 LTS以上が必要です。配布用のTANOKAMI-Setup-x64-beta.zipを展開し、セットアップの［プロパティ］→［デジタル署名］で発行元と署名を確認できた場合だけ開きます。</p><p>専用の証明書は、同じWindowsユーザーが使うほかのアプリにも適用されます。内容を確認して［同意してインストール］を押します。</p></div>
+<figure><a href="images/install.png"><img loading="lazy" src="images/install.png" width="1287" height="825" alt="自動起動と証明書の確認を拡大"></a></figure>
+</article>
+<article>
+<div><p class="label">02 ／ 07</p><h3>ダッシュボードを開く</h3>
+<p>［ダッシュボードを開く］を押します。子機が0台で「このPCだけで使用中」と表示されたら、パソコンの準備は完了です。</p><p>子機の取り付けは後日でも構いません。次回はデスクトップの［TANOKAMI ダッシュボード］から開けます。</p></div>
+<figure><a href="images/empty.png"><img loading="lazy" src="images/empty.png" width="1366" height="815" alt="子機0台の概要画面を拡大"></a></figure>
+</article>
+<article id="connect">
+<div><p class="label">03 ／ 07</p><h3>子機から受信できるようにする</h3>
+<p>センサーをつなぐ基板（ESP32）が子機です。子機は2.4 GHzのWi-Fiで、パソコンと同じネットワークにつなぎます。</p><p>Windowsのスタートメニューで［TANOKAMI 子機の接続設定］を開きます。同じネットワークの端末から測定値を閲覧できるため、自分で管理するネットワークを選びます。証明書と通信許可を確認して［子機の設定へ］を押します。</p></div>
+<figure><a href="images/lan.png"><img loading="lazy" src="images/lan.png" width="1287" height="825" alt="ネットワークの選択を拡大"></a></figure>
+</article>
+<article>
+<div><p class="label">04 ／ 07</p><h3>測りたい項目を選ぶ</h3>
+<p>EdgeかChromeで、土壌水分などの測定項目とセンサーを選びます。型番が分からなくても、対応機器なら登録前に試し読みできます。</p><p>配線の前に電源を切ります。［標準配線例を見る］を開き、機器の説明書と照らし合わせてください。電圧や端子が分からない場合は、電源を入れないでください。</p></div>
+<figure><a href="images/sensor.png"><img loading="lazy" src="images/sensor.png" width="832" height="813" alt="土壌水分から対応する土壌計を選ぶ例を拡大"></a></figure>
+</article>
+<article>
+<div><p class="label">05 ／ 07</p><h3>USBで子機に書き込む</h3>
+<p>［USB接続へ］を押します。案内が出たら、データ転送用のUSBケーブルで新しい子機だけをつなぎます。上書きの確認欄にチェックを入れ、［USBを選んで書き込む］で新しく表示されたポートを選びます。</p><p>どのポートか分からない場合はキャンセルします。書き込みと再起動が終わるまでケーブルを抜かないでください。</p></div>
+<figure><a href="images/usb.png"><img loading="lazy" src="images/usb.png" width="832" height="552" alt="新しいESP32-C3・S3の自動判別とUSB書き込みを拡大"></a></figure>
+</article>
+<article>
+<div><p class="label">06 ／ 07</p><h3>Wi-Fiと設置場所を登録する</h3>
+<p>Wi-Fi名とパスワードを入力し、設置場所と作物を選びます。［内容を確認］で子機とセンサーを確かめ、確認欄にチェックを入れて［設定を保存］を押します。</p><p>子機がパソコンに接続するための鍵は自動で作成されます。</p><a href="images/review.png">保存前の確認画面を見る →</a></div>
+<figure><a href="images/wifi.png"><img loading="lazy" src="images/wifi.png" width="832" height="582" alt="通信と設置場所の入力欄を拡大"></a></figure>
+</article>
+<article>
+<div><p class="label">07 ／ 07</p><h3>測定値が届くことを確かめる</h3>
+<p>「測定を開始しました」と表示されたら、［子機の測定値を見る］を押します。標準設定では、約5分後に［概要］の最終受信時刻が更新されます。</p><p>この土壌計の窒素・リン・カリウムと塩分はECから求めた参考値です。pHも参考値です。この画面では、水やりや施肥の要否を判定しません。</p></div>
+<figure><a href="images/received.png"><img loading="lazy" src="images/received.png" width="832" height="564" alt="初回受信で土壌水分など7項目が届いた例を拡大"></a></figure>
+</article>
+</section>
+<section id="help">
+<h2>よくある質問</h2>
+<h3 id="practice">測定記録の見方</h3>
+<details id="first-season"><summary>最初にどこを見ればいいですか？</summary>
+<p>［概要］の［最新の測定値］で、最後にデータを受信した時刻と各項目の値を確認できます。例えば、土壌水分を測っている場合は、［環境の推移］のグラフで水やりの前後に値がどう変わったかをたどれます。</p></details>
+<details id="experience"><summary>手元の作業日誌と見比べられますか？</summary>
+<p>［CSV出力］から測定記録を書き出せます。例えば、日誌に水やりの時刻を残していれば、同じ日時の測定値と照らし合わせられます。水やりの有無やその理由は、センサーの値だけでは分かりません。</p></details>
+<details id="past-seasons"><summary>以前の記録もAIに見せられますか？</summary>
+<p>AI相談で測定履歴から直接選べる期間は最長90日です。それより前の記録は、CSVや文字を選択できるPDFなどで添付できます。</p>
+<p>AIは資料の一部を参照するため、見落としや読み違いがあり得ます。数値は元の記録と照らし合わせてください。TANOKAMIは水やりや施肥の要否を自動で判断しません。</p></details>
+<h3>費用と使い方</h3>
+<details id="costs"><summary>初期費用と月額料金は？</summary>
+<p>TANOKAMIは無料のOSS（オープンソースソフトウェア）です。ソフトの購入費も月額利用料もかかりません。対応するパソコンとWi-Fiがあり、ご自身で設置する場合、買い足すのはセンサーや基板など、足りない機器だけです。</p>
+<p>土壌水分を測るなら、対応する土壌計、子機の基板、電源、USBケーブルなどを用意します。RS485の土壌計には変換器も必要です。</p>
+<p>電気代や通信費は別途かかります。外部のAIや天気サービスは任意で、契約によっては料金がかかります。営農で使う場合は、商用利用できるサービスとプランを選んでください。</p></details>
+<details id="mobile"><summary>スマホでも測定値を見られますか？</summary>
+<p>受信PCでLAN受信を有効にすると、同じLANの端末からログインせずに測定値を見られます。自分で管理するネットワークで使ってください。スマホには受信PCの証明書の設定が必要です。Windows版で外出先から見るためのTailscale連携は試験機能で、実機での接続は未確認です。</p></details>
+<details id="backup"><summary>栽培データをバックアップするには？</summary>
+<p>受信用のWindowsパソコンで［設定］→［データ管理］→［バックアップを作成］を押します。故障に備えて、［ダウンロード］から別のドライブにも保存してください。ファイルは暗号化されていないため、保管場所にご注意ください。</p>
+<p>測定履歴のほか、圃場や作物、子機やセンサーの登録内容などを復元できます。接続用の鍵、Wi-Fi情報、AIの設定や資料、相談履歴は含まれません。</p></details>
+<details id="sensors"><summary>土壌計のほかに、どんなセンサーを使えますか？</summary>
+<p>温湿度計、照度計、日射計、雨量計、水温計、水位計、葉温計などがあります。42通りの機種・用途に合わせた設定を用意しています。カタログにある59項目には、露点などの計算値も含まれます。</p>
+<p>同じ土壌水分を測る機器でも、出力方式によって配線や変換器が変わります。実機での確認が済んでいない機種もあるため、購入前に型番と仕様を確認してください。</p></details>
+<details><summary>子機1台にいくつ登録できますか？</summary>
+<p>対応する子機1台に登録できる読み取り設定は最大16枠です。例えば7項目の土壌計は、型番から登録すると1枠、試し読みから7項目を選んで登録すると7枠を使います。</p>
+<p>［概要］の「お気に入り」には、子機ごとに最大8項目を表示できます。読み取り設定の残りの枠は［センサーを追加］で確認できます。子機のソフトが古い場合やバージョンが確認できない場合は、登録も8枠までです。設定の長さや接続先の重複によっては、上限に達する前に追加できなくなることもあります。</p></details>
+<details id="local"><summary>測定値や資料をクラウドに送らずにAIを使えますか？</summary>
+<p>はい。測定値を受け取るPCで、LM StudioやUnsloth Studioなどを使ってAIモデルを動かします。［LLM設定］でそのモデルを選び、相談画面で回答先が「受信PC内」と表示されることを確認してください。</p>
+<p>資料の検索先は別に設定します。資料を登録する前に［追加資料］の［検索設定］を開き、キーワード検索だけにするか、同じPCで動く検索用モデルを選んでください。外部の検索サービスを選ぶと、登録する資料の本文などがそのサービスに送られます。</p>
+<p>天気を取得すると、地点情報が気象サービスに送られます。外部に送らずに相談したい場合は、天気をオフにして、資料は手元のファイルから追加してください。</p></details>
+<h3>インストールと接続</h3>
+<details><summary>GitHubの「Download ZIP」でインストールできますか？</summary><p>GitHubのソースZIPは開発用です。インストーラーを含む署名済みの配布用ZIPは公開準備中です。</p></details>
+<details><summary>どの基板とケーブルが必要ですか？</summary><p>Wi-Fi版は標準のDIOで起動するESP32-C3（4・8 MB）、ESP32-S3（4・8・16 MB）が対象です。OPIフラッシュや未対応のUSB変換チップは使えません。データ転送対応のUSBケーブルと、センサーに合う変換器、電源、必要なアンテナを用意してください。</p></details>
+<details><summary>USBでつないだ子機が表示されないときは？</summary><p>データ転送対応のケーブルか確認し、同じポートを使うアプリを閉じます。書き込み後に起動を確認できない場合は、処理の終了を確認してから挿し直し、［書き込み済み（共通ファーム）］を選びます。</p></details>
+<details><summary>Wi-Fiで測定値が届かないときは？</summary><p>子機とセンサーの電源を確認します。パソコンでLAN受信を有効にし、子機が同じネットワークの2.4 GHz帯につながっているか確かめます。機器同士の通信を制限するゲストWi-Fiでは受信できません。</p></details>
+<details><summary>PCの電源を切っても測定できますか？</summary><p>子機とセンサーに電源を供給し続ければ測定できます。未送信の記録を保存できる子機なら、パソコンで受信を再開したときに、保存した分を順に送ります。子機の電源が切れていた間の値は復元できません。</p></details>
+</section>
+</main>
+<footer><strong>TANOKAMI</strong><a href="https://github.com/riosagg/TANOKAMI">GitHubでソースを見る</a><a href="https://github.com/riosagg/TANOKAMI/blob/main/SECURITY.md">セキュリティの報告</a><a href="#top">先頭に戻る ↑</a></footer>
+<dialog class="panel" id="models" aria-labelledby="models-title">
+<header><h2 id="models-title">機種・用途　42通り</h2><form method="dialog"><button autofocus>閉じる</button></form></header>
+<div class="body"><p>例えば、同じ型番でも水位と草丈では測り方が違います。用途によって設定が変わる場合は、それぞれを1通りと数えています。</p>
+<!-- catalog:models -->
+<details><summary>土壌・培地 <span>5通り</span></summary><ul class="models"><li><b>7-in-1土壌計（8レジスタ仕様）</b><span>RS485（Modbus RTU）</span><small>土壌水分、地温、土壌EC、土壌pH、窒素 N、リン P、カリウム K、土壌塩分（EC由来・参考）</small></li><li><b>METER TEROS 21 Gen 1</b><span>SDI-12</span><small>土壌水分張力</small></li><li><b>Apogee SO-431</b><span>SDI-12</span><small>土壌酸素濃度</small></li><li><b>Atlas EZO-ORP（土壌用電極）</b><span>I²C 0x62</span><small>土壌酸化還元電位</small></li><li><b>Hukseflux HFP01</b><span>アナログ差動入力（ADS1115）</span><small>地中熱流量</small></li></ul></details>
+<details><summary>気象・ハウス環境 <span>3通り</span></summary><ul class="models"><li><b>Sensirion SHT30 / SHT31 / SHT35-DIS</b><span>I²C 0x44</span><small>気温、相対湿度、露点温度、飽差（VPD）</small></li><li><b>Sensirion SCD41</b><span>I²C 0x62</span><small>二酸化炭素（CO₂）</small></li><li><b>METER ATMOS 41 Gen 1</b><span>SDI-12</span><small>日射強度、雨量（測定期間）、降雨強度、風速、風向、気温、気圧、相対湿度、飽差（VPD）、露点温度</small></li></ul></details>
+<details><summary>光・日射 <span>5通り</span></summary><ul class="models"><li><b>ROHM BH1750FVI</b><span>I²C 0x23</span><small>照度</small></li><li><b>Apogee SQ-110（Original）</b><span>アナログ電圧（ADS1115経由）</span><small>光合成光量子束密度（PPFD）、日積算光量（DLI）</small></li><li><b>Apogee SP-110</b><span>アナログ電圧（ADS1115経由）</span><small>日射強度</small></li><li><b>Lite-On LTR-390UV-01</b><span>I²C 0x53</span><small>紫外線指数</small></li><li><b>Kipp &amp; Zonen CSD3</b><span>アナログ電圧（ADS1115経由）</span><small>日照時間</small></li></ul></details>
+<details><summary>水・灌水・養液 <span>11通り</span></summary><ul class="models"><li><b>DS18B20（水温・防水プローブ）</b><span>1-Wire</span><small>水温</small></li><li><b>MaxBotix MB7040（水位・タンク）</b><span>I²C 0x70</span><small>水位、タンク残量</small></li><li><b>DFRobot SEN0217</b><span>パルス</span><small>流量、積算流量</small></li><li><b>DFRobot SEN0257（1.6 MPa）</b><span>アナログ電圧（ADS1115経由）</span><small>灌水圧力</small></li><li><b>Atlas EZO-pH</b><span>I²C 0x63</span><small>水・養液pH</small></li><li><b>Atlas EZO-EC</b><span>I²C 0x64</span><small>水・養液EC</small></li><li><b>Atlas EZO-DO</b><span>I²C 0x61</span><small>溶存酸素</small></li><li><b>Atlas EZO-ORP（水用電極）</b><span>I²C 0x62</span><small>水の酸化還元電位</small></li><li><b>Endress+Hauser CUS52D + Liquiline CM442</b><span>4–20 mA（ADS1115経由）</span><small>濁度</small></li><li><b>ELMETRON CC-421（NaCl塩分・電流出力版）</b><span>4–20 mA（ADS1115経由）</span><small>水中塩分</small></li><li><b>Hach NITRATAX plus sc + sc200</b><span>4–20 mA（ADS1115経由）</span><small>硝酸態窒素</small></li></ul></details>
+<details><summary>作物・生育 <span>8通り</span></summary><ul class="models"><li><b>Melexis MLX90614（3 V・単視野）</b><span>I²C 0x5a</span><small>葉温</small></li><li><b>Campbell Scientific LWS</b><span>アナログ電圧（ADS1115経由）</span><small>葉面濡れ時間</small></li><li><b>MaxBotix MB7040（草丈）</b><span>I²C 0x70</span><small>草丈</small></li><li><b>Bio Instruments SD-5M（Series 3000・4–20 mA）</b><span>4–20 mA（ADS1115経由）</span><small>茎径</small></li><li><b>Bio Instruments FI-SM（Series 3000・4–20 mA）</b><span>4–20 mA（ADS1115経由）</span><small>果実径</small></li><li><b>Implexx IX-SF30-G2</b><span>SDI-12</span><small>樹液流量</small></li><li><b>METER SRS-Ni + SRS-Nr（NDVIペア）</b><span>SDI-12（2台）</span><small>植生指数（NDVI）</small></li><li><b>LAUMAS TLB4（作物はかり・電流出力版）</b><span>4–20 mA（ADS1115経由）</span><small>作物・培地の重量</small></li></ul></details>
+<details><summary>畜舎・貯蔵・設備 <span>10通り</span></summary><ul class="models"><li><b>Dräger Polytron 8100 EC（NH₃）</b><span>4–20 mA（ADS1115経由）</span><small>アンモニア濃度</small></li><li><b>Dräger Polytron 8100 EC（H₂S）</b><span>4–20 mA（ADS1115経由）</span><small>硫化水素濃度</small></li><li><b>Dräger Polytron 8100 EC（O₂）</b><span>4–20 mA（ADS1115経由）</span><small>酸素濃度</small></li><li><b>Sensirion SPS30</b><span>I²C 0x69</span><small>微小粒子（PM2.5）</small></li><li><b>CWE TC-1000（動物用温度モニター出力）</b><span>アナログ電圧（ADS1115経由）</span><small>家畜体温</small></li><li><b>LAUMAS TLB4（家畜はかり・電流出力版）</b><span>4–20 mA（ADS1115経由）</span><small>家畜体重</small></li><li><b>Hydronix Hydro-Mix XT</b><span>4–20 mA（ADS1115経由）</span><small>穀物水分</small></li><li><b>DS18B20（穀温プローブ）</b><span>1-Wire</span><small>穀温</small></li><li><b>TI INA219（R100・直流電力）</b><span>I²C 0x40</span><small>消費電力</small></li><li><b>Adafruit 375（磁気開閉スイッチ）</b><span>無電圧接点</span><small>開閉状態（開=1）</small></li></ul></details>
+<!-- /catalog:models -->
+<p class="caution">実機での確認が済んでいない機種も含みます。購入前に、型番のほか、出力方式や電源、必要な変換器を確認してください。</p></div></dialog>
+<dialog class="panel" id="types" aria-labelledby="types-title">
+<header><h2 id="types-title">測定値・計算値　59項目</h2><form method="dialog"><button autofocus>閉じる</button></form></header>
+<div class="body"><p>対応する機器全体で扱える項目です。温湿度計なら、気温と相対湿度のほかに、この2つの値から求める露点温度や飽差も含みます。</p>
+<!-- catalog:types -->
+<details><summary>土壌・培地 <span>12項目</span></summary><ul class="types"><li>土壌水分</li><li>地温</li><li>土壌pH</li><li>土壌EC</li><li>窒素 N</li><li>リン P</li><li>カリウム K</li><li>土壌塩分（EC由来・参考）</li><li>土壌水分張力</li><li>土壌酸素濃度</li><li>土壌酸化還元電位</li><li>地中熱流量</li></ul></details>
+<details><summary>気象・ハウス環境 <span>10項目</span></summary><ul class="types"><li>気温</li><li>相対湿度</li><li>二酸化炭素（CO₂）</li><li>気圧</li><li>風速</li><li>風向</li><li>雨量（測定期間）</li><li>降雨強度</li><li>露点温度</li><li>飽差（VPD）</li></ul></details>
+<details><summary>光・日射 <span>6項目</span></summary><ul class="types"><li>照度</li><li>日射強度</li><li>光合成光量子束密度（PPFD）</li><li>日積算光量（DLI）</li><li>紫外線指数</li><li>日照時間</li></ul></details>
+<details><summary>水・灌水・養液 <span>12項目</span></summary><ul class="types"><li>水温</li><li>水位</li><li>流量</li><li>積算流量</li><li>灌水圧力</li><li>水・養液pH</li><li>水・養液EC</li><li>溶存酸素</li><li>水の酸化還元電位</li><li>濁度</li><li>水中塩分</li><li>硝酸態窒素</li></ul></details>
+<details><summary>作物・生育 <span>8項目</span></summary><ul class="types"><li>葉温</li><li>葉面濡れ時間</li><li>草丈</li><li>茎径</li><li>果実径</li><li>樹液流量</li><li>植生指数（NDVI）</li><li>作物・培地の重量</li></ul></details>
+<details><summary>畜舎・貯蔵・設備 <span>11項目</span></summary><ul class="types"><li>アンモニア濃度</li><li>硫化水素濃度</li><li>酸素濃度</li><li>微小粒子（PM2.5）</li><li>家畜体温</li><li>家畜体重</li><li>穀物水分</li><li>穀温</li><li>タンク残量</li><li>消費電力</li><li>開閉状態（開=1）</li></ul></details>
+<!-- /catalog:types -->
+<p class="caution">土壌計の窒素・リン・カリウムと塩分はEC由来の参考値で、pHも参考値です。対応する子機1台の読み取り設定は最大16枠、概要画面のお気に入りは最大8項目です。</p></div></dialog>
+<dialog class="panel" id="connections" aria-labelledby="connections-title">
+<header><h2 id="connections-title">通信と接続の方法</h2><form method="dialog"><button autofocus>閉じる</button></form></header>
+<div class="body"><p>センサーをつなぐ基板（ESP32）が子機です。子機からパソコンに測定値を送る方法を、設置場所に合わせて選びます。</p>
+<h3>子機からパソコンへ</h3>
+<dl><div><dt>Wi-Fi（2.4 GHz）</dt><dd>子機と同じLANにあるPCへ、HTTPSで送ります。PCは有線でも使えます。</dd></div>
+<div><dt>LoRa</dt><dd>Wi-Fiが届かない場所では、子機と中継機にE220-900T22S(JP)を取り付けます。中継機はPCにUSBでつなぎます。</dd></div></dl>
+<h3>センサーから子機へ</h3>
+<dl><div><dt>RS485</dt><dd>Modbus RTU対応の土壌計など。RS485変換器を使います。</dd></div>
+<div><dt>I²C</dt><dd>温湿度計、照度計、CO₂センサーなど。</dd></div>
+<div><dt>1-Wire</dt><dd>DS18B20を使った水温計など。</dd></div>
+<div><dt>SDI-12</dt><dd>複合気象計や土壌水分張力計など。対応する変換器を使います。</dd></div>
+<div><dt>パルス・接点</dt><dd>流量計のパルスや扉の開閉を示す無電圧接点を読み取ります。</dd></div>
+<div><dt>アナログ入力</dt><dd>電圧出力はADS1115経由で読み取ります。4–20 mAの電流出力には電圧への変換も必要です。</dd></div></dl>
+<p class="caution">接続方式が同じでも、信号の仕様や読み取り方が違う機器があります。LoRaでの複数子機の同時運用と中継機の更新は実機未試験です。</p></div></dialog>
+<script>
+function revealQuestion() {
+  const question = document.getElementById(location.hash.slice(1));
+  if (question?.matches('#help details')) question.open = true;
+}
+window.addEventListener('hashchange', revealQuestion);
+revealQuestion();
+for (const button of document.querySelectorAll('.catalog button')) {
+  const dialog = document.getElementById(button.getAttribute('aria-controls'));
+  button.addEventListener('click', () => {
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  });
+  dialog.addEventListener('click', event => {
+    if(event.target!==dialog) return;
+    const box=dialog.getBoundingClientRect();
+    if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom) dialog.close();
+  });
+}
+</script>
+</body>
+</html>
