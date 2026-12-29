@@ -10,6 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 internal sealed partial class Setup {
     readonly Receiver receiver;
@@ -28,6 +29,10 @@ internal sealed partial class Setup {
         receiver=app;
         automatic=auto;
         window=(Window)XamlReader.Load(new MemoryStream(Receiver.Resource("Setup.xaml")));
+        using (var stream = new MemoryStream(Receiver.Resource("brand.ico"))) {
+            var frames = new IconBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames;
+            Find<Image>("Brand").Source = frames.OrderByDescending(frame => frame.PixelWidth).First();
+        }
 #if FIELD_TEST
         window.Title="TANOKAMI  |  実機試験用・未署名  |  ビルド "+Receiver.BuildNumber;
 #endif

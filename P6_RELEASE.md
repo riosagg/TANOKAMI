@@ -131,7 +131,7 @@ python -m unittest discover -s tests -p test_site_package.py
 python scripts/package_site.py --output TANOKAMI-site.zip
 ```
 
-このZIPだけを[ダイレクトアップロード](https://developers.cloudflare.com/pages/get-started/direct-upload/)で本番に反映します。受信機、書き込みツール、ファームウェア、実測データは含めません。公開後はトップから導入ガイド、対応センサー、検証データを開き、画像とリンクを確認します。`/writer/` は404です。
+このZIPだけを[ダイレクトアップロード](https://developers.cloudflare.com/pages/get-started/direct-upload/)で本番に反映します。受信機、書き込みツール、ファームウェア、実測データは含めません。公開後はトップから導入ガイド、対応センサー、測定値の見方を開きます。スマホ幅でも画像とリンクを確認し、センサーを項目名と型番で検索します。`/writer/` は404です。
 
 `public-site/index.html` の手順とセンサー一覧を各ページで再利用します。編集箇所は [サイトの構成と本文](scripts/site_pages.py) と [ZIP生成処理](scripts/package_site.py) です。生成時に `robots.txt`、`sitemap.xml`、`llms.txt`、`index.md` も更新します。公開資料は検索、AIによる参照と学習を許可しています。
 

@@ -24,10 +24,7 @@
   <Grid Background="#204D38" ClipToBounds="True">
    <StackPanel Margin="27,38,12,0">
     <StackPanel Orientation="Horizontal">
-     <Viewbox Width="35" Height="35"><Canvas Width="48" Height="48">
-      <Path Stroke="#F4F8EE" StrokeThickness="3.4" StrokeLineJoin="Round" Data="M24,4 L33,10 H39 V14 H9 V10 H15 Z M24,25 V45 M6,32 H42 M6,32 L3,36 M42,32 L45,36"/>
-      <Ellipse Width="10" Height="10" Canvas.Left="19" Canvas.Top="16" Fill="#F4F8EE"/>
-     </Canvas></Viewbox>
+     <Image x:Name="Brand" Width="39" Height="39" RenderOptions.BitmapScalingMode="HighQuality" />
      <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#F4F8EE" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="21" Text="TANOKAMI"/>
     </StackPanel>
     <StackPanel Margin="2,58,0,0">

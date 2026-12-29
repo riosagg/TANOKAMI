@@ -331,6 +331,7 @@ public-site/images/lan.png
 public-site/images/received.png
 public-site/images/review.png
 public-site/images/sensor.png
+public-site/images/tanokami.png
 public-site/images/usb.png
 public-site/images/wifi.png
 public-site/index.html

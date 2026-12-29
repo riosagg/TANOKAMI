@@ -121,10 +121,8 @@ html[data-theme="dark"] .nav button.active {
 }
 
 html[data-theme="dark"] .brand-mark {
-  background: #2e6a4a;
   box-shadow: 0 3px 12px rgba(0, 0, 0, .35);
 }
-html[data-theme="dark"] .brand-mark svg { stroke: #eaf3e7; }
 
 html[data-theme="dark"] .hero {
   background:

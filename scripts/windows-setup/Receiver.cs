@@ -383,6 +383,7 @@ internal sealed partial class Receiver {
         var shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
         dynamic link=((dynamic)shell).CreateShortcut(ShortcutPath(folder,title));
         link.TargetPath=At(Manager);
+        link.IconLocation=At(Manager)+",0";
         link.WorkingDirectory=Root;
         link.Arguments=arguments;
         link.Save();

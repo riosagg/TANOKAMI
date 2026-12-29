@@ -1,6 +1,9 @@
 """The public site ZIP must never contain receiver files or unpublished pages."""
+from html.parser import HTMLParser
 from pathlib import Path
+import struct
 from tempfile import TemporaryDirectory
+from urllib.parse import urljoin, urlsplit
 import unittest
 import xml.etree.ElementTree as ET
 import zipfile
@@ -13,7 +16,56 @@ def urls(files):
     return [loc.text for loc in root.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
 
 
+class Links(HTMLParser):
+    def __init__(self, content):
+        super().__init__()
+        self.ids = []
+        self.links = []
+        self.feed(content.decode())
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if "id" in values:
+            self.ids.append(values["id"])
+        self.links.extend(values[k] for k in ("href", "src") if k in values)
+
+
 class SiteTests(unittest.TestCase):
+    def test_site_links_and_catalog(self):
+        files = site.production()
+        pages = {key: Links(data) for key, data in files.items() if key.endswith(".html")}
+        for key, page in pages.items():
+            self.assertEqual(len(page.ids), len(set(page.ids)), key)
+            for link in page.links:
+                target = urlsplit(urljoin(site.SITE + key, link))
+                if target.netloc != urlsplit(site.SITE).netloc:
+                    continue
+                name = target.path.lstrip("/") + ("index.html" if target.path.endswith("/") else "")
+                self.assertIn(name, files, (key, link))
+                if target.fragment:
+                    self.assertIn(target.fragment, pages[name].ids, (key, link))
+        self.assertIn("query", pages["sensors/index.html"].ids)
+        for section in ("types", "models"):
+            start = f"<!-- catalog:{section} -->".encode()
+            end = f"<!-- /catalog:{section} -->".encode()
+            rows = files["index.html"].split(start)[1].split(end)[0]
+            self.assertIn(start + rows + end, files["sensors/index.html"])
+
+    def test_shared_icon(self):
+        # macOS and Linux use PNG frames from the same ICO as the dashboard.
+        files = site.production()
+        logo = files["images/tanokami.png"]
+        ico = (site.SOURCE_ROOT / "mockup/favicon.ico").read_bytes()
+        frames = {}
+        for i in range(struct.unpack_from("<H", ico, 4)[0]):
+            width, size, offset = struct.unpack_from("<B7xII", ico, 6 + 16 * i)
+            frames[width or 256] = ico[offset:offset + size]
+        self.assertTrue({16, 32, 64, 128, 256} <= frames.keys())
+        self.assertEqual(frames[256], logo)
+        for route in ("", "guide/", "sensors/", "data/"):
+            self.assertGreaterEqual(files[route + "index.html"].count(b'images/tanokami.png"'), 2)
+
     def test_release(self):
         files = site.production()
         with TemporaryDirectory() as tmp:

@@ -29,8 +29,10 @@ class TestModelCatalogue(unittest.TestCase):
         for count, unit in ((len(models), "通り"), (len(keys), "項目")):
             self.assertIn(f"<b>{count}</b>{unit}", page)
             self.assertIn(f"　{count}{unit}</h2>", page)
-        self.assertIn(f"{len(models)}通りの機種・用途", page)
-        self.assertIn(f"カタログにある{len(keys)}項目", page)
+        # Validate the counts in the sensor FAQ independently of the wording and the catalog headings.
+        faq = page.split('<details id="sensors">', 1)[1].split("</details>", 1)[0]
+        self.assertRegex(faq, rf"(?<![0-9]){len(models)}通り")
+        self.assertRegex(faq, rf"(?<![0-9]){len(keys)}項目")
 
 
 class TestSensorModelAPI(ApiTestCase):

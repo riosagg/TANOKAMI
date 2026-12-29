@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" sizes="256x256" href="images/tanokami.png">
 <title>TANOKAMI（タノカミ）｜畑やハウスの栽培データを手元で管理</title>
 <meta name="description" content="畑やハウスに必要なセンサーだけを設置し、土壌水分や気温の変化を手元のパソコンに記録。TANOKAMIは無料のOSS（オープンソースソフトウェア）です。測定履歴の保存にクラウド契約は不要です。">
 <style>
@@ -26,8 +27,8 @@ nav,.links,.brand,.actions,.button,.eyebrow,.sample,.title,footer{display:flex;a
 nav,footer{justify-content:space-between}
 nav{height:84px;border-bottom:1px solid #e4e6dc}
 nav a,.button,.sample{text-decoration:none;font-weight:700}
-.brand{gap:8px;font:700 23px/1 Arial,sans-serif;letter-spacing:.045em}
-.brand svg{width:43px;height:41px}
+.brand{gap:10px;font:800 23px/1 Arial,sans-serif;letter-spacing:.035em}
+.brand img{width:42px;height:auto}
 .links{gap:clamp(20px,3vw,41px);font-size:15px}
 .links a:not(.button):hover{text-decoration:underline}
 .button{justify-content:center;gap:18px;padding:11px 26px;border:1.5px solid var(--leaf);border-radius:40px;min-height:55px;line-height:1.5;color:var(--leaf)}
@@ -153,7 +154,7 @@ footer{border-top:1px solid var(--rule);padding:32px 0;gap:16px;font-size:14px;f
  #help{padding:48px 0}
 }
 @media(max-width:560px){
- nav{height:68px}.brand{font-size:17px;gap:5px}.brand svg{width:33px}
+ nav{height:68px}.brand{font-size:17px;gap:5px}.brand img{width:33px}
  .links a:not(.button){display:none}
  .links .button{font-size:13px;min-height:40px;padding:8px 13px;gap:6px}
  .links svg{width:15px}
@@ -240,9 +241,7 @@ html:has(.panel[open]){overflow:hidden}
 <body id="top">
 <nav aria-label="ページ内">
 <a href="#top" class="brand">
-<svg viewBox="0 0 46 42" aria-hidden="true" stroke="#185d43" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-<path d="M3 32q21-18 40 0M9 36q12-11 23-10M19 39q9-9 19-10M23 23q0-7-4-11"/><path d="M21 16Q8 17 7 6q12 0 14 10Z" fill="#c6daaa"/><path d="M23 18Q22 4 38 3q-2 14-15 15Z" fill="#7fa669"/>
-</svg>TANOKAMI</a>
+<img src="images/tanokami.png" width="42" height="42" alt="">TANOKAMI</a>
 <div class="links"><a href="#features">できること</a><a href="#screen">測定画面</a><a href="#records">データ管理</a><a href="#help">よくある質問</a><a class="button" href="#start">導入ガイド <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a></div>
 </nav>
 <main>
@@ -313,6 +312,7 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
 <h2 id="screen-title">見回りの前に<br>圃場ごとの変化を確認</h2>
 <p>昨夜のハウスは何度まで冷えたか。昨日の水やりから土壌水分はどう変わったか。圃場マップで子機を選ぶと、その場所の測定値とグラフに切り替わります。</p>
 <p>作物ごとに目安を登録しておけば、範囲を外れた項目がアラートに表示されます。</p>
+<!-- reading-guide -->
 </div>
 <figure><a href="images/dashboard.png"><img src="images/dashboard.png" width="1366" height="815" alt="概要画面を拡大。7項目の最新値と24時間の推移（試験データ）"></a>
 <figcaption>ほうれん草を例にした試験画面です。画像を選ぶと拡大します。</figcaption></figure>
@@ -347,8 +347,8 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
 <section class="guide" id="start">
 <p class="label">Windows 11 x64 ・ Wi-Fi</p>
 <h2>最初の1台をつなぐ</h2>
-<p>Windows版のインストーラーは公開準備中です。<br>配布開始後の手順を、土壌計を例に紹介します。機器の検出と受信には試験画面を使っています。</p>
-<p class="jump"><a href="#connect">子機の追加から読む</a>　<a href="#help">よくある質問</a></p>
+<p>Windows用インストーラーは準備中です。配布開始後の手順を試験画面で紹介します。USB書き込みは手元のパソコンのダッシュボードで行います。</p>
+<p class="jump"><a href="#connect">子機を追加する</a>　<a href="#write">USBで書き込む</a>　<a href="#receive">受信を確認する</a></p>
 <article>
 <div><p class="label">01 ／ 07</p><h3>パソコンにインストールする</h3>
 <p>PowerShell 7.6 LTS以上が必要です。配布用のTANOKAMI-Setup-x64-beta.zipを展開し、セットアップの［プロパティ］→［デジタル署名］で発行元と署名を確認できた場合だけ開きます。</p><p>専用の証明書は、同じWindowsユーザーが使うほかのアプリにも適用されます。内容を確認して［同意してインストール］を押します。</p></div>
@@ -356,12 +356,12 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
 </article>
 <article>
 <div><p class="label">02 ／ 07</p><h3>ダッシュボードを開く</h3>
-<p>［ダッシュボードを開く］を押します。子機が0台で「このPCだけで使用中」と表示されたら、パソコンの準備は完了です。</p><p>子機の取り付けは後日でも構いません。次回はデスクトップの［TANOKAMI ダッシュボード］から開けます。</p></div>
+<p>［ダッシュボードを開く］を押します。初回はブラウザーで管理パスワードを設定できます。子機が0台で「このPCだけで使用中」と表示されたら、パソコンの準備は完了です。</p><p>子機の取り付けは後日でも構いません。次回はデスクトップの［TANOKAMI ダッシュボード］から開けます。</p></div>
 <figure><a href="images/empty.png"><img loading="lazy" src="images/empty.png" width="1366" height="815" alt="子機0台の概要画面を拡大"></a></figure>
 </article>
 <article id="connect">
 <div><p class="label">03 ／ 07</p><h3>子機から受信できるようにする</h3>
-<p>センサーをつなぐ基板（ESP32）が子機です。子機は2.4 GHzのWi-Fiで、パソコンと同じネットワークにつなぎます。</p><p>Windowsのスタートメニューで［TANOKAMI 子機の接続設定］を開きます。同じネットワークの端末から測定値を閲覧できるため、自分で管理するネットワークを選びます。証明書と通信許可を確認して［子機の設定へ］を押します。</p></div>
+<p>センサーをつなぐ基板（ESP32）が子機です。子機は2.4 GHzのWi-Fiで、パソコンと同じネットワークにつなぎます。</p><p>スタートメニューから［TANOKAMI 子機の接続設定］を開き、自分で管理するネットワークを選びます。同じネットワークの端末から測定値を閲覧できるようになります。</p><p>［同意して受信を有効にする］を押し、Windowsで証明書と通信の許可を確認してください。設定が済んだら［子機の設定へ］を押します。</p></div>
 <figure><a href="images/lan.png"><img loading="lazy" src="images/lan.png" width="1287" height="825" alt="ネットワークの選択を拡大"></a></figure>
 </article>
 <article>
@@ -369,9 +369,9 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
 <p>EdgeかChromeで、土壌水分などの測定項目とセンサーを選びます。型番が分からなくても、対応機器なら登録前に試し読みできます。</p><p>配線の前に電源を切ります。［標準配線例を見る］を開き、機器の説明書と照らし合わせてください。電圧や端子が分からない場合は、電源を入れないでください。</p></div>
 <figure><a href="images/sensor.png"><img loading="lazy" src="images/sensor.png" width="832" height="813" alt="土壌水分から対応する土壌計を選ぶ例を拡大"></a></figure>
 </article>
-<article>
+<article id="write">
 <div><p class="label">05 ／ 07</p><h3>USBで子機に書き込む</h3>
-<p>［USB接続へ］を押します。案内が出たら、データ転送用のUSBケーブルで新しい子機だけをつなぎます。上書きの確認欄にチェックを入れ、［USBを選んで書き込む］で新しく表示されたポートを選びます。</p><p>どのポートか分からない場合はキャンセルします。書き込みと再起動が終わるまでケーブルを抜かないでください。</p></div>
+<p>［USB接続へ］を押し、案内が出たらデータ転送用のUSBケーブルで新しい子機だけをつなぎます。上書きの確認欄にチェックを入れてください。［USBを選んで書き込む］を押し、新しく表示されたポートを選びます。</p><p>どのポートか分からない場合はキャンセルします。書き込みと再起動が終わるまでケーブルを抜かないでください。</p></div>
 <figure><a href="images/usb.png"><img loading="lazy" src="images/usb.png" width="832" height="552" alt="新しいESP32-C3・S3の自動判別とUSB書き込みを拡大"></a></figure>
 </article>
 <article>
@@ -379,7 +379,7 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
 <p>Wi-Fi名とパスワードを入力し、設置場所と作物を選びます。［内容を確認］で子機とセンサーを確かめ、確認欄にチェックを入れて［設定を保存］を押します。</p><p>子機がパソコンに接続するための鍵は自動で作成されます。</p><a href="images/review.png">保存前の確認画面を見る →</a></div>
 <figure><a href="images/wifi.png"><img loading="lazy" src="images/wifi.png" width="832" height="582" alt="通信と設置場所の入力欄を拡大"></a></figure>
 </article>
-<article>
+<article id="receive">
 <div><p class="label">07 ／ 07</p><h3>測定値が届くことを確かめる</h3>
 <p>「測定を開始しました」と表示されたら、［子機の測定値を見る］を押します。標準設定では、約5分後に［概要］の最終受信時刻が更新されます。</p><p>この土壌計の窒素・リン・カリウムと塩分はECから求めた参考値です。pHも参考値です。この画面では、水やりや施肥の要否を判定しません。</p></div>
 <figure><a href="images/received.png"><img loading="lazy" src="images/received.png" width="832" height="564" alt="初回受信で土壌水分など7項目が届いた例を拡大"></a></figure>
@@ -406,7 +406,7 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
 <p>受信用のWindowsパソコンで［設定］→［データ管理］→［バックアップを作成］を押します。故障に備えて、［ダウンロード］から別のドライブにも保存してください。ファイルは暗号化されていないため、保管場所にご注意ください。</p>
 <p>測定履歴のほか、圃場や作物、子機やセンサーの登録内容などを復元できます。接続用の鍵、Wi-Fi情報、AIの設定や資料、相談履歴は含まれません。</p></details>
 <details id="sensors"><summary>土壌計のほかに、どんなセンサーを使えますか？</summary>
-<p>温湿度計、照度計、日射計、雨量計、水温計、水位計、葉温計などがあります。42通りの機種・用途に合わせた設定を用意しています。カタログにある59項目には、露点などの計算値も含まれます。</p>
+<p>温湿度計、照度計、日射計、雨量計、水温計、水位計、葉温計などです。機種や用途に応じて42通りの設定があり、露点などの計算値を含めて59項目を扱えます。</p>
 <p>同じ土壌水分を測る機器でも、出力方式によって配線や変換器が変わります。実機での確認が済んでいない機種もあるため、購入前に型番と仕様を確認してください。</p></details>
 <details><summary>子機1台にいくつ登録できますか？</summary>
 <p>対応する子機1台に登録できる読み取り設定は最大16枠です。例えば7項目の土壌計は、型番から登録すると1枠、試し読みから7項目を選んで登録すると7枠を使います。</p>

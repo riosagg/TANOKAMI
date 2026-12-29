@@ -68,7 +68,9 @@ $out=if($Smoke){'logs/tmp/setup-test-'+[guid]::NewGuid().ToString('N')}
 $dest=(New-Item -ItemType Directory -Path $out -Force).FullName
 $exe=Join-Path $dest 'TANOKAMI-Setup-x64.exe'
 $remove=Join-Path $dest $(if($Smoke){'fixture-uninstall.exe'}else{'TANOKAMI-Uninstall-x64.exe'})
+$rootIcon=(Get-Item -LiteralPath 'mockup/favicon.ico').FullName
 $opts=@('/nologo','/platform:x64','/optimize+','/codepage:65001',
+    "/win32icon:$rootIcon","/resource:$rootIcon,brand.ico",
     "/resource:$src\Setup.xaml,Setup.xaml","/resource:$src\prepare.ps1,prepare.ps1","/win32manifest:$src\app.manifest",
     '/r:System.IO.Compression.dll','/r:System.Web.Extensions.dll','/r:System.Security.dll','/r:System.Xaml.dll',
     "/r:$framework\WPF\WindowsBase.dll","/r:$framework\WPF\PresentationCore.dll","/r:$framework\WPF\PresentationFramework.dll")

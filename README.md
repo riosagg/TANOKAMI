@@ -1,10 +1,10 @@
-# TANOKAMI｜農場の測定データを手元のPCで管理
+# <img src="public-site/images/tanokami.png" alt="" width="42" height="42"> TANOKAMI｜農場の測定データを手元のPCで管理
 
 TANOKAMIは無料のOSS（オープンソースソフトウェア）です。畑やハウスのセンサーから届く測定値をPCに記録します。ESP32にセンサーをつなぎ、土壌水分や気温、照度、水温などの変化をブラウザーで確認できます。
 
 **測定履歴は手元のPCに保存します。** 回答と資料検索の両方を同じPCで行えば、測定値や栽培資料をクラウドに送らずに[ローカルAIに相談](WINDOWS_SETUP.md#測定値や資料をクラウドに送らずに相談する)できます。
 
-**[TANOKAMIの紹介ページ](https://tanokami.tooluu.co.uk/)**　·　[画面付き導入ガイド](GETTING_STARTED.md)　·　[対応センサー](firmware/SENSOR_MODELS.md)　·　[ソースから試す](#ソースから試す)
+**[公式サイト](https://tanokami.tooluu.co.uk/)**　·　[画面付き導入ガイド](GETTING_STARTED.md)　·　[対応センサーを検索](https://tanokami.tooluu.co.uk/sensors/)　·　[測定値の見方](https://tanokami.tooluu.co.uk/data/)　·　[ソースから試す](#ソースから試す)
 
 ![TANOKAMIの概要画面。1台の子機から届いた7項目、前日との比較、24時間の水分と地温の推移](public-site/images/dashboard.png)
 

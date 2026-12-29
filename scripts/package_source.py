@@ -35,14 +35,15 @@ LOCAL = re.compile(rb"(?i)(?:[a-z]:[\\/]+users[\\/]+[a-z0-9_.-]+[\\/]|"
 MAX_FILE = 4 * 1024 * 1024
 # Only reviewed screenshots with synthetic data and site artwork may bypass the blanket PNG exclusion.
 GUIDE_IMAGES = {
-    "public-site/images/dashboard.png": "44c5505f779bd70fdd9ea3480cf70082c4071c99cccd7ad49030882719d1567f",
-    "public-site/images/empty.png": "0172a6ff7768859cfd7d94be12d58149590e33ed7bcd8eda5167ccbe565b7524",
+    "public-site/images/dashboard.png": "ec933fe7fbf4a570c239eb3bd34bcc5f1875c77dff2968b3dc3922dec915520f",
+    "public-site/images/empty.png": "294f7c27e8598befe4f7aa7545f5112313f376cfc9277b50585d9356df5b9189",
     "public-site/images/garden.png": "87fd65a96e3da6221e96b51a398756cd52d1e861dfbb446d7b3f1b058474d0bf",
-    "public-site/images/install.png": "93f805453160beb0cfea6843b5918f0a4a368e675bd4d587901f378bc05341aa",
-    "public-site/images/lan.png": "c3e8ed24e8928d2976a7c3372ddab64994e407c22374c24b76109355e8bac3ae",
+    "public-site/images/install.png": "ceb1354372348d185884c91c97defaf9bb50120ef5272529f793ccfdf53a1556",
+    "public-site/images/lan.png": "58d45632eaad991c074e1ef7ef80450833a931a04cc9d0eb9bfb972173415ee1",
     "public-site/images/received.png": "804b5c9006337c9c3affe397c3bd99d760266f06fc817dc3c309a12628e525d5",
     "public-site/images/review.png": "3eeae48963807ec1ece193d2614633b7f864fafe365b3fc3966b35485392012c",
     "public-site/images/sensor.png": "15341c85b78e23ba4064ae3fa03adeb5276c71ba77d3a0dac495b38c2d60166a",
+    "public-site/images/tanokami.png": "0937190799ed311cbcfafc7f7d69fbba290b04622832a94944c691be7324f7ec",
     "public-site/images/usb.png": "236ae3abaff400f63a30a5bb89f0627b885f42b794fdb79ba5dfdc1aff1186ee",
     "public-site/images/wifi.png": "90f8a26ec6c4101f74085a5dd339e1966ef0a73ca430e12b8fa832a4a19d2638",
 }
