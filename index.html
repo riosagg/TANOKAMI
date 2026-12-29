@@ -195,7 +195,23 @@ footer{border-top:1px solid var(--rule);padding:32px 0;gap:16px;font-size:14px;f
 .catalog strong:after{content:"";position:absolute;left:calc(100% + 12px);top:47%;width:8px;height:8px;transform:rotate(45deg);border:solid var(--leaf);border-width:2px 2px 0 0}
 .catalog button:hover strong{text-decoration:underline;text-decoration-color:#dca14a;text-decoration-thickness:3px;text-underline-offset:6px}
 button:focus-visible{outline:3px solid #a9591c;outline-offset:2px}
-html:has(.panel[open]){overflow:hidden}
+html:has(dialog[open]){overflow:hidden}
+html:has(#image-viewer.keep-gutter[open]){scrollbar-gutter:stable}
+#image-viewer{border:0;background:transparent;padding:0;margin:auto;max-width:none;max-height:none;
+ width:min(94%,1180px,(100vh - 88px)*var(--ratio));width:min(94%,1180px,(100dvh - 88px)*var(--ratio))}
+#image-viewer::backdrop{background:rgba(8,32,25,.72)}
+#image-viewer form{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:5px 4px 10px}
+#image-viewer button:not([hidden]){display:flex;align-items:center;gap:6px;min-height:44px;border:0;border-radius:24px;
+ padding:0 15px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;color:var(--pine);background:var(--paper)}
+#image-viewer button:hover{background:var(--mist)}
+#image-viewer button:focus-visible{outline-color:#ffc574}
+#image-viewer .image-frame{aspect-ratio:var(--ratio);overflow:auto;overscroll-behavior:contain;
+ border-radius:12px;background:var(--paper);scrollbar-width:thin}
+#image-viewer .image-frame:focus-visible{outline:3px solid #ffc574;outline-offset:-3px}
+#image-viewer img{width:100%;height:auto;cursor:zoom-in}
+#image-viewer p{padding:18px}
+#image-viewer.zoomed img{width:max(200%,var(--original));cursor:zoom-out}
+#image-viewer.zoomed .plus{display:none}
 .panel{border:0;width:min(660px,94%);max-width:none;max-height:88vh;max-height:88dvh;overscroll-behavior:contain;border-radius:22px;padding:0;background:var(--paper);color:var(--pine);box-shadow:0 20px 70px #112f2440}
 .panel::backdrop{background:rgba(17,50,40,.44)}
 .panel header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 28px;z-index:2}
@@ -537,6 +553,74 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
 </section>
 </main>
 <footer><strong>TANOKAMI</strong><a href="https://github.com/riosagg/TANOKAMI">GitHubでソースを見る</a><a href="https://github.com/riosagg/TANOKAMI/blob/main/SECURITY.md">セキュリティの報告</a><a href="#top">先頭に戻る ↑</a></footer>
+<dialog id="image-viewer" aria-label="画像の拡大表示">
+<form method="dialog">
+<button type="button" id="image-zoom" aria-controls="image-frame">
+<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+<circle cx="8" cy="8" r="6"/><path d="m13 13 5 5M5 8h6"/><path class="plus" d="M8 5v6"/></svg>
+<span>拡大</span>
+</button>
+<button autofocus>閉じる<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m3 3 10 10m0-10L3 13"/></svg></button>
+</form>
+<div class="image-frame" id="image-frame" role="group" aria-label="拡大画像"></div>
+</dialog>
+<script>
+(() => {
+  const viewer = document.getElementById('image-viewer');
+  if (!viewer.showModal) return;
+  const frame = document.getElementById('image-frame');
+  const zoom = document.getElementById('image-zoom');
+  function setZoom(enlarged, x = .5, y = .5) {
+    viewer.classList.toggle('zoomed', enlarged);
+    zoom.querySelector('span').textContent = enlarged ? '全体表示' : '拡大';
+    frame.tabIndex = enlarged ? 0 : -1;
+    frame.scrollLeft = enlarged ? frame.scrollWidth * x - frame.clientWidth / 2 : 0;
+    frame.scrollTop = enlarged ? frame.scrollHeight * y - frame.clientHeight / 2 : 0;
+  }
+  for (const link of document.querySelectorAll('figure a[href]')) {
+    const thumb = link.querySelector('img');
+    if (!thumb || thumb.src !== link.href) continue;
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.setAttribute('aria-controls', viewer.id);
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      const image = thumb.cloneNode();
+      image.loading = 'eager';
+      const width = Number(thumb.getAttribute('width')) || thumb.naturalWidth;
+      const height = Number(thumb.getAttribute('height')) || thumb.naturalHeight;
+      viewer.style.setProperty('--ratio', width / height || 1);
+      viewer.style.setProperty('--original', width + 'px');
+      zoom.hidden = false;
+      image.addEventListener('error', () => {
+        if (image.parentNode !== frame) return;
+        zoom.hidden = true;
+        const message = document.createElement('p');
+        message.textContent = '画像を読み込めませんでした。';
+        frame.replaceChildren(message);
+      });
+      frame.replaceChildren(image);
+      // Preserve an existing desktop scrollbar without narrowing touch screens.
+      viewer.classList.toggle('keep-gutter', document.documentElement.clientWidth < window.innerWidth);
+      link.focus({preventScroll:true});
+      viewer.showModal();
+      setZoom(false);
+    });
+  }
+  zoom.addEventListener('click', () => setZoom(!viewer.classList.contains('zoomed')));
+  frame.addEventListener('click', event => {
+    if (event.target.tagName !== 'IMG') return;
+    const rect = event.target.getBoundingClientRect();
+    setZoom(!viewer.classList.contains('zoomed'), (event.clientX-rect.left)/rect.width, (event.clientY-rect.top)/rect.height);
+  });
+  viewer.addEventListener('click', event => {
+    if (event.target === viewer) viewer.close();
+  });
+  viewer.addEventListener('close', () => {
+    if (!viewer.open) frame.replaceChildren();
+  });
+})();
+</script>
 <dialog class="panel" id="models" aria-labelledby="models-title">
 <header><h2 id="models-title">機種・用途　42通り</h2><form method="dialog"><button autofocus>閉じる</button></form></header>
 <div class="body"><p>例えば、同じ型番でも水位と草丈では測り方が違います。用途によって設定が変わる場合は、それぞれを1通りと数えています。</p>
