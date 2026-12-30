@@ -17,7 +17,8 @@ using System.Threading;
 using System.Web.Script.Serialization;
 
 internal class SetupIssue : Exception {
-    public SetupIssue(string message) : base(message) {}
+    internal readonly Caption Description;
+    internal SetupIssue(Caption message) : base(message.ToString()) {Description=message;}
 }
 
 internal class Lan {
@@ -32,9 +33,12 @@ internal sealed partial class Receiver {
     internal const int Port = 8443;
 #endif
     internal const string Manager = "TANOKAMI-Desktop.exe";
-    internal const string Dashboard = "TANOKAMI ダッシュボード";
+    // Shortcut names follow the installation, even if the current dialog switches language.
+    bool installedEnglish;
+    internal string Dashboard {get{return SetupCopy.DashboardName.In(installedEnglish);}}
     internal const string DashboardArg = "--dashboard";
-    internal const string Connect = "TANOKAMI 子機の接続設定";
+    internal string Connect {get{return SetupCopy.NodeName.In(installedEnglish);}}
+    string ReceiverName {get{return SetupCopy.ReceiverName.In(installedEnglish);}}
     internal const string ConnectArg = "--connect";
     internal const string Loopback = "127.0.0.1";
     internal const string Marker = "setup-v1.json";
@@ -47,6 +51,25 @@ internal sealed partial class Receiver {
     internal bool Ready { get { return Installed && File.Exists(At("setup.complete")); } }
 
     internal Receiver(string parent) { Root=Path.Combine(parent,"Receiver"); }
+
+    internal void LoadLanguage(){
+        if(!Installed)return;
+        try{
+            NoLink(Parent);NoLink(Root);NoLink(At(Marker));
+            // Older installers always created Japanese shortcuts. A language
+            // value can only select a built-in name, never supply a file path.
+            object stored;
+            var meta=Parse(File.ReadAllText(At(Marker)));
+            if(meta==null || !meta.TryGetValue("language",out stored))return;
+            if(Equals(stored,"ja") || Equals(stored,"en")){
+                installedEnglish=Equals(stored,"en");
+                SetupCopy.English=installedEnglish;
+            }
+        }catch(IOException){} // A running update can have the marker locked.
+        catch(UnauthorizedAccessException){}
+        catch(ArgumentException){}
+        catch(InvalidOperationException){}
+    }
 
     internal static bool ShellVersionSupported(int major,int minor) {
         return major > 7 || (major==7 && minor>=6);
@@ -83,9 +106,9 @@ internal sealed partial class Receiver {
             var output=p.StandardOutput.ReadToEndAsync();
             if(!p.WaitForExit(45000)){
                 p.Kill();
-                throw new SetupIssue("Windowsの応答を待っています。少し待ってから再試行してください。");
+                throw new SetupIssue(SetupCopy.WindowsBusy);
             }
-            if(p.ExitCode!=0)throw new SetupIssue("PowerShell 7.6 LTS以上で設定を実行できませんでした。組織の制限やセキュリティ設定を確認してください。");
+            if(p.ExitCode!=0)throw new SetupIssue(SetupCopy.ShellBlocked);
             return output.Result.Trim();
         }
     }
@@ -125,9 +148,9 @@ internal sealed partial class Receiver {
     }
     // Files are prepared outside the live receiver. Never merge with a previous installation.
     internal void Prepare(bool autoStart) {
-        if(Directory.Exists(Root))throw new SetupIssue("このPCには受信機があります。既存の設定とデータを残しました。");
+        if(Directory.Exists(Root))throw new SetupIssue(SetupCopy.ReceiverPresent);
         var parent=Directory.CreateDirectory(Path.GetDirectoryName(Root));
-        if((parent.Attributes & FileAttributes.ReparsePoint)!=0)throw new SetupIssue("保存先がリンクになっています。通常のフォルダーを使用してください。");
+        if((parent.Attributes & FileAttributes.ReparsePoint)!=0)throw new SetupIssue(SetupCopy.LinkedFolder);
         string stage=Path.Combine(parent.FullName,"Setup-"+Guid.NewGuid().ToString("N"));
         var acl=new DirectorySecurity();
         acl.SetAccessRuleProtection(true,false);
@@ -156,8 +179,9 @@ internal sealed partial class Receiver {
             File.WriteAllText(Path.Combine(stage,"windows-admin.sid"),sid.Value);
             File.WriteAllText(Path.Combine(stage,"usb-tools.json"),Json(new{Shell=Shell,Script=At(@"scripts\usb_dashboard.ps1")}));
             var ca=new X509Certificate2(Path.Combine(stage,@"pc\tls\authority.cer"));
-            File.WriteAllText(Path.Combine(stage,Marker),Json(new{startup=autoStart,thumbprint=ca.Thumbprint}));
+            File.WriteAllText(Path.Combine(stage,Marker),Json(new{startup=autoStart,thumbprint=ca.Thumbprint,language=SetupCopy.Code}));
             Directory.Move(stage,Root);
+            installedEnglish=SetupCopy.English;
         } finally {
             // Only our randomly named, private staging directory can be removed.
             if(Directory.Exists(stage) && (File.GetAttributes(stage)&FileAttributes.ReparsePoint)==0)
@@ -174,7 +198,7 @@ internal sealed partial class Receiver {
         var cfg=Parse(File.ReadAllText(At("receiver.json")));
         var ip=IPAddress.Parse((string)cfg["address"]);
         if(!(PcOnly ? ip.Equals(IPAddress.Loopback) : LocalIP(ip)) || (int)cfg["port"]!=Port)
-            throw new SetupIssue("既存の受信機設定を確認してください。保存内容は変更していません。");
+            throw new SetupIssue(SetupCopy.InvalidSettings);
         return ip.ToString();
     }
     internal string Origin {get{return "https://"+Address()+":"+Port;}}
@@ -193,7 +217,7 @@ internal sealed partial class Receiver {
         using(var store=new X509Store(StoreName.Root,StoreLocation.CurrentUser)){
             store.Open(OpenFlags.ReadWrite);
             if(!store.Certificates.Contains(ca))store.Add(ca);
-            if(!store.Certificates.Contains(ca))throw new SetupIssue("証明書の許可が必要です。もう一度お試しください。");
+            if(!store.Certificates.Contains(ca))throw new SetupIssue(SetupCopy.TrustRequired);
         }
 #endif
     }
@@ -214,7 +238,7 @@ internal sealed partial class Receiver {
         };
         using(var p=Process.Start(start)){
             p.WaitForExit();
-            if(p.ExitCode!=0)throw new SetupIssue("LANからの受信を許可できませんでした。Windowsの確認画面で許可してください。");
+            if(p.ExitCode!=0)throw new SetupIssue(SetupCopy.LanBlocked);
         }
 #endif
         File.WriteAllText(At("lan.enabled"),"private");
@@ -234,14 +258,14 @@ internal sealed partial class Receiver {
         CheckPath(At("windows-admin.sid"));
         if(File.ReadAllText(At("windows-admin.sid"))!=WindowsIdentity.GetCurrent().User.Value ||
            (External && Hash(Self)!=Hash(At(Manager))))
-            throw new SetupIssue("導入したWindowsユーザーで、現在の版と同じセットアップから実行してください。");
+            throw new SetupIssue(SetupCopy.MatchInstall);
         if(Ready)CheckOwner();
     }
 
     internal void DisconnectLan(){
         if(!PcOnly){
             if(!File.Exists(At(@"pc\tls\authority.cer")))
-                throw new SetupIssue("この旧版にはPC専用の証明書がありません。設定は変更していません。");
+                throw new SetupIssue(SetupCopy.MissingLocalCertificate);
             Trust(@"pc\tls");
             SwitchEndpoint(Json(new{address=Loopback,port=Port,pcOnly=true}));
         }else Launch();
@@ -291,7 +315,7 @@ internal sealed partial class Receiver {
                     Directory.Delete(stage,true);
             }
         }
-        if(!Networks().Any(n=>n.Ip==ip))throw new SetupIssue("選んだプライベートLANに接続し直してください。");
+        if(!Networks().Any(n=>n.Ip==ip))throw new SetupIssue(SetupCopy.Reconnect);
         Trust("tls");
         Firewall(ip);
         try{SwitchEndpoint(Json(new{address=ip,port=Port}));}
@@ -348,14 +372,15 @@ internal sealed partial class Receiver {
             File.WriteAllText(At("smoke.pid"),p.Id.ToString());
 #endif
             for(int i=0;i<24;i++){
-                if(p.WaitForExit(400))throw new SetupIssue("受信機を起動できません。ほかのアプリが通信ポート8443を使用していないか確認してください。");
+                if(p.WaitForExit(400))throw new SetupIssue(SetupCopy.PortBusy);
                 if(Healthy(out empty))return empty;
             }
         }
-        throw new SetupIssue("受信機に接続できません。ネットワークと証明書の許可を確認して再試行してください。");
+        throw new SetupIssue(SetupCopy.Unreachable);
     }
     internal void Finish(){
         var meta=Parse(File.ReadAllText(At(Marker)));
+        installedEnglish=meta.ContainsKey("language") && Equals(meta["language"],"en");
         RegisterUninstaller();
         Shortcut(Environment.SpecialFolder.Programs,"TANOKAMI","");
         Shortcut(Environment.SpecialFolder.Programs,Connect,ConnectArg);
@@ -368,7 +393,7 @@ internal sealed partial class Receiver {
         }catch(UnauthorizedAccessException){}
         catch(IOException){}
         catch(System.Runtime.InteropServices.COMException){}
-        if((bool)meta["startup"])Shortcut(Environment.SpecialFolder.Startup,"TANOKAMI 受信機","--auto");
+        if((bool)meta["startup"])Shortcut(Environment.SpecialFolder.Startup,ReceiverName,"--auto");
         File.WriteAllText(At("setup.complete"),"1");
     }
     string ShortcutPath(Environment.SpecialFolder folder,string title){

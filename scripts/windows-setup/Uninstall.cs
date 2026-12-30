@@ -21,7 +21,7 @@ internal sealed partial class Receiver {
     static void NoLink(string path){
         try{
             if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)
-                throw new SetupIssue("リンク先は変更できません。保存先を確認してください。");
+                throw new SetupIssue(SetupCopy.LinkedPath);
         }catch(FileNotFoundException){}catch(DirectoryNotFoundException){}
     }
     static string Hash(string file){
@@ -34,14 +34,14 @@ internal sealed partial class Receiver {
         if(!File.Exists(Uninstaller)){
             using(var stream=new FileStream(Uninstaller,FileMode.CreateNew))stream.Write(bytes,0,bytes.Length);
         }else if(!File.ReadAllBytes(Uninstaller).SequenceEqual(bytes)){
-            throw new SetupIssue("別のアンインストーラーがあります。保存先を確認してください。");
+            throw new SetupIssue(SetupCopy.OtherUninstaller);
         }
         File.WriteAllText(At("uninstall.sha256"),Hash(Uninstaller));
 #if SETUP_TEST
         File.WriteAllText(At("registered.test"),Quote(Uninstaller));
 #else
         using(var key=Registry.CurrentUser.CreateSubKey(AppKey)){
-            key.SetValue("DisplayName","TANOKAMI 受信機");
+            key.SetValue("DisplayName",ReceiverName);
             key.SetValue("DisplayIcon",At(Manager));
             key.SetValue("InstallLocation",Root);
             key.SetValue("UninstallString",Quote(Uninstaller));
@@ -66,11 +66,11 @@ internal sealed partial class Receiver {
     // or a user-editable JSON field as an instruction to delete a file.
     internal void ValidateInstallation(){
         NoLink(Parent);NoLink(Root);NoLink(Uninstaller);
-        if(!Installed)throw new SetupIssue(Existing?"手動で設置した受信機は対象外です。":"このユーザーの受信機は見つかりません。");
+        if(!Installed)throw new SetupIssue(Existing?SetupCopy.ManualInstall:SetupCopy.MissingReceiver);
         foreach(var file in new[]{Marker,"receiver.json",Manager,"tanokami.exe","tls",@"tls\authority.cer",
             @"tls\server.cer","pc",@"pc\tls",@"pc\tls\authority.cer",@"pc\tls\server.cer",LanRecord,"data","uninstall.sha256","lan.enabled"})NoLink(At(file));
         if(!File.Exists(At(Manager)) || !File.Exists(At("tanokami.exe")))
-            throw new SetupIssue("受信機のファイルがそろっていません。");
+            throw new SetupIssue(SetupCopy.MissingFiles);
         Address();
         var meta=Parse(File.ReadAllText(At(Marker)));
         if(!(meta["startup"] is bool))throw new InvalidDataException();
@@ -94,13 +94,13 @@ internal sealed partial class Receiver {
                 EventWaitHandle signal;
                 if(!EventWaitHandle.TryOpenExisting(@"Local\TANOKAMI.Stop."+p.Id,out signal)){
                     if(p.HasExited)continue;
-                    throw new SetupIssue("受信機を停止できません。自動起動を解除してサインインし直し、受信機を開かずに再試行してください。");
+                    throw new SetupIssue(SetupCopy.StopFailed);
                 }
                 using(signal)signal.Set();
                 // A process discovered by name has no owned exit-code handle
                 // in .NET Framework. Wait for it, then verify the image is free.
                 if(!p.WaitForExit(25000))
-                    throw new SetupIssue("受信機の終了を確認できません。少し待ってから再試行してください。");
+                    throw new SetupIssue(SetupCopy.WaitForStop);
             }
         }
         // Deny cleanup if a running copy could not be inspected.
@@ -129,7 +129,7 @@ internal sealed partial class Receiver {
         var ip=LanAddress();
         if(ip==null)return;
 #if SETUP_TEST
-        if(File.Exists(At("cancel.test")))throw new SetupIssue("通信許可の解除を中断しました。");
+        if(File.Exists(At("cancel.test")))throw new SetupIssue(SetupCopy.FirewallCancelled);
 #else
         if(HasRule(ip)){
             var start=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"netsh.exe"),FirewallArgs(ip,true)){
@@ -137,7 +137,7 @@ internal sealed partial class Receiver {
             };
             using(var p=Process.Start(start)){
                 p.WaitForExit();
-                if(p.ExitCode!=0 || HasRule(ip))throw new SetupIssue("通信許可を解除できませんでした。Windowsの確認で許可して再試行してください。");
+                if(p.ExitCode!=0 || HasRule(ip))throw new SetupIssue(SetupCopy.FirewallFailed);
             }
         }
 #endif
@@ -152,17 +152,19 @@ internal sealed partial class Receiver {
         using(var store=new X509Store(StoreName.Root,StoreLocation.CurrentUser)){
             store.Open(OpenFlags.ReadWrite);
             if(store.Certificates.Contains(ca))store.Remove(ca);
-            if(store.Certificates.Contains(ca))throw new SetupIssue("証明書の解除が必要です。確認画面で許可して再試行してください。");
+            if(store.Certificates.Contains(ca))throw new SetupIssue(SetupCopy.RemoveTrust);
         }
 #endif
     }
     void RemoveWindowsSettings(){
         RemoveLanSettings();
         if(Directory.Exists(At("pc")))RemoveTrust(@"pc\tls");
-        RemoveShortcut(Environment.SpecialFolder.Startup,"TANOKAMI 受信機","--auto");
         RemoveShortcut(Environment.SpecialFolder.Programs,"TANOKAMI","");
-        RemoveShortcut(Environment.SpecialFolder.Programs,Connect,ConnectArg);
-        RemoveShortcut(Environment.SpecialFolder.DesktopDirectory,Dashboard,DashboardArg);
+        foreach(bool en in new[]{false,true}){
+            RemoveShortcut(Environment.SpecialFolder.Startup,SetupCopy.ReceiverName.In(en),"--auto");
+            RemoveShortcut(Environment.SpecialFolder.Programs,SetupCopy.NodeName.In(en),ConnectArg);
+            RemoveShortcut(Environment.SpecialFolder.DesktopDirectory,SetupCopy.DashboardName.In(en),DashboardArg);
+        }
     }
 
     // Preserve modified files, unknown files, credentials and the complete DB
@@ -188,7 +190,7 @@ internal sealed partial class Receiver {
         if(hash==null || !File.Exists(Uninstaller) || Hash(Uninstaller)!=hash)return;
         if(!Same(Self,Uninstaller)){File.Delete(Uninstaller);return;}
         // The running image is locked. Only remove this exact build after it exits.
-        if(!HasShell())throw new SetupIssue("アンインストーラーが残りました。");
+        if(!HasShell())throw new SetupIssue(SetupCopy.UninstallerRemains);
         var start=Hidden(Shell,"-NoProfile -NonInteractive -Command \""+
             "$p=Get-Process -Id $env:TK_STOP_PID -ErrorAction SilentlyContinue; "+
             "if($p){$p.WaitForExit()}; $f=$env:TK_REMOVE_EXE; "+
@@ -217,26 +219,26 @@ internal sealed partial class Receiver {
 
 internal sealed partial class Setup {
     internal Window RemovalPreview(){
-        window.Title="TANOKAMI  |  アンインストール";
-        Text("Kicker","Windows 版");
-        Text("Step0","01　内容の確認");
-        Text("Step1","02　受信機の削除");
-        Text("Step2","03　履歴の確認");
+        Title(SetupCopy.RemoveTitle);
+        Text("Kicker",SetupCopy.Windows);
+        Text("Step0",SetupCopy.ReviewRemovalStep);
+        Text("Step1",SetupCopy.RemoveStep);
+        Text("Step2",SetupCopy.CheckFilesStep);
         Step(0);
         next.IsDefault=false;
         other.IsCancel=true;
         try{
             receiver.ValidateInstallation();
-            Content("受信機をアンインストールしますか？",
-                "子機からの受信を停止し、アプリと自動起動、専用の通信許可と証明書を削除します。",
-                "測定履歴と子機の設定は残ります",
-                "完了後に保存先を開けます。再インストールすると新しい受信機として始まります。子機への書き込みが終わってから進めてください。");
+            Content(SetupCopy.ConfirmRemoval,
+                SetupCopy.RemovalInfo,
+                SetupCopy.RemovalNotice,
+                SetupCopy.RemovalDetails);
             next.Background=new SolidColorBrush(Color.FromRgb(157,57,38));
-            Actions("アンインストール",Remove,"キャンセル",window.Close);
+            Actions(SetupCopy.Uninstall,Remove,SetupCopy.Cancel,window.Close);
         }catch(Exception ex){
-            Content("削除できる受信機がありません",ex is SetupIssue?ex.Message:"インストールの記録と専用証明書が一致するか確認してください。",
-                "変更はありません","受信機を設定したWindowsユーザーで開いてください。");
-            Actions("閉じる",window.Close,"",window.Close);
+            Content(SetupCopy.NothingToRemove,ex is SetupIssue?((SetupIssue)ex).Description:SetupCopy.CheckCertificate,
+                SetupCopy.NoChanges,SetupCopy.UseAccount);
+            Actions(SetupCopy.Close,window.Close,SetupCopy.Empty,window.Close);
             other.Visibility=Visibility.Collapsed;
         }
         return window;
@@ -244,25 +246,25 @@ internal sealed partial class Setup {
     internal void RemovalDone(string saved){
         Step(2);
         next.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
-        Content(receiver.CleanupIncomplete?"一部のファイルや登録が残りました":"アンインストールが完了しました",
-            "受信を停止しました。測定履歴と設定は次の場所に保存されています。",
-            "保存先には鍵が含まれます。共有しないでください。",saved);
-        Actions("保存先を開く",()=>Link(saved),"閉じる",window.Close);
+        Content(receiver.CleanupIncomplete?SetupCopy.CleanupIncomplete:SetupCopy.Removed,
+            SetupCopy.Stopped,
+            SetupCopy.ProtectKeys,new Caption(saved,saved));
+        Actions(SetupCopy.OpenFolder,()=>Link(saved),SetupCopy.Close,window.Close);
     }
     async void Remove(){
         if(busy)return;
         Lock(true);
         Step(1);
-        Content("受信機を取り外しています","この画面を開いたままお待ちください。",
-            "Windowsの確認が表示されたら","通信許可と証明書の解除を確認してください。");
+        Content(SetupCopy.Removing,SetupCopy.KeepOpen,
+            SetupCopy.RemovalPrompt,SetupCopy.RemovePermissions);
         try{
             string saved=await Task.Run(()=>receiver.Uninstall());
             RemovalDone(saved);
         }catch(Exception ex){
-            Content("アンインストールを中断しました",ex is SetupIssue?ex.Message:
-                "Windowsの許可と、受信機のファイルを開いているアプリがないか確認してください。",
-                "測定履歴は残っています","受信が停止している場合があります。もう一度お試しください。");
-            Actions("再試行",Remove,"閉じる",window.Close);
+            Content(SetupCopy.RemovalInterrupted,ex is SetupIssue?((SetupIssue)ex).Description:
+                SetupCopy.CloseFiles,
+                SetupCopy.ReadingsKept,SetupCopy.MayHaveStopped);
+            Actions(SetupCopy.Retry,Remove,SetupCopy.Close,window.Close);
         }finally{Lock(false);}
     }
     void RunUninstaller(){

@@ -113,7 +113,7 @@ class SiteTests(unittest.TestCase):
             self.assertNotIn("in Japanese, so", en)
             for link in Links(files[path]).links:
                 if not link.startswith("/images/") or link.split("/")[-1] in (
-                        "install.png", "lan.png", "tanokami.png", "garden.png"):
+                        "tanokami.png", "garden.png"):
                     continue
                 self.assertNotIn(f'"{link}"', en)
                 translated = link.replace("/images/", "/images/en/")
@@ -123,8 +123,16 @@ class SiteTests(unittest.TestCase):
                 if f'src="{link}"' in ja:
                     self.assertIn(f'src="{translated}" width="{width}" height="{height}"', en)
                 self.assertNotEqual(png, files[link.lstrip("/")])
-        self.assertIn('/images/install.png', guide)
-        self.assertIn('/images/lan.png', guide)
+        for name in ("install", "empty", "lan"):
+            self.assertIn(f'href="/images/en/{name}.png"', guide)
+            self.assertIn(f'src="/images/en/{name}.png"', guide)
+        self.assertIn('id="install"', guide)
+        self.assertNotIn("previews are in Japanese", guide)
+        for label in ("Agree and install", "Open dashboard", "TANOKAMI Dashboard",
+                      "TANOKAMI Node Setup", "Agree and enable LAN", "Set up a node"):
+            self.assertIn(label, guide)
+        for old in ("同意してインストール", "同意して受信を有効にする", "TANOKAMI 子機の接続設定"):
+            self.assertNotIn(old, guide)
         self.assertNotIn("Japanese dashboard", files["en/index.md"].decode())
 
     def test_untranslated_copy_stops_publication(self):

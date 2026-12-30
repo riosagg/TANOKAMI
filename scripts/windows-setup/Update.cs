@@ -29,7 +29,7 @@ internal sealed partial class Receiver {
         string path=Path.Combine(Parent,"setup.guard");
         CheckPath(path);
         try{return File.Open(path,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}
-        catch(IOException){throw new SetupIssue("別の画面でセットアップが進行中です。");}
+        catch(IOException){throw new SetupIssue(SetupCopy.SetupInProgress);}
     }
     internal bool Updating {get {return Directory.Exists(At(Pending));}}
     internal bool External {get {return !Same(Self,At(Manager));}}
@@ -41,9 +41,9 @@ internal sealed partial class Receiver {
         if(!Directory.Exists(Root))return;
         CheckPath(At(Manager));
         if(Updating || !File.Exists(At(Manager)) || (External && Hash(Self)!=Hash(At(Manager))))
-            throw new SetupIssue("このユーザーにはすでに受信機があります。実機試験には未導入のWindowsユーザーを使用してください。");
+            throw new SetupIssue(SetupCopy.FreshAccount);
         if(External && Ready)
-            throw new SetupIssue("実機試験版は導入済みです。スタートメニューの［TANOKAMI］を開いてください。");
+            throw new SetupIssue(SetupCopy.FieldInstalled);
     }
 #endif
     static string[] Build {get{return Encoding.UTF8.GetString(Resource("build.txt")).Trim().Split('|');}}
@@ -93,7 +93,7 @@ internal sealed partial class Receiver {
         start.EnvironmentVariables["TK_SIGNER"]=Build[1];
         using(var p=Process.Start(start)){
             if(!p.WaitForExit(45000) || p.ExitCode!=0)
-                throw new SetupIssue("発行元を確認できません。公式の更新ファイルを再取得してください。");
+                throw new SetupIssue(SetupCopy.UnknownPublisher);
         }
 #endif
     }
@@ -108,7 +108,7 @@ internal sealed partial class Receiver {
             var path=dir==null?Live(item.Key):Staged(dir,item.Key);
             CheckPath(path);
             if(!File.Exists(path) || Hash(path)!=item.Value)
-                throw new SetupIssue("更新元の版またはファイルを確認できません。保存先を削除せず、導入した配布版を確認してください。");
+                throw new SetupIssue(SetupCopy.UnknownVersion);
         }
     }
     void CheckOwner(){
@@ -116,9 +116,9 @@ internal sealed partial class Receiver {
         foreach(string f in new[]{"windows-admin.sid","device-hashes.json","admin.dpapi","setup.complete",Db})CheckPath(At(f));
         if(!Ready || File.ReadAllText(At("windows-admin.sid"))!=WindowsIdentity.GetCurrent().User.Value ||
            File.ReadAllText(At("setup.complete"))!="1" || !File.Exists(At(Db)))
-            throw new SetupIssue("導入したWindowsユーザーと保存先を確認してください。");
+            throw new SetupIssue(SetupCopy.CheckAccount);
         if(!Directory.GetAccessControl(Root).GetOwner(typeof(SecurityIdentifier)).Equals(WindowsIdentity.GetCurrent().User))
-            throw new SetupIssue("この受信機を導入したユーザーで開いてください。");
+            throw new SetupIssue(SetupCopy.OriginalUser);
     }
     internal bool CanUpdate(){
         if(!External)return false;
@@ -129,16 +129,16 @@ internal sealed partial class Receiver {
             Match(TargetFiles());
             return false;
         }
-        if(OldBuild>=BuildNumber)throw new SetupIssue("以前の版には更新できません。");
+        if(OldBuild>=BuildNumber)throw new SetupIssue(SetupCopy.OlderBuild);
         var old=SourceFiles();
         var expected=new HashSet<string>(old.Keys);
         if(OldBuild==1)foreach(var name in BuildOneAdditions){
             if(!expected.Add(name))continue;
             CheckPath(At(name));
             if(File.Exists(At(name)) || Directory.Exists(At(name)))
-                throw new SetupIssue("保存先に同名の "+name+" があります。別の場所に移してから更新してください。");
+                throw new SetupIssue(SetupCopy.FileConflict.Format(name));
         }
-        if(!expected.SetEquals(TargetFiles().Keys))throw new SetupIssue("この版のファイル構成には対応していません。");
+        if(!expected.SetEquals(TargetFiles().Keys))throw new SetupIssue(SetupCopy.UnsupportedLayout);
         Match(old);
         return true;
     }
@@ -148,7 +148,7 @@ internal sealed partial class Receiver {
     static void NoJournal(string db){
         foreach(var suffix in new[]{"-wal","-shm","-journal"}){
             NoLink(db+suffix);
-            if(File.Exists(db+suffix))throw new SetupIssue("データベースの終了を確認できません。元の受信機を起動し、正常に終了してから再試行してください。");
+            if(File.Exists(db+suffix))throw new SetupIssue(SetupCopy.DatabaseBusy);
         }
     }
     static void WriteCopy(Stream input,string path){
@@ -240,9 +240,9 @@ internal sealed partial class Receiver {
         using(var p=Process.Start(start)){
             if(!p.WaitForExit(300000)){
                 p.Kill();p.WaitForExit();
-                throw new SetupIssue("データの確認が時間内に終わりませんでした。");
+                throw new SetupIssue(SetupCopy.VerifyTimeout);
             }
-            if(p.ExitCode!=0)throw new SetupIssue("履歴の整合性を確認できないため、更新を中止しました。");
+            if(p.ExitCode!=0)throw new SetupIssue(SetupCopy.IntegrityCheck);
         }
         NoJournal(Staged(dest,Db));
     }
@@ -260,7 +260,7 @@ internal sealed partial class Receiver {
                 if(process.WaitForExit(400))break;
                 if(Healthy(out empty,token) && Healthy(out empty,token,true))return process;
             }
-            throw new SetupIssue("更新した受信機の起動を確認できません。");
+            throw new SetupIssue(SetupCopy.UpdateLaunchFailed);
         }catch{
             AbortProbe(process);
             throw;
@@ -285,7 +285,7 @@ internal sealed partial class Receiver {
                     if(Healthy(out empty))return;
                 }
             }
-            throw new SetupIssue("更新は確定しました。ダッシュボードを開き直し、受信を確認してください。");
+            throw new SetupIssue(SetupCopy.UpdateCommitted);
         }
     }
     void ExclusiveSource(){
@@ -295,20 +295,20 @@ internal sealed partial class Receiver {
                 using(p){
                     try{
                         if(Same(p.MainModule.FileName,At("tanokami.exe")))
-                            throw new SetupIssue("旧版が動いています。「はじめに.txt」の初回更新の手順で自動起動を一時的に外し、サインインし直してください。");
+                            throw new SetupIssue(SetupCopy.OldReceiverRunning);
                     }catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
                 }
             }
             try{using(File.Open(At("tanokami.exe"),FileMode.Open,FileAccess.Read,FileShare.None)){}}
-            catch(IOException){throw new SetupIssue("旧版が動いています。自動起動を一時的に外してサインインし直し、受信機を開かずに再試行してください。");}
+            catch(IOException){throw new SetupIssue(SetupCopy.SignInAgain);}
         }else StopReceiver();
     }
     FileStream UpdateLease(){
         try{return File.Open(At(Marker),FileMode.Open,FileAccess.Read,FileShare.None);}
-        catch(IOException){throw new SetupIssue("ほかの操作が進行中です。USB書き込みや復元などが終わってから再試行してください。");}
+        catch(IOException){throw new SetupIssue(SetupCopy.OtherOperation);}
     }
-    internal void Update(Action<string,int> progress){
-        if(!CanUpdate() || Updating)throw new SetupIssue("更新元をもう一度確認してください。");
+    internal void Update(Action<Caption,int> progress){
+        if(!CanUpdate() || Updating)throw new SetupIssue(SetupCopy.CheckVersion);
         var files=TargetFiles();
         var old=SourceFiles();
         long size=old.Keys.Sum(n=>new FileInfo(Live(n)).Length);
@@ -317,7 +317,7 @@ internal sealed partial class Receiver {
             incoming+=zip.Entries.Sum(entry=>entry.Length);
         long needed=size+incoming+3*new FileInfo(At(Db)).Length+128L*1024*1024;
         long free=new DriveInfo(Path.GetPathRoot(Root)).AvailableFreeSpace;
-        if(free<needed)throw new SetupIssue("空き容量があと "+((needed-free)/1048576+1)+" MB 必要です。");
+        if(free<needed)throw new SetupIssue(SetupCopy.FreeSpace.Format((needed-free)/1048576+1));
         string id=Guid.NewGuid().ToString("N");
         string stage=At(Preparing+id);
         var pending=At(Pending);
@@ -327,14 +327,14 @@ internal sealed partial class Receiver {
         bool stopped=false;
         Process probe=null;
         try{
-            progress("更新ファイルを確認しています",1);
+            progress(SetupCopy.CheckingUpdate,1);
             Save(Path.Combine(stage,WorkMarker),id);
             Unpack(next,files);
             Match(files,next);
             using(UpdateLease()){
                 ExclusiveSource();
                 stopped=true;
-                progress("データを保護しています",2);
+                progress(SetupCopy.ProtectingData,2);
                 PrepareDB(next);
                 var migrated=Hash(Staged(next,Db));
                 foreach(var name in old.Keys)Copy(Live(name),Staged(prior,name));
@@ -345,7 +345,7 @@ internal sealed partial class Receiver {
                 Save(Path.Combine(stage,"source"),Hash(At(Manager)));
                 Directory.Move(stage,pending);
                 next=Path.Combine(pending,"new");
-                progress("アプリを入れ替えています",3);
+                progress(SetupCopy.ReplacingFiles,3);
                 // The first replacement installs the recovery-aware startup entry.
                 foreach(var name in new[]{Manager,ToolKey}.Concat(files.Keys.Where(n=>n!=Manager && n!=ToolKey)).Concat(new[]{Db})){
                     if(!old.ContainsKey(name) && name!=Db)
@@ -357,9 +357,9 @@ internal sealed partial class Receiver {
                 }
                 Match(files);
                 if(Hash(At(Db))!=migrated)throw new InvalidDataException();
-                progress("起動を確認しています",4);
+                progress(SetupCopy.CheckingStartup,4);
                 probe=Probe();
-                if(probe.HasExited)throw new SetupIssue("受信機が停止したため更新を中止しました。");
+                if(probe.HasExited)throw new SetupIssue(SetupCopy.ReceiverStopped);
                 Directory.Move(pending,completed);
                 stopped=false;
             }
@@ -370,8 +370,8 @@ internal sealed partial class Receiver {
                 Console.WriteLine("Rollback: "+failure);
 #endif
                 Recover();
-                var cause=failure is SetupIssue?failure.Message:"更新できませんでした。";
-                throw new SetupIssue(cause+" 前の版で受信を再開しました。");
+                var cause=failure is SetupIssue?((SetupIssue)failure).Description:SetupCopy.UpdateFailed;
+                throw new SetupIssue(SetupCopy.RolledBack.Format(cause));
             }
             if(stopped && OldBuild!=1)Launch();
             throw;
@@ -380,9 +380,9 @@ internal sealed partial class Receiver {
         }
         try{
             Activate(probe);
-            progress("受信を再開しています",5);
+            progress(SetupCopy.Resuming,5);
         }
-        catch{throw new SetupIssue("更新は確定しました。受信機の起動を確認できません。ダッシュボードを開き直してください。");}
+        catch{throw new SetupIssue(SetupCopy.RestartFailed);}
         CleanupUpdate();
     }
 
@@ -416,7 +416,7 @@ internal sealed partial class Receiver {
         CheckOwner();
         CheckPath(pending);
         if(!Updating || File.ReadAllText(Path.Combine(pending,"target"))!=Hash(Self))
-            throw new SetupIssue("中断した更新と同じセットアップを開いてください。");
+            throw new SetupIssue(SetupCopy.InterruptedInstaller);
         VerifyPublisher(Self);
         var old=SourceFiles();
         old.Add(Db,File.ReadAllText(Path.Combine(pending,"database")));
@@ -478,41 +478,41 @@ internal sealed partial class Receiver {
 
 internal sealed partial class Setup {
     void UpdateSteps(){
-        window.Title="TANOKAMI  |  アプリの更新";
-        Text("Kicker","Windows 版");
-        Text("Step0","01　更新内容の確認");
-        Text("Step1","02　アプリの更新");
-        Text("Step2","03　受信の再開");
+        Title(SetupCopy.UpdateTitle);
+        Text("Kicker",SetupCopy.Windows);
+        Text("Step0",SetupCopy.CheckUpdateStep);
+        Text("Step1",SetupCopy.UpdateStep);
+        Text("Step2",SetupCopy.ResumeStep);
         Step(0);
     }
     internal Window UpdatePreview(){
         UpdateSteps();
-        Content("現在の環境を更新しますか？","ビルド "+Receiver.OldBuild+"  →  "+Receiver.BuildNumber+"　測定履歴と設定を引き継ぎます。",
-            "更新中は受信が一時停止します","子機の電源は入れたままにしてください。USB書き込みやデータ復元が終わってから進めます。");
-        Actions("現在の環境を更新",ApplyUpdate,"あとで",window.Close);
+        Content(SetupCopy.ConfirmUpdate,SetupCopy.BuildChange.Format(Receiver.OldBuild,Receiver.BuildNumber),
+            SetupCopy.UpdateNotice,SetupCopy.UpdateInfo);
+        Actions(SetupCopy.Update,ApplyUpdate,SetupCopy.Later,window.Close);
         return window;
     }
     void UpdateProblem(Exception error){
         UpdateSteps();
-        var msg=error is SetupIssue?error.Message:"保存先と空き容量を確認し、同じセットアップを開き直してください。";
-        Content(receiver.Updating?"更新の修復が必要です":"更新を完了できませんでした",msg,
-            "測定履歴を保護するために","保存先を削除したり、アンインストールしたりしないでください。");
-        Actions("再確認",Check,"閉じる",window.Close);
+        var msg=error is SetupIssue?((SetupIssue)error).Description:SetupCopy.ReopenInstaller;
+        Content(receiver.Updating?SetupCopy.RepairRequired:SetupCopy.UpdateIncomplete,msg,
+            SetupCopy.ProtectHistory,SetupCopy.KeepStorage);
+        Actions(SetupCopy.CheckAgain,Check,SetupCopy.Close,window.Close);
     }
     async void ApplyUpdate(){
         if(busy)return;
         Lock(true);
         Step(1);
-        Content("アプリを更新しています","この画面を開いたままお待ちください。",
-            "更新ファイルを確認しています","更新が終わるまでPCの電源を切らないでください。");
+        Content(SetupCopy.UpdatingApp,SetupCopy.KeepOpen,
+            SetupCopy.CheckingUpdate,SetupCopy.StayPowered);
         Show("Progress",true);
-        Actions("更新中",null,"閉じる",null);
+        Actions(SetupCopy.Updating,null,SetupCopy.Close,null);
         try{
             await Task.Run(()=>receiver.Update((title,value)=>window.Dispatcher.Invoke(()=>Progress(title,value))));
             Step(2);
-            Content("更新が完了しました","ビルド "+Receiver.BuildNumber+" で受信機を起動しました。",
-                "ダッシュボードを開き直してください","古いタブを閉じ、新しい画面で最終受信時刻を確認してください。子機の再登録は不要です。");
-            Actions("ダッシュボードを開く",()=>Open(receiver.Origin+"/"),"閉じる",window.Close);
+            Content(SetupCopy.Updated,SetupCopy.BuildStarted.Format(Receiver.BuildNumber),
+                SetupCopy.ReopenDashboard,SetupCopy.CheckAfterUpdate);
+            Actions(SetupCopy.OpenDashboard,()=>Open(receiver.Origin+"/"),SetupCopy.Close,window.Close);
         }catch(Exception ex){UpdateProblem(ex);}
         finally{Lock(false);}
     }

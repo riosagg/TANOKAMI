@@ -74,7 +74,7 @@ $opts=@('/nologo','/platform:x64','/optimize+','/codepage:65001',
     "/resource:$src\Setup.xaml,Setup.xaml","/resource:$src\prepare.ps1,prepare.ps1","/win32manifest:$src\app.manifest",
     '/r:System.IO.Compression.dll','/r:System.Web.Extensions.dll','/r:System.Security.dll','/r:System.Xaml.dll',
     "/r:$framework\WPF\WindowsBase.dll","/r:$framework\WPF\PresentationCore.dll","/r:$framework\WPF\PresentationFramework.dll")
-$sources=@("$src\Setup.cs","$src\Install.cs","$src\Receiver.cs","$src\Uninstall.cs","$src\Update.cs")
+$sources=@("$src\Copy.cs","$src\Setup.cs","$src\Install.cs","$src\Receiver.cs","$src\Uninstall.cs","$src\Update.cs")
 $work=(New-Item -ItemType Directory -Path ("logs/tmp/sign-"+[guid]::NewGuid().ToString('N'))).FullName
 if(!$Smoke -and !$FieldTest){
     # Sign the actual receiver before hashing and embedding it. Keep the input ZIP immutable.

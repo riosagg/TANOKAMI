@@ -139,7 +139,14 @@ python scripts/package_site.py --output TANOKAMI-site.zip
 
 `public-site/index.html` の手順とセンサー一覧を各ページで再利用します。編集箇所は [サイトの構成と本文](scripts/site_pages.py) と [ZIP生成処理](scripts/package_site.py) です。日本語の本文やセンサー名を変えたら、[英訳の対照表](scripts/site_en.json)の日本語と英語も更新します。[英語版の生成処理](scripts/site_english.py)で対訳が見つからないと、ZIPの作成が止まります。
 
-ダッシュボードとUSB設定は試験データを使って両言語で撮影します。日本語版は `public-site/images/`、英語版はその下の `en/` に同じファイル名で保存し、[公開前の確認](SECURITY.md#ソース公開の手順)に従って画像を登録します。英語版の拡大表示にも同じ英語画像を使います。WindowsのインストールとLAN設定は実際の日本語画面を両言語で使い、英語版の手順には日本語のボタン名を併記します。
+ダッシュボードとUSB設定は試験データを使って両言語で撮影します。日本語版は `public-site/images/`、英語版はその下の `en/` に同じファイル名で保存し、[公開前の確認](SECURITY.md#ソース公開の手順)に従って画像を登録します。拡大した画像の言語も確認します。
+
+Windowsのセットアップは `scripts/build_windows_setup.ps1 -Smoke` の出力先から次の4枚を使います。試験用のネットワーク名とアドレスだけが写っていること、ガイドのボタン名が画像と一致することを確認します。
+
+| 画面 | 日本語の出力 | 英語の出力 | 各言語の保存名 |
+|---|---|---|---|
+| 初回インストール | `screen-0.png` | `screen-en-0.png` | `install.png` |
+| LAN設定 | `screen-7.png` | `screen-en-7.png` | `lan.png` |
 
 生成時に `robots.txt`、両言語の8ページを含む `sitemap.xml`、言語別の `llms.txt` と `index.md` も更新します。公開資料は検索、AIによる参照と学習を許可しています。
 

@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using System.Windows;
+using System.Windows.Controls;
+using System.Globalization;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Net;
@@ -160,6 +162,7 @@ internal static class Smoke {
         var ui=new Setup(r,false);
         var preview=ui.RemovalPreview();
         Render(preview,folder,6);
+        Assert((string)((Button)preview.FindName("Next")).Content=="アンインストール","removal language restored");
         Assert(File.Exists(db) && r.Ready,"preview does not modify installation");
         string saved;
         using(var p=Process.Start(r.Command())){
@@ -192,14 +195,56 @@ internal static class Smoke {
         Assert(!File.Exists(Path.Combine(localSaved,@"pc\tls\trusted.test")) && !Directory.Exists(r.Root),"uninstall before adding any nodes");
     }
     static void Render(Window view,string folder,int i){
+        var action=(Button)view.FindName("Next");
+        var handler=action.Tag;
+        var original=SetupCopy.English;
+        foreach(bool en in new[]{false,true}){
+            ((RadioButton)view.FindName(en?"English":"Japanese")).IsChecked=true;
+            Assert(SetupCopy.English==en && action.Tag==handler,"language changes only captions");
+            var heading=((TextBlock)view.FindName("Heading")).Text;
+            Assert(heading.Length>0 && Regex.IsMatch(heading,"[ぁ-んァ-ヶ一-龥]")!=en,"localized heading "+i);
+            var output=Path.Combine(folder,(en?"screen-en-":"screen-")+i+".png");
+            Draw(view,output);
+        }
+        ((RadioButton)view.FindName(original?"English":"Japanese")).IsChecked=true;
+    }
+    static void Draw(Window view,string file){
         var root=(FrameworkElement)view.Content;
         var size=new Size(858,550);
         root.Measure(size);root.Arrange(new Rect(size));root.UpdateLayout();
-        var bitmap=new RenderTargetBitmap(858,550,96,96,PixelFormats.Pbgra32);
+        var bitmap=new RenderTargetBitmap(1287,825,144,144,PixelFormats.Pbgra32);
         bitmap.Render(root);
         var png=new PngBitmapEncoder();
         png.Frames.Add(BitmapFrame.Create(bitmap));
-        using(var output=File.Create(Path.Combine(folder,"screen-"+i+".png")))png.Save(output);
+        using(var output=File.Create(file))png.Save(output);
+    }
+    static void LanguageChoices(Receiver receiver){
+        Assert(!SetupCopy.DefaultEnglish(new CultureInfo("ja-JP")) &&
+            SetupCopy.DefaultEnglish(new CultureInfo("en-GB")) && SetupCopy.DefaultEnglish(new CultureInfo("fr-FR")),
+            "Windows UI language defaults");
+        foreach(var field in typeof(SetupCopy).GetFields(System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)){
+            if(field.FieldType!=typeof(Caption) || field.Name=="Empty")continue;
+            var label=(Caption)field.GetValue(null);
+            if(label.In(false).Length==0 || label.In(true).Length==0 || Regex.IsMatch(label.In(true),"[ぁ-んァ-ヶ一-龥]"))
+                throw new Exception("Missing translation: "+field.Name);
+        }
+        var ui=new Setup(receiver,false);
+        var view=ui.Preview(0);
+        var startup=(CheckBox)view.FindName("Startup");
+        startup.IsChecked=false;
+        ((RadioButton)view.FindName("English")).IsChecked=true;
+        Assert(!startup.IsChecked.Value && (string)((Button)view.FindName("Next")).Content=="Agree and install" &&
+            ((TextBlock)view.FindName("Note")).Text.Contains("other apps"),"English consent and startup");
+        ui.Preview(7);
+        var address=(ComboBox)view.FindName("Address");
+        var chosen=address.SelectedItem;
+        ((RadioButton)view.FindName("Japanese")).IsChecked=true;
+        Assert(chosen!=null && address.SelectedItem==chosen && !receiver.Installed &&
+            (string)((Button)view.FindName("Next")).Content=="同意して受信を有効にする","preserve LAN selection before consent");
+        var error=SetupCopy.RolledBack.Format(SetupCopy.FileConflict.Format("sample.txt"));
+        Assert(error.In(true).Contains("sample.txt") && error.In(true).Contains("previous version") &&
+            error.In(false).Contains("前の版"),"localized update error with file name");
+        Console.WriteLine("PASS setup language switching, consent and retained choices");
     }
     static void BrowserTest(Receiver receiver,string folder,bool local){
         var script=Path.GetFullPath(@"tests\windows_setup\first.cjs");
@@ -288,7 +333,7 @@ internal static class Smoke {
         var cert=File.ReadAllBytes(r.At(Path.Combine(r.TlsDir,"server.cer")));
         var config=File.ReadAllBytes(r.At("receiver.json"));
         var db=r.At(@"data\tanokami.db");
-        Action<string,int> silent=(title,step)=>{};
+        Action<Caption,int> silent=(title,step)=>{};
         try{
             var radioKit=r.At("radio-source.zip");
             if(Receiver.OldBuild==1){
@@ -358,8 +403,16 @@ internal static class Smoke {
             Assert(Setup.InstallCli(r,new[]{"--silent","--accept-local-ca","--no-startup"})==0,"CLI fresh install");
             bool empty;
             Assert(r.Ready && r.PcOnly && r.Healthy(out empty) && empty &&
-                !File.Exists(r.At(@"Startup\TANOKAMI 受信機.lnk")) &&
-                File.Exists(r.At(@"DesktopDirectory\TANOKAMI ダッシュボード.lnk")),"CLI local empty dashboard and optional startup");
+                !File.Exists(r.At(@"Startup\TANOKAMI Receiver.lnk")) &&
+                File.Exists(r.At(@"DesktopDirectory\TANOKAMI Dashboard.lnk")) &&
+                File.Exists(r.At(@"Programs\TANOKAMI Node Setup.lnk")),"English shortcuts and optional startup");
+            SetupCopy.English=false;
+            var reopened=new Receiver(Path.GetDirectoryName(r.Root));
+            reopened.LoadLanguage();
+            Assert(SetupCopy.English && reopened.Connect=="TANOKAMI Node Setup","English retained across launches");
+            var completion=new Setup(reopened,false).Preview(2);
+            Assert(((TextBlock)completion.FindName("Intro")).Text.Contains("TANOKAMI Dashboard") &&
+                ((TextBlock)completion.FindName("Note")).Text.Contains("TANOKAMI Node Setup"),"completion refers to actual shortcuts");
             byte[] key=File.ReadAllBytes(r.At("admin.dpapi"));
             bool blocked=false;
             try{Setup.InstallCli(r,new[]{"--install","--accept-local-ca"});}catch(SetupIssue){blocked=true;}
@@ -382,8 +435,11 @@ internal static class Smoke {
                 Assert(Setup.InstallCli(r,new[]{"--lan","--accept-local-ca"})==0 &&
                        ca.SequenceEqual(File.ReadAllBytes(r.At(@"tls\authority.cer"))) &&
                        key.SequenceEqual(File.ReadAllBytes(r.At("admin.dpapi"))),"CLI retains LAN certificate and keys");
+                SetupCopy.English=false;
                 Assert(Setup.InstallCli(r,new[]{"uninstall"})==0 && !Directory.Exists(r.Root) &&
-                    Directory.GetDirectories(Path.GetDirectoryName(r.Root),"Saved-*").Any(d=>File.Exists(Path.Combine(d,@"data\tanokami.db"))),"CLI uninstall retains data");
+                    Directory.GetDirectories(Path.GetDirectoryName(r.Root),"Saved-*").Any(d=>File.Exists(Path.Combine(d,@"data\tanokami.db")) &&
+                    !File.Exists(Path.Combine(d,@"Programs\TANOKAMI Node Setup.lnk")) &&
+                    !File.Exists(Path.Combine(d,@"DesktopDirectory\TANOKAMI Dashboard.lnk"))),"CLI uninstall retains data and removes English links");
             }finally{AutoRun=false;networkChecks=0;}
         }finally{if(r.Installed)r.StopReceiver();}
     }
@@ -397,6 +453,8 @@ internal static class Smoke {
                 receiver.Update((title,step)=>{});
                 return 1;
             }
+            SetupCopy.English=false;
+            LanguageChoices(receiver);
             Render(new Setup(receiver,false).UpdatePreview(),folder,9);
             for(int i=0;i<8;i++){
                 if(i==6)continue;
@@ -406,7 +464,9 @@ internal static class Smoke {
             Assert(!Receiver.ShellVersionSupported(7,4) && !Receiver.ShellVersionSupported(7,5),"reject PowerShell 7.4 and 7.5");
             Assert(Receiver.ShellVersionSupported(7,6) && Receiver.ShellVersionSupported(7,7),"accept PowerShell 7.6 and later");
             Assert(Receiver.HasShell(),"PowerShell 7.6+ available");
+            SetupCopy.English=true;
             TestCli(folder);
+            SetupCopy.English=false;
             var list="PowerShell [Microsoft.PowerShell]\r\n7.7.1.0\r\n7.6.9.0\r\n7.6.11.0\r\n7.6.12-preview.1\r\n7.6.0.0";
             var install=Setup.ShellInstallArgs(list,false);
             Assert(install.StartsWith("install ") && install.Contains("--version 7.6.11.0 --installer-type wix --scope machine"),"latest 7.6 machine MSI");

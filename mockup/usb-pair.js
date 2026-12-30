@@ -23,7 +23,7 @@
       }
     } else if (response?.headers.get('X-Tanokami-Scope') === 'pc') {
       const badge = document.getElementById('firstReceiver');
-      badge.textContent = 'このPCだけで使用中です。子機をつなぐには、Windowsのスタートメニューで［TANOKAMI 子機の接続設定］を開いてください。';
+      badge.textContent = 'このPCだけで使用中です。Windowsのスタートメニューで「TANOKAMI」を検索し、子機の接続設定を開いてください。';
       badge.hidden = false;
       document.getElementById('existingSetup').hidden = true;
       return;

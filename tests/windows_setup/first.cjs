@@ -13,7 +13,7 @@ async function walkthrough() {
   const pin=crypto.createHash('sha256').update(leaf.publicKey.export({type:'spki',format:'der'})).digest('base64');
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',
     args:['--ignore-certificate-errors-spki-list='+pin]});
-  const page=await browser.newPage({viewport:{width:1120,height:920}});
+  const page=await browser.newPage({viewport:{width:1120,height:920},locale:'ja-JP'});
   page.setDefaultTimeout(12000);
   let errors=0;
   page.on('pageerror',()=>errors++);
@@ -40,6 +40,16 @@ async function walkthrough() {
       assert.equal(await page.isVisible('#pair'),false);
       const status=await page.evaluate(async()=> (await fetch('api/v1/usb/status',{method:'POST',body:'{}',headers:{'Content-Type':'application/json','X-Tanokami-UI':'1'}})).status);
       assert.equal(status,503);
+      await page.evaluate(()=>localStorage.setItem('tanokami.language.v1','en'));
+      for(const file of ['index.html','index-dark.html','usb-setup.html']){
+        await page.goto(origin+'/'+file);
+        await page.getByText(/Search for TANOKAMI in Start/).waitFor();
+        assert.equal(await page.locator('html').getAttribute('lang'),'en');
+        if(file.startsWith('index')){
+          assert.equal(await page.locator('#heroTotalUnit').innerText(),'nodes');
+          assert.equal(await page.locator('#heroAvgUnit').innerText(),'nodes');
+        }
+      }
       assert.equal(errors,0);
       return;
     }

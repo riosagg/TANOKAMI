@@ -336,6 +336,8 @@ public-site/images/en/dashboard.png
 public-site/images/en/devices.png
 public-site/images/en/empty.png
 public-site/images/en/history.png
+public-site/images/en/install.png
+public-site/images/en/lan.png
 public-site/images/en/llm.png
 public-site/images/en/received.png
 public-site/images/en/review.png
@@ -402,6 +404,7 @@ scripts/source_files.txt
 scripts/test.ps1
 scripts/usb_dashboard.ps1
 scripts/use_node24.ps1
+scripts/windows-setup/Copy.cs
 scripts/windows-setup/Install.cs
 scripts/windows-setup/Receiver.cs
 scripts/windows-setup/Setup.cs

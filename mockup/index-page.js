@@ -203,6 +203,10 @@
     setText('sysTotal', allNodes.length);
     setText('heroAvg', avgMoist === null ? '—' : avgMoist.toFixed(1));
     setText('heroAvgCount', moistVals.length);
+    if (window.TANOKAMI_I18N.en) {
+      setText('heroTotalUnit', allNodes.length === 1 ? 'node' : 'nodes');
+      setText('heroAvgUnit', moistVals.length === 1 ? 'node' : 'nodes');
+    }
     setText('heroTemp', avgTemp === null ? '—' : avgTemp.toFixed(1));
     setText('mapCount', allNodes.length);
     if (window.TANOKAMI_I18N.en) setText('mapMetric', (allNodes.length === 1 ? ' location' : ' locations') + ' · Soil moisture');
@@ -768,7 +772,7 @@
         if (window.TANOKAMI_PC_ONLY || !allNodes.length) {
           priority.querySelector('.hero-priority-text strong').textContent = window.TANOKAMI_PC_ONLY ? 'このPCだけで使用中' : '最初の子機を追加できます';
           priority.querySelector('.hero-priority-text p').textContent = window.TANOKAMI_PC_ONLY ?
-            (window.TANOKAMI_UNIX ? '展開先でWi-Fiは ./install.sh --lan、LoRaは ./install.sh --lora を実行します。' : '子機をつなぐときは、スタートメニューの［TANOKAMI 子機の接続設定］を開きます。') :
+            (window.TANOKAMI_UNIX ? '展開先でWi-Fiは ./install.sh --lan、LoRaは ./install.sh --lora を実行します。' : 'スタートメニューで「TANOKAMI」を検索し、子機の接続設定を開きます。') :
             '［子機とセンサー］からUSBで設定できます。';
           if (resetBtn) {
             resetBtn.hidden = !!window.TANOKAMI_PC_ONLY;

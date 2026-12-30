@@ -10,7 +10,7 @@ TANOKAMIは無料のOSS（オープンソースソフトウェア）です。畑
 
 **English**　[Get started](https://tanokami.tooluu.co.uk/en/guide/#source) · [Dashboard tour](https://tanokami.tooluu.co.uk/en/guide/#screens) · [English screenshot](public-site/images/en/dashboard.png)
 
-Open **Settings → Sampling & display → Language** to choose English or Japanese. The dashboard asks the AI to reply in the same language. Beta 2 includes source code only. The Windows installer is still in preparation.
+Open **Settings → Sampling & display → Language** to choose English or Japanese. The dashboard asks the AI to reply in the same language. Beta 2 includes source code only. The Windows installer is still in preparation. [Preview Windows setup in English](https://tanokami.tooluu.co.uk/en/guide/#install).
 
 ![TANOKAMIの概要画面。1台の子機から届いた7項目、前日との比較、24時間の水分と地温の推移](public-site/images/dashboard.png)
 
