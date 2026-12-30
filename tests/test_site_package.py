@@ -116,6 +116,23 @@ class SiteTests(unittest.TestCase):
             rows = files["index.html"].split(start)[1].split(end)[0]
             self.assertIn(start + rows + end, files["sensors/index.html"])
 
+    def test_metric_count_discloses_hardware_testing_status(self):
+        files = site.production()
+        for prefix, status in (("", "多くの項目はまだ実機で確認していません"),
+                               ("en/", "Many have yet to be tested with real sensors")):
+            with self.subTest(prefix=prefix):
+                home = files[prefix + "index.html"].decode()
+                catalog = files[prefix + "sensors/index.html"].decode()
+                rows = catalog.split("<!-- catalog:types -->")[1].split("<!-- /catalog:types -->")[0]
+                count = str(rows.count("<li>"))
+                self.assertIn('aria-describedby="metrics-note"', home)
+                for text in (home.split('<p id="metrics-note">')[1].split("</p>")[0],
+                             home.split('<details id="sensors">')[1].split("</details>")[0],
+                             catalog.split('id="types">')[1].split("<!-- catalog:types -->")[0],
+                             files[prefix + "index.md"].decode()):
+                    self.assertIn(count, text)
+                    self.assertIn(status, text)
+
     def test_dashboard_tour(self):
         files = site.production()
         guide = Links(files["guide/index.html"])

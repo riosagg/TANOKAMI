@@ -184,7 +184,8 @@ footer{border-top:1px solid var(--rule);padding:32px 0;gap:16px;font-size:14px;f
  .sample{padding:8px 10px}.sample .drop{width:23px}
 }
 @media(prefers-reduced-motion:reduce){.sample{transition:none}}
-.catalog{display:grid;grid-template-columns:1fr 1fr 1.16fr;max-width:912px;margin:28px auto 40px}
+.catalog{display:grid;grid-template-columns:1fr 1fr 1.16fr;max-width:912px;margin:28px auto 0}
+#metrics-note{font-size:14px;line-height:1.75;text-align:center;text-wrap:balance;margin:14px auto 32px}
 .catalog button,.panel button{cursor:pointer;background:none;border:0;color:var(--pine);font:inherit;font-weight:700}
 .catalog button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;letter-spacing:.04em;padding:4px 10px}
 .catalog button+button{border-left:1px solid #c6d5c0}
@@ -235,7 +236,8 @@ html:has(#image-viewer.keep-gutter[open]){scrollbar-gutter:stable}
 .panel dl>div{display:grid;grid-template-columns:34% auto;padding:10px 0;border-bottom:1px solid var(--rule);gap:12px;font-size:15px}
 .panel dt{font-weight:700}.panel dd{margin:0;color:var(--text)}
 @media(max-width:680px){
- .catalog{grid-template-columns:1fr 1fr;row-gap:10px;margin:20px auto 26px;max-width:470px}
+ .catalog{grid-template-columns:1fr 1fr;row-gap:10px;margin:20px auto 0;max-width:470px}
+ #metrics-note{max-width:470px;margin:10px auto 24px}
  .catalog button{gap:0}
  .catalog button span{font-size:14px}
  .catalog b{font-size:37px}
@@ -368,9 +370,10 @@ html:lang(en) .actions{flex-wrap:wrap;gap:12px}
 <h2 class="title" id="features-title"><svg viewBox="0 0 40 40" aria-hidden="true" fill="#89aa77"><path d="M34 33Q18 29 10 10" stroke="#79986a" stroke-width="1.6" fill="none"/><path d="M16 20Q1 17 3 4q12 1 13 16M22 25Q17 10 25 6q6 8-3 19M29 32Q14 35 9 26q10-4 20 6"/></svg>TANOKAMIでできること<svg viewBox="0 0 40 40" aria-hidden="true" fill="#89aa77"><path d="M34 33Q18 29 10 10" stroke="#79986a" stroke-width="1.6" fill="none"/><path d="M16 20Q1 17 3 4q12 1 13 16M22 25Q17 10 25 6q6 8-3 19M29 32Q14 35 9 26q10-4 20 6"/></svg></h2>
 <div class="catalog" role="group" aria-label="対応機器・測定項目・通信方式">
 <button type="button" aria-haspopup="dialog" aria-controls="models"><span>機種・用途</span><strong><b>42</b>通り</strong></button>
-<button type="button" aria-haspopup="dialog" aria-controls="types"><span>測定値・計算値</span><strong><b>59</b>項目</strong></button>
+<button type="button" aria-haspopup="dialog" aria-controls="types" aria-describedby="metrics-note"><span>測定値・計算値</span><strong><b>59</b>項目</strong></button>
 <button type="button" class="wireless" aria-haspopup="dialog" aria-controls="connections"><span>子機からPCへ</span><strong><b>Wi-Fi / LoRa</b></strong></button>
 </div>
+<p id="metrics-note">59項目を扱える設計ですが、多くの項目はまだ実機で確認していません。</p>
 <div class="topics">
 <details>
 <summary>
@@ -619,8 +622,9 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
 <p>RS485の表記だけでは判断できません。説明書でModbus RTUに対応しているか、通信速度や機器のアドレス、各測定値の読み取り位置（レジスタ）と換算方法が合うかを確かめてください。<a href="#sensors">型番から対応センサーを探す</a></p>
 <p>一覧にない機種でも、対応するWi-Fi子機で1つのレジスタから値を読める場合は、読み取り方法を手動で設定できます。試し読みで数値と単位を確かめてから登録します。</p></details>
 <details id="sensors"><summary>土壌計のほかに、どんなセンサーを使えますか？</summary>
-<p>温湿度計、照度計、日射計、雨量計、水温計、水位計、葉温計などです。機種や用途に応じて42通りの設定があり、露点などの計算値を含めて59項目を扱えます。</p>
-<p>同じ土壌水分を測る機器でも、出力方式によって配線や変換器が変わります。実機での確認が済んでいない機種もあるため、購入前に型番と仕様を確認してください。</p></details>
+<p>温湿度計、照度計、日射計、雨量計、水温計、水位計、葉温計など、機種や用途に合わせて42通りの読み取り設定を用意しています。</p>
+<p>露点などの計算値を含めて59項目を扱える設計です。多くの項目はまだ実機で確認していません。</p>
+<p>同じ土壌水分を測る機器でも、出力方式によって配線や変換器が変わります。購入前に型番と仕様を確認してください。</p></details>
 <details id="slots"><summary>子機1台にいくつ登録できますか？</summary>
 <p>対応する子機1台に登録できる読み取り設定は最大16枠です。例えば7項目の土壌計は、型番から登録すると1枠、試し読みから7項目を選んで登録すると7枠を使います。</p>
 <p>［概要］の「お気に入り」には、子機ごとに最大8項目を表示できます。読み取り設定の残りの枠は［センサーを追加］で確認できます。子機のソフトが古い場合やバージョンが確認できない場合は、登録も8枠までです。設定の長さや接続先の重複によっては、上限に達する前に追加できなくなることもあります。</p></details>
@@ -736,7 +740,8 @@ AIに相談する<span>測定記録と栽培資料を<br>一緒に使えます�
 <p class="caution">実機での確認が済んでいない機種も含みます。購入前に、型番のほか、出力方式や電源、必要な変換器を確認してください。</p></div></dialog>
 <dialog class="panel" id="types" aria-labelledby="types-title">
 <header><h2 id="types-title">測定値・計算値　59項目</h2><form method="dialog"><button autofocus>閉じる</button></form></header>
-<div class="body"><p>対応する機器全体で扱える項目です。温湿度計なら、気温と相対湿度のほかに、この2つの値から求める露点温度や飽差も含みます。</p>
+<div class="body"><p>測定値と計算値を合わせて59項目を扱える設計です。多くの項目はまだ実機で確認していません。</p>
+<p>例えば、温湿度計で測る気温と相対湿度のほかに、この2つの値から求める露点温度や飽差も含みます。</p>
 <!-- catalog:types -->
 <details><summary>土壌・培地 <span>12項目</span></summary><ul class="types"><li>土壌水分</li><li>地温</li><li>土壌pH</li><li>土壌EC</li><li>窒素 N</li><li>リン P</li><li>カリウム K</li><li>土壌塩分（EC由来・参考）</li><li>土壌水分張力</li><li>土壌酸素濃度</li><li>土壌酸化還元電位</li><li>地中熱流量</li></ul></details>
 <details><summary>気象・ハウス環境 <span>10項目</span></summary><ul class="types"><li>気温</li><li>相対湿度</li><li>二酸化炭素（CO₂）</li><li>気圧</li><li>風速</li><li>風向</li><li>雨量（測定期間）</li><li>降雨強度</li><li>露点温度</li><li>飽差（VPD）</li></ul></details>

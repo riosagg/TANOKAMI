@@ -118,8 +118,8 @@ Use the dashboard on the receiver computer to flash Wi-Fi nodes over USB.
 
 ## Readings and records
 
-A supported node has up to 16 configuration slots. There are 42 profiles and 59 metrics, including calculated values.
-Some profiles still await hardware testing. Check the exact model and interface before buying.
+A supported node has up to 16 configuration slots. The catalog includes 42 sensor profiles.
+TANOKAMI is designed to handle 59 metrics, including calculated values such as dew point. Many have yet to be tested with real sensors. Check the exact model and interface before buying.
 
 Missing readings stay blank. Soil probe N, P, K and salinity are estimates based on electrical conductivity. Treat soil pH as a reference.
 Export readings as CSV. AI is optional. Run both the answer model and document search locally to keep readings and documents on your computer.
