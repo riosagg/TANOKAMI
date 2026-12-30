@@ -139,6 +139,10 @@ python scripts/package_site.py --output TANOKAMI-site.zip
 
 `public-site/index.html` の手順とセンサー一覧を各ページで再利用します。編集箇所は [サイトの構成と本文](scripts/site_pages.py) と [ZIP生成処理](scripts/package_site.py) です。日本語の本文やセンサー名を変えたら、[英訳の対照表](scripts/site_en.json)の日本語と英語も更新します。[英語版の生成処理](scripts/site_english.py)で対訳が見つからないと、ZIPの作成が止まります。
 
+「よくある質問」はトップページの `#help` にまとめます。質問ごとに `details` に固有の `id` を付け、質問を `summary`、回答を一つ以上の `p` に書きます。公開済みの質問の `id` は、リンクと言語切り替えに使うため維持します。[構造化データの生成処理](scripts/site_metadata.py)が日英それぞれの本文からJSON-LDを作ります。対象OS、料金、ライセンスを変えるときは、本文と生成処理の両方を更新してください。
+
+公開後は [サイトマップ](https://tanokami.tooluu.co.uk/sitemap.xml)に日英各4ページがあることを確認します。検索への登録状況は、対象のサイトを管理しているアカウントで [Google Search Console](https://search.google.com/search-console) と [Bing Webmaster Tools](https://www.bing.com/webmasters/) のURL検査を使って調べます。Cloudflareでクローラーへの応答が成功していても、検索への登録やAIの回答への掲載は確認できません。
+
 ダッシュボードとUSB設定は試験データを使って両言語で撮影します。日本語版は `public-site/images/`、英語版はその下の `en/` に同じファイル名で保存し、[公開前の確認](SECURITY.md#ソース公開の手順)に従って画像を登録します。拡大した画像の言語も確認します。
 
 Windowsのセットアップは `scripts/build_windows_setup.ps1 -Smoke` の出力先から次の4枚を使います。試験用のネットワーク名とアドレスだけが写っていること、ガイドのボタン名が画像と一致することを確認します。

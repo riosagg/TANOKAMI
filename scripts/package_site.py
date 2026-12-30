@@ -10,10 +10,12 @@ import zipfile
 if __package__:
     from .site_pages import REPO, edition, references
     from .site_english import english_references, languages
+    from .site_metadata import with_metadata
     from .package_source import GUIDE_IMAGES, SOURCE_ROOT, source_files
 else:
     from site_pages import REPO, edition, references
     from site_english import english_references, languages
+    from site_metadata import with_metadata
     from package_source import GUIDE_IMAGES, SOURCE_ROOT, source_files
 
 SITE = "https://tanokami.tooluu.co.uk/"
@@ -51,7 +53,7 @@ def public_pages(entries):
         if path == "public-site/index.html":
             for name, html in edition(data.decode()):
                 for route, version in languages(name, html, SITE, screenshots):
-                    yield "public-site/" + route, version.encode()
+                    yield "public-site/" + route, with_metadata(route, version, SITE, REPO).encode()
         else:
             yield path, data
 

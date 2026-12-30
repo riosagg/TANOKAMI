@@ -399,6 +399,7 @@ scripts/setup_esp32.ps1
 scripts/smoke.ps1
 scripts/site_en.json
 scripts/site_english.py
+scripts/site_metadata.py
 scripts/site_pages.py
 scripts/source_files.txt
 scripts/test.ps1

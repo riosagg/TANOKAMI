@@ -101,6 +101,7 @@ def english_references(site, repo):
 - [Dashboard screens]({home}guide/#screens)
 - [Sensors and connections]({home}sensors/)
 - [Reading the charts]({home}data/)
+- [Frequently asked questions]({home}#help)
 - [Source code]({repo})
 - [Report a security issue]({repo}/blob/main/SECURITY.md)
 """

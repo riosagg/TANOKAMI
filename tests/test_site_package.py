@@ -1,5 +1,6 @@
 """The public site ZIP must never contain receiver files or unpublished pages."""
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 import struct
 from tempfile import TemporaryDirectory
@@ -9,11 +10,17 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 from scripts import package_site as site
+from scripts.site_metadata import with_metadata
 
 
 def urls(files):
     root = ET.fromstring(files["sitemap.xml"])
     return [loc.text for loc in root.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+
+
+def metadata(html):
+    payload = html.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0]
+    return json.loads(payload)
 
 
 class Links(HTMLParser):
@@ -32,6 +39,63 @@ class Links(HTMLParser):
 
 
 class SiteTests(unittest.TestCase):
+    def test_localized_structured_data(self):
+        files = site.production()
+        for path in urls(files):
+            with self.subTest(url=path):
+                route = path.removeprefix(site.SITE)
+                lang = "en" if route.startswith("en/") else "ja"
+                html = files[route + "index.html"].decode()
+                self.assertEqual(html.count('type="application/ld+json"'), 1)
+                doc = metadata(html)
+                self.assertEqual(doc["@context"], "https://schema.org")
+                items = {item["@type"]: item for item in doc["@graph"]}
+                page = items.get("WebPage") or items["CollectionPage"]
+                self.assertEqual(page["url"], path)
+                self.assertEqual(page["inLanguage"], lang)
+                self.assertEqual(page["isPartOf"]["@id"], items["WebSite"]["@id"])
+                self.assertIn(f'<title>{page["name"]}</title>', html)
+                if route not in ("", "en/"):
+                    self.assertNotIn("FAQPage", items)
+                    continue
+                software = items["SoftwareApplication"]
+                source = items["SoftwareSourceCode"]
+                self.assertEqual(source["codeRepository"], site.REPO)
+                self.assertEqual(source["targetProduct"], page["mainEntity"])
+                self.assertEqual(software["@id"], page["mainEntity"]["@id"])
+                self.assertEqual(software["offers"]["price"], 0)
+                self.assertIn(f'href="{software["license"]}"', html)
+                self.assertNotIn("aggregateRating", software)
+                self.assertNotIn("review", software)
+
+                faq = items["FAQPage"]
+                self.assertEqual(faq["@id"], path + "#help")
+                self.assertEqual(faq["inLanguage"], lang)
+                # Compare every question, link label and paragraph with the rendered copy.
+                section = html.split('<section id="help">', 1)[1].split("</section>", 1)[0]
+                visible = ET.fromstring("<section>" + section + "</section>")
+                entries = visible.findall("details")
+                self.assertGreaterEqual(len(entries), 20)
+                self.assertEqual(len(faq["mainEntity"]), len(entries))
+                for question, entry in zip(faq["mainEntity"], entries):
+                    self.assertEqual(question["@id"], path + "#" + entry.attrib["id"])
+                    self.assertEqual(question["name"], entry.findtext("summary"))
+                    answer = "\n\n".join("".join(p.itertext()) for p in entry.findall("p"))
+                    self.assertEqual(question["acceptedAnswer"], {"@type": "Answer", "text": answer})
+                for ref in ("index.md", "llms.txt"):
+                    self.assertIn(path + "#help", files[route + ref].decode())
+        for error in ("404.html", "en/404.html"):
+            self.assertNotIn(b"application/ld+json", files[error])
+
+    def test_metadata_keeps_escaped_text_inside_script(self):
+        html = ('<html lang="en"><head><title>Test</title><meta name="description" content="Test">'
+                '</head><section id="help"><h2>FAQ</h2><details id="q"><summary>What?</summary>'
+                '<p>A &amp; B &lt;/script&gt;&lt;script&gt;</p></details></section></html>')
+        output = with_metadata("en/index.html", html, site.SITE, site.REPO)
+        self.assertEqual(output.count("</script>"), 1)
+        faq = next(x for x in metadata(output)["@graph"] if x["@type"] == "FAQPage")
+        self.assertEqual(faq["mainEntity"][0]["acceptedAnswer"]["text"], "A & B </script><script>")
+
     def test_site_links_and_catalog(self):
         files = site.production()
         pages = {key: Links(data) for key, data in files.items() if key.endswith(".html")}

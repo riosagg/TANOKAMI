@@ -291,6 +291,7 @@ def references(site):
                "変化をグラフで確認できる無料のオープンソースソフトウェアです。ダッシュボードは日本語と英語に対応しています。")
     links = "".join(f"- [{title}]({site}{key}/)　{desc}\n" for key, (title, desc) in PAGES.items())
     links += f"- [ダッシュボードの使い方]({site}guide/#screens)\n"
+    links += f"- [よくある質問]({site}#help)\n"
     links += f"- [ソースコードと開発手順]({REPO})\n- [セキュリティ報告]({REPO}/blob/main/SECURITY.md)\n"
     intro = f"# TANOKAMI\n\n> {summary}\n\n"
     yield "llms.txt", intro + f"## 資料\n\n- [概要]({site}index.md)\n" + links
