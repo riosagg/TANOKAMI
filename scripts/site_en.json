@@ -130,6 +130,7 @@
   "子機とセンサーの電源を確認します。パソコンでLAN受信を有効にし、子機が同じネットワークの2.4 GHz帯につながっているか確かめます。機器同士の通信を制限するゲストWi-Fiでは受信できません。": "Check power to the node and sensor. Enable LAN access on the computer and connect the node to the 2.4 GHz band on the same network. Guest networks that isolate devices will block delivery.",
   "PCの電源を切っても測定できますか？": "Can a node keep measuring when the computer is off?",
   "子機とセンサーに電源を供給し続ければ測定できます。未送信の記録を保存できる子機なら、パソコンで受信を再開したときに、保存した分を順に送ります。子機の電源が切れていた間の値は復元できません。": "Yes, as long as the sensor and node have power. Nodes with local storage send queued readings in order when the receiver comes back online. There are no readings to recover for periods when the node had no power.",
+  "tooluuのプロジェクト": "A tooluu project",
   "GitHubでソースを見る": "Source on GitHub",
   "セキュリティの報告": "Report a security issue",
   "先頭に戻る ↑": "Back to top ↑",

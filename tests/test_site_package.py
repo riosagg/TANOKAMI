@@ -167,7 +167,9 @@ class SiteTests(unittest.TestCase):
             self.assertIn('<html lang="en">', en)
             self.assertIn(f'lang="en" href="/en/{path}">English</a>', ja)
             self.assertIn(f'lang="ja" href="/{path}">日本語</a>', en)
-            for page in (ja, en):
+            for page, label in ((ja, "tooluuのプロジェクト"), (en, "A tooluu project")):
+                footer = page.partition("<footer>")[2].partition("</footer>")[0]
+                self.assertIn(f'<a href="https://tooluu.co.uk/">{label}</a>', footer)
                 for lang, prefix in (("en", "en/"), ("ja", ""), ("x-default", "")):
                     self.assertIn(f'hreflang="{lang}" href="{site.SITE}{prefix}{path}"', page)
             self.assertIn(f'rel="canonical" href="{site.SITE}en/{path}"', en)
