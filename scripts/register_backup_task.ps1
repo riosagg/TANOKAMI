@@ -3,6 +3,7 @@
 #
 # 使い方:
 #   pwsh -File scripts/register_backup_task.ps1                    # 既定（毎日 03:00）
+#   pwsh -File scripts/register_backup_task.ps1 -Db "D:\Farm\data\tanokami.db" -Out "E:\Backups\Go" -DryRun
 #   pwsh -File scripts/register_backup_task.ps1 -At 02:30
 #   pwsh -File scripts/register_backup_task.ps1 -Unregister
 #
@@ -16,7 +17,8 @@ param(
     [int]$KeepMonthly = 0,
     [string]$Py = "",
     [switch]$Unregister,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [string]$Db = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -72,6 +74,7 @@ if ([string]::IsNullOrWhiteSpace($Py) -or -not (Test-Path $Py)) {
 }
 
 if ($Unregister) {
+    if ($DryRun) { Write-Host "[backup-task] 登録解除の対象は $TaskName です。変更はありません。"; exit 0 }
     $existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
     if (-not $existing) {
         Write-Host "[backup-task] タスク '$TaskName' は登録されていません。"
@@ -88,7 +91,18 @@ if (-not (Test-Path $script)) {
     exit 1
 }
 
-$arguments = "`"$script`" --out `"$Out`" --keep-daily $KeepDaily --keep-monthly $KeepMonthly --quiet"
+if ([string]::IsNullOrWhiteSpace($Db)) {
+    $Db = Join-Path $root "backend\data\tanokami.db"
+    Write-Host "[backup-task] -Db 未指定のため Python 版の既定 DB を対象にします。"
+}
+$Db = [IO.Path]::GetFullPath($Db, $PWD.Path)
+$Out = [IO.Path]::GetFullPath($Out, $PWD.Path)
+if ($Db -match '["\r\n]' -or $Out -match '["\r\n]') { throw "DB または保存先のパスを確認してください。" }
+if (-not (Test-Path -LiteralPath $Db -PathType Leaf)) {
+    if (-not $DryRun) { throw "対象 DB が見つかりません。-Db で既存のファイルを指定してください。" }
+    Write-Warning "対象 DB がまだありません。登録前にパスを確認してください。"
+}
+$arguments = "`"$script`" --db `"$Db`" --out `"$Out`" --keep-daily $KeepDaily --keep-monthly $KeepMonthly --quiet"
 
 Write-Host "[backup-task] タスク名 : $TaskName"
 Write-Host "[backup-task] 実行     : `"$Py`" $arguments"

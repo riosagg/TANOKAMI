@@ -18,8 +18,7 @@ func TestDashboardComparisonAndConsultation(t *testing.T) {
 	defer db.Close()
 	const now int64 = 1798012800000
 	s.Now = func() int64 { return now }
-	_, err := db.Exec(`CREATE TABLE sensor_reading_values(reading_id INTEGER, device_id TEXT,sensor_type TEXT, value REAL, measured_at INTEGER,model_config TEXT);
- INSERT INTO devices(device_id,display_id,interval_minutes) VALUES('soil-node-01','node-01',5),('soil-node-02','node-02',5);
+	_, err := db.Exec(` INSERT INTO devices(device_id,display_id,interval_minutes) VALUES('soil-node-01','node-01',5),('soil-node-02','node-02',5);
  INSERT INTO readings(device_id,schema_version,measured_at,received_at,soil_moisture_pct,soil_ph,sensor_ok) VALUES
  ('soil-node-01',1,?1-3600000,?1-3600000,88,7,1),
  ('soil-node-02',1,?1-7200000,?1-7200000,23,6,1),

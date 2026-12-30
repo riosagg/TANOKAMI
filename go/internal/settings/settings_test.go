@@ -18,7 +18,7 @@ import (
 func newTestService(t *testing.T) (*Service, *sql.DB) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "cache.db")
-	db, err := sql.Open("sqlite", "file:"+path)
+	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}

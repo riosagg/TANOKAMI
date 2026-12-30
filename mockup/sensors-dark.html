@@ -130,6 +130,7 @@
         <button type="button" class="pin-open" id="sensorOTA" hidden>Wi-Fiで更新<span aria-hidden="true">›</span></button>
         <button type="button" class="pin-open" id="sensorFirmware" hidden>USBでファームウェアを更新<span aria-hidden="true">›</span></button>
         <button type="button" class="pin-open" id="sensorPins" hidden>センサーの接続ピン<span aria-hidden="true">›</span></button>
+        <button type="button" class="pin-open" id="sensorHistory" hidden>センサー構成の履歴<span aria-hidden="true">›</span></button>
         <div class="cal-history" id="calHistoryBlock">
           <div class="cal-history-head">
             <h3>校正履歴<span class="cal-history-count" id="calHistoryCount">0件</span></h3>
@@ -410,6 +411,13 @@
   </form>
 </dialog>
 
+<dialog class="sensor-modal" id="sensorHistoryDialog" aria-labelledby="sensorHistoryTitle">
+  <div class="modal-head">
+    <div><h2 id="sensorHistoryTitle">センサー構成の履歴</h2><p id="sensorHistoryNode"></p></div>
+    <button class="modal-close" type="button" data-close aria-label="閉じる">×</button>
+  </div>
+  <div class="modal-body" id="sensorHistoryList" aria-live="polite"></div>
+</dialog>
 <dialog class="sensor-modal" id="calHistoryDialog" aria-labelledby="calHistoryTitle">
   <div class="modal-head">
     <div><h2 id="calHistoryTitle">校正履歴</h2><p id="calHistorySub">node-01 ・ 0件</p></div>

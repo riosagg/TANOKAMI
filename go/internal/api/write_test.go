@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -26,7 +27,8 @@ import (
 func newWriteServer(t *testing.T) (*Server, *sql.DB) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "write.db")
-	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
+	filename := url.URL{Path: path}
+	db, err := sql.Open("sqlite", "file:"+filename.EscapedPath()+"?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
@@ -55,7 +57,9 @@ func newWriteServer(t *testing.T) (*Server, *sql.DB) {
 			updated_at INTEGER, acknowledged_at INTEGER, resolved_at INTEGER,
 			note TEXT, auto_resolved INTEGER DEFAULT 0
 		);
-		CREATE TABLE sensor_parts (
+		CREATE TABLE sensor_reading_values(reading_id INTEGER, device_id TEXT,sensor_type TEXT, value REAL, measured_at INTEGER,model_config TEXT);
+		CREATE TABLE sensor_configs(id INTEGER PRIMARY KEY, device_id TEXT, effective_at INTEGER, roster_json TEXT);
+        CREATE TABLE sensor_parts (
     model_config TEXT,
 			device_id TEXT, sensor_type TEXT, depth TEXT, calibrated_at TEXT,
 			note TEXT, installed_at INTEGER, updated_at INTEGER,

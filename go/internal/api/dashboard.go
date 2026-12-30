@@ -29,25 +29,40 @@ func (s *Server) dashboardComparison(ctx context.Context, device store.Row) (map
 	}
 	previous := map[string]any{}
 	if len(rows) > 0 {
+		timeline, err := s.Store.SensorTimeline(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		blocked := timeline.UnsupportedAt(intVal(rows[0], "measured_at", 0))
 		for _, m := range config.Measurements {
+			if blocked[m.Key] {
+				continue
+			}
 			previous[m.Short] = rows[0][m.Key]
 		}
 	}
 	// Additional sensors may have been installed later or replaced. Never compare
 	// against another reader configuration, or silently substitute a soil register.
-	extras, err := s.Store.QueryRows(ctx, `SELECT p.sensor_type, v.value
+	extras, err := s.Store.QueryRows(ctx, `SELECT p.sensor_type, v.value,p.model_config
  FROM sensor_parts p LEFT JOIN sensor_reading_values v ON v.rowid=(
  SELECT x.rowid FROM sensor_reading_values x
  WHERE x.device_id=p.device_id AND x.sensor_type=p.sensor_type
  AND x.measured_at>=p.installed_at AND x.measured_at BETWEEN ? AND ?
- AND x.model_config=p.model_config
+ AND (p.model_config IS NULL OR x.model_config=p.model_config)
  ORDER BY abs(x.measured_at-?),x.reading_id DESC LIMIT 1)
- WHERE p.device_id=? AND p.model_config IS NOT NULL`, yesterday-radius, yesterday+radius, yesterday, id)
+ WHERE p.device_id=?`, yesterday-radius, yesterday+radius, yesterday, id)
 	if err != nil {
 		return nil, err
 	}
 	for _, row := range extras {
-		previous[strVal(row, "sensor_type")] = row["value"]
+		key := strVal(row, "sensor_type")
+		if _, fixed := previous[key]; fixed && row["value"] == nil && row["model_config"] == nil {
+			continue
+		}
+		previous[key] = row["value"]
+	}
+	for key := range store.UnsupportedSoil(extras) {
+		previous[config.LongToShort[key]] = nil
 	}
 	return map[string]any{"measured_at": timeutil.ISO(ms), "previous": previous}, nil
 }
@@ -93,7 +108,12 @@ func matchesDashboardSample(sample any, node map[string]any, fields []config.Mea
 	if len(shown) != len(fields) {
 		return false
 	}
+	times, _ := node["sensor_times"].(map[string]string)
+	stamps, _ := seen["sensor_times"].(map[string]any)
 	for _, field := range fields {
+		if stamps != nil && stringOf(stamps[field.Short]) != times[field.Short] {
+			return false
+		}
 		a, aOK := toFloat64(shown[field.Short])
 		b, bOK := toFloat64(actual[field.Key])
 		if !aOK || !bOK || a != b {

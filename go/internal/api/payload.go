@@ -108,6 +108,7 @@ func isoOrNil(ms int64, ok bool) any {
 
 // sensorEntry は搭載センサー1件の応答。
 type sensorEntry struct {
+	inferred    bool           // A display fallback is not a sensor registration.
 	ModelConfig string         `json:"modelConfig,omitempty"`
 	Reader      *config.Reader `json:"reader,omitempty"`
 	Source      string         `json:"source,omitempty"`
@@ -174,10 +175,11 @@ func (s *Server) nodePayload(ctx context.Context, device, row store.Row, openAle
 				continue
 			}
 			sensors = append(sensors, sensorEntry{
-				Type:  key,
-				Depth: depthText(device),
-				Cal:   calText(device),
-				Note:  "",
+				Type:     key,
+				inferred: true,
+				Depth:    depthText(device),
+				Cal:      calText(device),
+				Note:     "",
 			})
 		}
 	}

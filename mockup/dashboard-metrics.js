@@ -18,6 +18,12 @@ window.TanokamiDashboardMetrics = function (data, live) {
   catalog.set('ph',['pH','']);
   catalog.set('salt',['塩分','生値']);
   addTypes(data.sensorTypes || []);
+  function syncMeasurements(snapshot) {
+    for (const field of snapshot?.measurements || []) {
+      if (!soil.includes(field.id)) catalog.set(field.id,[field.name,field.unit]);
+    }
+  }
+  syncMeasurements(data);
 
   const byId = id => document.getElementById(id);
   const grid = byId('latestMetrics'), open = byId('editFavorites');
@@ -56,8 +62,11 @@ window.TanokamiDashboardMetrics = function (data, live) {
     const value = unsupported ? null : node.values?.[key];
     const number = !Number.isFinite(value) ? '—' :
       ['moist','temp','ph','salt'].includes(key) ? value.toFixed(1) : String(value);
-    const quality = unsupported ? '非対応' : number === '—' ? '未取得' :
+    let quality = unsupported ? '非対応' : number === '—' ? '未取得' :
       ['n','p','k','salt'].includes(key) ? 'EC由来の参考値' : key === 'ph' ? '参考値' : '未検証';
+    if (node.qualityWarnings?.[key] && !unsupported) {
+      quality = (quality === '未検証' ? '' : quality+'・') + node.qualityWarnings[key];
+    }
     const stamp = node.sensorTimes?.[key];
     const when = stamp ? new Date(stamp).toLocaleString(window.TANOKAMI_I18N?.locale || 'ja-JP', {
       month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'
@@ -106,6 +115,7 @@ window.TanokamiDashboardMetrics = function (data, live) {
     previous = {};
     ranges = {};
     const previousId = node?.id;
+    syncMeasurements(window.TANOKAMI_DATA);
     node = current;
     const sensors = (node?.sensors || []);
     const keys = new Set(sensors.map(s => s.type));
@@ -197,5 +207,7 @@ window.TanokamiDashboardMetrics = function (data, live) {
   return {update,
     compare: (values,bands) => { previous=values; ranges=bands; render(); },
     items: () => entries.filter(m=>!m.unsupported).map(m=>({...m,delta:delta(m)})),
-    csvRows: () => entries.map(m => [m.name,m.number,m.unit,m.unsupported?'—':previous[m.key]??'—',delta(m),m.quality])};
+    csvRows: () => entries.map(m => m.unsupported
+      ? [m.name,'',m.unit,'','',m.quality]
+      : [m.name,m.number,m.unit,previous[m.key]??'—',delta(m),m.quality])};
 };

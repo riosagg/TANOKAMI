@@ -10,10 +10,10 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strings"
 
 	"tanokami/internal/config"
 	"tanokami/internal/quality"
-	"tanokami/internal/store"
 	"tanokami/internal/timeutil"
 )
 
@@ -134,22 +134,18 @@ func (s *Server) handleDataJS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	extraRows, err := s.Store.QueryRows(r.Context(), `SELECT p.device_id, p.sensor_type, v.value, v.measured_at
-FROM sensor_parts AS p
-JOIN sensor_reading_values AS v ON v.rowid = (
-    SELECT x.rowid FROM sensor_reading_values AS x JOIN readings AS source ON source.id=x.reading_id AND COALESCE(source.schema_version,1)<>2
-    WHERE x.device_id = p.device_id AND x.sensor_type = p.sensor_type AND x.measured_at >= p.installed_at
-      AND (p.model_config IS NULL OR x.model_config = p.model_config)
-    ORDER BY x.measured_at DESC, x.reading_id DESC LIMIT 1
-)`)
+	extras, err := s.latestSensorReadings(r.Context())
 	if err != nil {
 		s.writeServerError(w, "追加の測定値を取得できません", err)
 		return
 	}
-	extras := map[string][]store.Row{}
-	for _, sample := range extraRows {
-		id := strVal(sample, "device_id")
-		extras[id] = append(extras[id], sample)
+	var fields []config.Measurement
+	if r.URL.Query().Get("catalog") == "1" {
+		fields, err = s.measurementCatalog(r.Context())
+		if err != nil {
+			s.writeServerError(w, "測定項目を取得できません", err)
+			return
+		}
 	}
 	latestMeasured := map[string]any{}
 	nodeOut := make([]map[string]any, 0, len(roster.devices))
@@ -182,36 +178,22 @@ JOIN sensor_reading_values AS v ON v.rowid = (
 			timeText = timeutil.TimeOnly(measuredMS)
 		}
 
-		values := shortValues(node["values"])
-		// Soil meters send all fixed columns even when the user enabled just
-		// a subset. Keep raw history intact, but do not present another output
-		// (including an unsupported salt register) as installed.
-		parts, _ := node["sensors"].([]sensorEntry)
-		installed := map[string]bool{}
-		selectiveSoil := false
-		for _, part := range parts {
-			installed[part.Type] = true
-			if part.Reader != nil && part.Reader.Method == "soil8" {
-				selectiveSoil = true
+		mergeSensorReadings(node, extras[id])
+		times := node["sensor_times"].(map[string]string)
+		raw := node["values"].(map[string]any)
+		values := shortValues(raw)
+		for _, m := range config.Measurements {
+			v, ok := raw[m.Key]
+			if !ok {
+				delete(values, m.Short)
+			} else if fields != nil || times[m.Short] != "" {
+				values[m.Short] = v
 			}
 		}
-		if selectiveSoil {
-			for _, key := range config.LongToShort {
-				if !installed[key] {
-					delete(values, key)
-				}
+		for key, v := range raw {
+			if short, ok := strings.CutPrefix(key, "sensor:"); ok {
+				values[short] = v
 			}
-		}
-		for _, part := range roster.parts[id] {
-			if strVal(part, "model_config") != "" {
-				delete(values, strVal(part, "sensor_type"))
-			}
-		}
-		times := map[string]string{}
-		for _, sample := range extras[id] {
-			key := strVal(sample, "sensor_type")
-			values[key] = sample["value"]
-			times[key] = timeutil.ISO(intVal(sample, "measured_at", 0))
 		}
 		entry := map[string]any{
 			"id":                        node["display_id"],
@@ -233,6 +215,18 @@ JOIN sensor_reading_values AS v ON v.rowid = (
 			"intervalSource":            node["interval_source"],
 			"configuredIntervalMinutes": node["configured_interval_minutes"],
 			"values":                    values,
+		}
+		if fields != nil {
+			flags := node["quality_flags"].(map[string]string)
+			labels := map[string]string{}
+			for _, m := range fields {
+				if flag := flags[m.Key]; values[m.Short] != nil && config.QualitySeverity[flag] > 2 {
+					labels[m.Short] = config.QualityFlagLabels[flag]
+				}
+			}
+			if len(labels) > 0 {
+				entry["qualityWarnings"] = labels
+			}
 		}
 		if len(times) > 0 {
 			entry["sensorTimes"] = times
@@ -265,6 +259,9 @@ JOIN sensor_reading_values AS v ON v.rowid = (
 		"nodes":       nodeOut,
 		"today":       timeutil.DateText(updatedMS),
 		"updated":     timeutil.DateTimeText(updatedMS),
+	}
+	if fields != nil {
+		payload["measurements"] = describeMeasurements(fields)
 	}
 	body, err := json.Marshal(pythonize(payload))
 	if err != nil {

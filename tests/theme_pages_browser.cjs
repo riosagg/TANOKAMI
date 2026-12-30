@@ -61,7 +61,7 @@ async function receiver(page) {
       case '/api/v1/health': return json({ok:true, readings:state.readings || 2});
       case '/api/v1/data.js':
         return route.fulfill({contentType: 'text/javascript', body: 'window.TANOKAMI_DATA = ' + JSON.stringify(data) + ';'});
-      case '/api/v1/history': return json({points: state.points, end_ms: url.searchParams.has('chart') ? 1796101200000 : undefined});
+      case '/api/v1/history': return json({points: state.points, measurements:state.measurements, end_ms: url.searchParams.has('chart') ? 1796101200000 : undefined});
       case '/api/v1/alerts': return json({alerts: state.alerts});
       case '/api/v1/nodes': return json({nodes: data.nodes.map(n => ({display_id: n.id, device_id: 'soil-' + n.id, bed: n.bed}))});
       case '/api/v1/sensor-types': return json({sensor_types: data.sensorTypes});
@@ -301,7 +301,7 @@ for (const theme of ['', '-dark']) {
     await receiver(page);
     const paths = {index:'data.js',devices:'data.js',sensors:'data.js',history:'nodes',alerts:'nodes',settings:'settings',llm:'llm/config'};
     for (const [name,path] of Object.entries(paths)) {
-      const api = '**/api/v1/'+path;
+      const api = '**/api/v1/'+path+(['history','index'].includes(name)?'?catalog=1':'');
       await page.route(api, r => r.fulfill({json:{}}));
       await page.goto(origin + '/' + file(name));
       await page.locator('#receiverError [role=alert]').waitFor();
@@ -546,6 +546,44 @@ for (const theme of ['', '-dark']) {
     assert.equal(state.writes.length, 1);
   });
 
+  test(file('history') + ' exports actual quality, custom units, zeros and missing intervals', async t => {
+    const page = await openPage(t);
+    const state = await receiver(page);
+    state.data.nodes = state.data.nodes.slice(0,1);
+    state.measurements = [
+      {key:'soil_moisture_pct',id:'moist',name:'土壌水分',unit:'%',decimals:1},
+      {key:'sensor:count',id:'count',name:'=試験<b>値</b>',unit:'kg',decimals:3},
+      {key:'sensor:illuminance',id:'illuminance',name:'照度',unit:'lx',decimals:3}
+    ];
+    Object.assign(state.points[0],{soil_moisture_pct:120,'sensor:count':-3.5,'sensor:illuminance':0,
+      quality:'out_of_range',quality_flags:{moist:'out_of_range',count:'unverified',illuminance:'unverified'}});
+    await page.goto(origin+'/'+file('history')+'?node=node-01');
+    await page.waitForSelector('#chartSettingsBtn:enabled');
+    await page.click('#chartSettingsBtn');
+    assert.equal(await page.locator('#metricChoices label b').count(),0);
+    assert.ok(await page.isEnabled('#metricChoices input[value="sensor:count"]'));
+    await page.keyboard.press('Escape');
+    for (const fmt of ['csv','json']) {
+      await page.click('[data-export]');
+      await page.check('input[name="histExportFormat"][value="'+fmt+'"]');
+      const down = page.waitForEvent('download',{timeout:20000});
+      await page.click('#histExportRun');
+      const text = fs.readFileSync(await (await down).path(),'utf8');
+      if (fmt==='csv') {
+        assert.ok(text.startsWith('\ufeff') && text.includes("'=試験<b>値</b> (kg)"));
+        assert.ok(text.includes('"out_of_range"') && text.includes('"-3.5"') && text.includes('"missing"'));
+        assert.equal(text.trim().split('\r\n').length,6);
+      } else {
+        const {records}=JSON.parse(text);
+        assert.equal(records[0].values.illuminance,0);
+        assert.equal(records[0].values.count,-3.5);
+        assert.equal(records[0].qualityFlags.moist,'out_of_range');
+        assert.equal(records[2].values.count,null);
+        assert.equal(records[2].quality,'missing');
+      }
+    }
+  });
+
   test(file('history') + ' compares six traces or rows and sends only visible measured values', async t => {
     const page = await openPage(t);
     const state = await receiver(page);
@@ -746,7 +784,7 @@ for (const theme of ['', '-dark']) {
     const submitted = [];
     const headers = () => ({'X-Tanokami-Management':mode,'X-Tanokami-Controls':controls,'X-Tanokami-Password':password});
     await page.route('**/api/v1/settings',r=>r.fulfill({json:state.settings, headers:headers()}));
-    await page.route('**/api/v1/data.js',r=>r.fulfill({body:'window.TANOKAMI_DATA = '+JSON.stringify(state.data)+';',headers:headers()}));
+    await page.route('**/api/v1/data.js*',r=>r.fulfill({body:'window.TANOKAMI_DATA = '+JSON.stringify(state.data)+';',headers:headers()}));
     await page.route('**/api/v1/{management,auth}/*',r=>{
       const request=r.request();
       const action=request.url().split('/').pop();

@@ -23,7 +23,7 @@ window.tanokamiWeatherTools = ({call,configure,dark,names,time,openCredit,region
     host.append(credit);
     if(id==='weatherapi') host.append(el('small','wx-warning',warn));
   };
-  const sensors = {
+  const soilFields = {
     soil_moisture_pct:['土壌水分','%'], soil_temperature_c:['地温','℃'],soil_ph:['pH（参考）',''],
     soil_ec_us_cm:['EC','µS/cm'],nitrogen_est_mg_kg:['窒素（参考）','mg/kg'],phosphorus_est_mg_kg:['リン（参考）','mg/kg'],
     potassium_est_mg_kg:['カリウム（参考）','mg/kg'],salt_est_raw:['塩分（参考）','']
@@ -182,7 +182,9 @@ window.tanokamiWeatherTools = ({call,configure,dark,names,time,openCredit,region
         controls.append(button('天気の設定',()=>settings(kind),'wx-main'));
         return;
       }
-      const {nodes}=await api('nodes');
+      const {nodes,measurements=[]}=await api('nodes?catalog=1');
+      const sensors={...soilFields};
+      for(const m of measurements)if(m.key.startsWith('sensor:'))sensors[m.key]=[m.name,m.unit];
       if(!dialog.open)return;
       if(!nodes?.length){notice('子機を登録してから利用できます。');return;}
       const place=el('div','wx-place-line',st.label+'　·　'+(st.provider==='open-meteo'?'Open-Meteo':'WeatherAPI.com'));
@@ -199,7 +201,7 @@ window.tanokamiWeatherTools = ({call,configure,dark,names,time,openCredit,region
           nitrogen_est_mg_kg:'n',phosphorus_est_mg_kg:'p',potassium_est_mg_kg:'k',salt_est_raw:'salt'};
         const selective=parts.some(p=>p.reader?.method==='soil8') ||
           ['moist','temp','ph','ec','n','p','k'].every(k=>installed.has(k));
-        return Object.keys(sensors).filter(k=>Number.isFinite(current?.values?.[k]) && (!selective||installed.has(keys[k])));
+        return Object.keys(sensors).filter(k=>Number.isFinite(current?.values?.[k]) && (!selective||installed.has(keys[k]??k.slice(7))));
       };
       if(kind==='history'){
         const metric=select(row,'測定項目',Object.fromEntries(Object.entries(sensors).map(([k,v])=>[k,v[0]])));
@@ -211,7 +213,7 @@ window.tanokamiWeatherTools = ({call,configure,dark,names,time,openCredit,region
           plot.replaceChildren();
           const hours=period.value==='7d'?168:24;
           const [d,history]=await Promise.all([timeline(st.version,period.value),
-            api('history?hours='+(hours+1)+'&interval='+step.value+'&device='+encodeURIComponent(node.value))]);
+            api('history?catalog=1&hours='+(hours+1)+'&interval='+step.value+'&device='+encodeURIComponent(node.value))]);
           if(!dialog.open)return;
           if(!d.count){source(plot,st.provider);throw Error(d.reason||'この期間の天気を取得できません。');}
           const title=d.kind==='past_model'?'過去のモデル推定':'地域の履歴';

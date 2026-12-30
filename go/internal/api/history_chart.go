@@ -43,7 +43,14 @@ func (s *Server) chartContext(ctx context.Context, input any, node string, metri
 		id = strVal(device, "device_id")
 		scope = "子機 " + strVal(device, "display_id")
 	}
-	data, err := s.bucketHistoryAt(ctx, int(hours), int(step), id, end)
+	fields, err := s.resolveMeasurements(ctx, metrics)
+	if err != nil {
+		return "測定項目を取得できません。", 500
+	}
+	if len(fields) != len(metrics) {
+		return invalid, 422
+	}
+	data, err := s.aggregateHistory(ctx, int(hours), int(step), id, end, fields)
 	if err != nil {
 		return "測定履歴を取得できません。", 500
 	}
@@ -67,7 +74,7 @@ func (s *Server) chartContext(ctx context.Context, input any, node string, metri
 	seen := map[string]bool{}
 	for _, key := range metrics {
 		var m config.Measurement
-		for _, field := range config.Measurements {
+		for _, field := range fields {
 			if field.Short == key {
 				m = field
 				break
@@ -89,6 +96,7 @@ func (s *Server) chartContext(ctx context.Context, input any, node string, metri
 		case unit != m.Unit:
 			return invalid, 422
 		}
+		worst := ""
 		var samples []trendPoint
 		var trend []string
 		sum, n := 0.0, 0
@@ -103,6 +111,7 @@ func (s *Server) chartContext(ctx context.Context, input any, node string, metri
 				if !ok || v != actual.(float64) {
 					return changed, 409
 				}
+				worst = worseFlag(worst, p["quality_flags"].(map[string]string)[key])
 				v = actual.(float64)*factor + offset
 				samples = append(samples, trendPoint{firstBucket + int64(i)*stepMS, v})
 				sum += v
@@ -122,7 +131,11 @@ func (s *Server) chartContext(ctx context.Context, input any, node string, metri
 		}
 		fmt.Fprintf(&out, "%s %s %s\n", m.Label, unit, strings.Join(trend, ","))
 		summary := describeTrendFor(samples, stepMS, unit, m.Scale*factor, report.english)
-		label := m.Label + "（" + measurementQuality(m) + "） "
+		note := measurementQuality(m)
+		if config.QualitySeverity[worst] > 2 {
+			note += "・" + config.QualityFlagLabels[worst]
+		}
+		label := m.Label + "（" + note + "） "
 		if report.english {
 			quality := "unverified"
 			if m.ECDereived {
@@ -130,7 +143,14 @@ func (s *Server) chartContext(ctx context.Context, input any, node string, metri
 			} else if m.ReferenceOK {
 				quality = "reference only"
 			}
-			label = chartEnglishNames[m.Short] + " (" + quality + ") "
+			name := chartEnglishNames[m.Short]
+			if name == "" {
+				name = m.Label
+			}
+			if config.QualitySeverity[worst] > 2 {
+				quality += ", " + strings.ReplaceAll(worst, "_", " ")
+			}
+			label = name + " (" + quality + ") "
 		}
 		line := label + summary.change
 		report.addPattern(summary.pattern)

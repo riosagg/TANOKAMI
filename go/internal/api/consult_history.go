@@ -58,7 +58,7 @@ func (s *Server) consultHistory(ctx context.Context, id string, fields []config.
 	for at := h.end - 24*consultHour; at < h.end; at += consultHour {
 		h.recent.bucket(at, len(fields))
 	}
-	err := s.Store.VisitReadingsBetween(ctx, h.start, h.end+1, id, func(row store.Row) error {
+	err := s.Store.VisitMeasurements(ctx, h.start, h.end+1, id, extendedFields(fields), func(row store.Row) error {
 		ms, ok := nsInt64(row, "measured_at")
 		if !ok {
 			return nil
@@ -152,7 +152,22 @@ func (s *Server) handleConsultHistory(w http.ResponseWriter, r *http.Request, id
 		s.writeDetailString(w, 422, "子機と分析期間（1〜90日）を指定してください。")
 		return
 	}
-	history, err := s.consultHistory(r.Context(), id, config.Measurements, days, s.now())
+	fields := config.Measurements
+	if r.URL.Query().Get("catalog") == "1" {
+		fields, err = s.measurementCatalog(r.Context())
+		if err != nil {
+			s.writeServerError(w, "測定項目を取得できません", err)
+			return
+		}
+		if wanted := r.URL.Query()["metric"]; len(wanted) > 0 {
+			fields = filterMeasurements(fields, wanted)
+			if len(fields) != len(wanted) {
+				s.writeDetailString(w, 422, "測定項目を確認してください。")
+				return
+			}
+		}
+	}
+	history, err := s.consultHistory(r.Context(), id, fields, days, s.now())
 	if err != nil {
 		s.writeServerError(w, "測定履歴を集計できません", err)
 		return

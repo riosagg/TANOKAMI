@@ -720,7 +720,11 @@ func (s *Server) handlePostLLMChat(w http.ResponseWriter, r *http.Request) {
 				s.writeServerError(w, "子機を取得できません", selectErr)
 				return
 			}
-			fields := selectedMeasurements(metrics)
+			fields, resolveErr := s.resolveMeasurements(ctx, metrics)
+			if resolveErr != nil {
+				s.writeServerError(w, "測定項目を取得できません", resolveErr)
+				return
+			}
 			block, _, err = s.latestSensorContext(ctx, nodes, fields)
 			if err == nil {
 				var history string
@@ -759,6 +763,9 @@ func (s *Server) handlePostLLMChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	systemPrompt := chatInstructions(settings, stringOf(dict["prompt"]), len(citations) > 0, sensorPeriod)
+	if truthyDefault(dict["use_sensors"], true) {
+		systemPrompt += measurementInstructions
+	}
 	if fromChart {
 		systemPrompt += consultContext + "\n" + chartInstructions
 	} else if consult != nil {

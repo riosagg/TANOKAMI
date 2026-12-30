@@ -258,7 +258,7 @@ func parsePayload(raw any) (parsedReading, error) {
 }
 
 // prepareReading は1件分を検証し、品質フラグまで確定させる（DB へはまだ書かない）。
-func (s *Server) prepareReading(ctx context.Context, raw any, catalog map[string]bool) (preparedReading, error) {
+func (s *Server) prepareReading(ctx context.Context, raw any, catalog map[string]bool, timelines map[string]store.SensorTimeline) (preparedReading, error) {
 	parsed, err := parsePayload(raw)
 	if err != nil {
 		return preparedReading{}, err
@@ -308,6 +308,28 @@ func (s *Server) prepareReading(ctx context.Context, raw any, catalog map[string
 				"device_id: %s は削除済みのため計測値を受け付けません。"+
 					"同じ device_id で POST /api/v1/devices すると復帰します。", parsed.DeviceID),
 		}
+	}
+
+	// A probe may send placeholders (including nonzero values) in unused registers.
+	// Apply the same per-device rule before quality, alerts and tagged copies.
+	timeline, known := timelines[parsed.DeviceID]
+	if !known {
+		timeline, err = s.Store.SensorTimeline(ctx, parsed.DeviceID)
+		if err != nil {
+			return preparedReading{}, err
+		}
+		timelines[parsed.DeviceID] = timeline
+	}
+	blocked := timeline.UnsupportedAt(parsed.MeasuredAt)
+	for key := range blocked {
+		if short, extra := strings.CutPrefix(key, "sensor:"); extra {
+			delete(parsed.SensorValues, short)
+			delete(parsed.ModelTags, short)
+			continue
+		}
+		parsed.Values[key] = nil
+		delete(parsed.DataQuality, key)
+		delete(parsed.ModelTags, config.LongToShort[key])
 	}
 
 	effectiveInterval := effectiveIntervalOf(device)

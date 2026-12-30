@@ -208,7 +208,7 @@ Wi-Fi 子機は RS485 / Modbus RTU、9600 bps、8N1、FC03 で次の8レジス�
 
 概要は `format`、`created`（UTC）、`farm`、`devices`（有効台数）、`readings`、`latest`（ミリ秒、未受信はnull）。保存済みの項目は `id`、`size`（バイト）、`safety` を含みます。確認は受信機ごとに直近1つです。競合、確認期限切れは409、アップロード超過は413、破損・互換性エラーは422、退避失敗は500です。
 
-ファイルは `TANOKAMI/1` のgzip圧縮した行単位JSONです。圧縮後256 MiBまで、展開後1 GiB未満、1行8 MiB未満。対象は[Windows導入手順](WINDOWS_SETUP.md#データ管理)に記載。外部ファイルのSQLを実行せず、受信機側で列と型を照合します。復元は書き込みを確保して退避した後、同一のSQLiteトランザクションで全件置換します。退避失敗、参照整合性違反、確認内容の変更があった場合は確定しません。
+ベータ3のバックアップは `TANOKAMI/2` のgzip圧縮した行単位JSONです。構成履歴を `sensor_configs` に含めます。旧形式 `TANOKAMI/1` の復元時はバックアップ内の登録内容を初期構成とし、復元先の構成履歴は引き継ぎません。旧版では新形式を復元できません。圧縮後256 MiBまで、展開後1 GiB未満、1行8 MiB未満。対象は[Windows導入手順](WINDOWS_SETUP.md#データ管理)に記載。外部ファイルのSQLを実行せず、受信機側で列と型を照合します。復元は書き込みを確保して退避した後、同一のSQLiteトランザクションで全件置換します。退避失敗、参照整合性違反、確認内容の変更があった場合は確定しません。
 
 ### Windowsでの新規子機セットアップ（Go版）
 
@@ -351,9 +351,9 @@ USB設定版のLoRa子機に対する `update-image` では、登録内容と `t
 {"device_id":"soil-node-01","sensor_values":{"illuminance":0,"air-temp":22.5,"air-rh":null}}
 ```
 
-子機が1件送信する際にヘッダー `X-Tanokami-Sensor-Config: 1` を付けると、成功応答の同名ヘッダーに `v1` と有効な項目がカンマ区切りで入る。現行ファームの追加項目は `illuminance`、`air-temp`、`air-rh`。I²Cの項目だけを搭載し土壌センサーがない構成では `no-soil` も返す。未設定は `v1`。設定は次の測定から有効で、ヘッダーのない旧受信機に接続した場合は直前の設定を維持する。
+子機が1件送信する際にヘッダー `X-Tanokami-Sensor-Config: 1` を付けると、成功応答の同名ヘッダーに `v1` と有効な項目がカンマ区切りで入る。この旧形式で指定できる追加項目は `illuminance`、`air-temp`、`air-rh`。I²Cの項目だけを搭載し土壌センサーがない構成では `no-soil` も返す。未設定は `v1`。設定は次の測定から有効で、ヘッダーのない旧受信機に接続した場合は直前の設定を維持する。
 
-`GET /api/v1/devices/{device_id}/sensor-values/{sensor_type}?limit=50` は追加項目の実測履歴を測定時刻の新しい順で返す。上限は1000件。応答は `{"readings":[{"measured_at":"2026-12-05T10:00:00+09:00","value":0}]}`。まだ測定がない場合は空配列。取り外した項目の履歴も参照できる。`/api/v1/data.js` は搭載後に測った最新の追加項目を `nodes[].values` に、その測定時刻を `sensorTimes` に含める。欠測は `null`、未受信はキーを省略する。追加項目の作物別しきい値やグラフは別途定義する。
+`GET /api/v1/devices/{device_id}/sensor-values/{sensor_type}?limit=50` は追加項目の実測履歴を測定時刻の新しい順で返す。上限は1000件。応答は `{"readings":[{"measured_at":"2026-12-05T10:00:00+09:00","value":0}]}`。まだ測定がない場合は空配列。取り外した項目の履歴も参照できる。`/api/v1/data.js` は搭載後に測った最新の追加項目を `nodes[].values` に、その測定時刻を `sensorTimes` に含める。欠測は `null`、未受信はキーを省略する。追加項目もGo版の履歴・書き出し・AI相談で扱う。独自項目を登録しても、読み取り方法や作物別のしきい値は自動で決まらない。
 
 ### 4.2 最新値（ダッシュボード用）
 
@@ -420,6 +420,40 @@ USB設定版のLoRa子機に対する `update-image` では、登録内容と `t
 ### 4.3 履歴（集計済みポイント）
 
 `GET /api/v1/history?hours=24&interval=60&device=soil-node-01`
+
+#### Go版の共通測定項目
+
+従来の応答形式を保つため、追加項目を含めるときは `catalog=1` を指定する。対象は組み込み59項目（土壌8項目を含む）と受信機に登録されている独自項目。実機での動作は未確認の項目が多い。Python比較版はこの拡張の対象外。
+
+| GET | 結果 |
+|---|---|
+| `/api/v1/nodes?catalog=1` | `measurements` に項目定義を追加。搭載中の追加項目の最新値は `nodes[].values` に列名で、測定時刻は `sensor_times` に項目IDで返す。設置前の値や履歴再送は最新値に使わない |
+| `/api/v1/data.js?catalog=1` | 項目定義を追加。`values` は表示用の丸めを行う前の値。`values` と `sensorTimes` は項目IDを使用。範囲外・通信異常などがあれば `qualityWarnings` に項目ごとの表示名を返す |
+| `/api/v1/history?catalog=1&hours=24&interval=15` | `measurements` と、時間枠ごとの平均・品質を返す。再送分も含む |
+| `/api/v1/history.csv?catalog=1` | 集計前の受信記録。先頭は `ts,device_id,quality`。続いて各項目の値（列名・表示名・単位）と `quality:項目ID` の組を定義順に並べる。欠測値は空欄 |
+
+項目定義は `id`（相談・センサー種別のキー）、`key`（履歴の列名）、`name`、`unit`、`decimals`、`reference`、`derived`。土壌用の列名は従来どおり。追加項目の列名は `sensor:` にIDを続ける。例えば照度の送信は `sensor_values.illuminance`、履歴は `points[i]["sensor:illuminance"]`、品質は `points[i].quality_flags.illuminance`。独自項目のIDが `count` でも、枠の受信件数 `count` と混ざらない。
+
+#### 土壌計の非対応項目（Go版）
+
+- `sensor_parts` に土壌水分、地温、EC、pH、N、P、K の7項目があり、塩分の登録がない子機では、塩分欄の値を除外する。`soil8` の読み取り設定または `soil-kit` の型番設定がある子機では、土壌8項目のうち登録した項目だけを使う。登録情報がない場合や、旧形式で一部の項目しか登録されていない場合には、値が0という理由で非対応と判定しない。
+- 新規受信時は品質判定と保存の前に非対応の値を `null` にする。既存の記録は書き換えない。受信時と読み出し時に、子機ごとに `measured_at` 以下で直近の構成を使う。再送時も同じ。測定時刻を採用できず受信時刻を使った場合はその時点の構成を使う。移行前の記録には移行時の構成を使い、それ以前の変更は推定しない。
+- 通常の履歴と `catalog=1` のどちらでも、平均や品質を計算する前に子機ごとに除外する。受信件数は変わらない。対応する子機の測定値が1つもなければ、履歴・JSONの値は `null`、履歴CSVの値は空欄、項目別の品質は `missing`。AI相談の集計にも含めない。単一子機の相談で対象期間に非対応の項目だけを指定すると422。変更前のグラフと再集計結果が異なる場合は409。
+- [回帰テスト](go/internal/api/soil_support_test.go)で、7項目の子機と塩分対応の子機を混ぜた集計、正当な0、過去の記録、新規受信、CSV、AI相談を確認する。
+
+#### 子機ごとの構成履歴（Go版）
+
+`GET /api/v1/devices/{device_id}/sensor-history` は200で `{"changes":[...]}` を返す。子機の表示IDも指定できる。不明な子機は404、履歴がない場合は空配列。認証は他の子機情報の取得と同じ。各要素は新しい順で、構成の適用開始時刻 `effective_at`（Unixミリ秒、移行前からの初期構成は0）、適用後の項目ID一覧 `sensors`、追加・取り外し・読み取り設定変更の項目ID一覧 `added`、`removed`、`changed` を含む。読み取り設定のトークンは返さない。
+
+登録の変更と履歴の保存は同じトランザクションで行う。一括登録は1回と数え、校正やメモだけの更新は含めない。同じミリ秒の変更は登録順で後の構成を使う。物理的に交換した日時は検出できない。交換に合わせて登録を変更すること。時系列の集計とグラフからの相談では、現在取り外されていても、測定当時の有効な値を使う。
+
+#### 集計の規則
+
+- 各項目を独立に集計する。有効な数値がなければ `null` と `missing`。0は有効。受信件数は項目数によって増えない。各項目と時間枠の品質は、それぞれ値がある記録の中で最も重いフラグ。追加項目は原則 `unverified`。`sensor_ok=false` または `CRC_ERROR` が記録された場合は `crc_error` とする。pHの参考値とN・P・K・塩分のEC由来の区分は項目定義にも残す。
+- 時間枠数と定義数の積が50万を超える集計は422。通常の履歴にも適用する点数制限は下記のとおり。
+- 画面の［時系列］→［書き出し］は、子機ごとに集計した時間枠をCSV・JSONに保存する。土壌8項目のほか、搭載中または対象期間に値がある登録項目を含む。グラフの選択数による制限はない。JSONの `records[].values` と `qualityFlags` は項目IDで参照する。［概要］のCSVは最新値と前日比較。
+
+#### 通常の履歴とグラフ
 
 Go版で `chart=1` を指定すると、通常の履歴に集計終了時刻 `end_ms`（Unixミリ秒）が加わる。測定履歴からAIに相談するときの再集計に使う。
 
@@ -619,6 +653,8 @@ Go 版はローカル接続に `provider: "unsloth"` を追加する。既定の
 
 - `GET /api/v1/llm/config?dashboard=1` は確認用の `dashboard_target` を追加する。値は `provider`、`model`、公開用の `endpoint`、受信PC内を表す `local`。有効な相談先がなければ `null`。
 - `POST /api/v1/llm/chat` で `dashboard_node` に1台の表示IDを指定する場合、取得した `dashboard_target`、空でない `metrics`、`question`、`use_sensors: true`、`use_rag` が必要。従来の `consultation` なしの要求では `use_rag: false` に限る。外部モデルでは `cloud_consent: true` も必要。設定の不一致は409、子機・項目・同意の不備は422。接続先はサーバーの保存設定から決める。
+- Go版の `metrics` は共通定義の `id` を使用する。例は `["moist","illuminance","my-meter"]`。最新値・期間集計・グラフ照合・天気を含む相談で同じ定義を使う。項目名・単位も送信されるため秘密情報を含めない。共通定義では名前・単位の改行や制御文字を空白に置き換え、各64文字まで使用する。受信機は画面の選択に合わせて記録を引き直す。未選択の測定値を送らず、名前や単位を指示として扱わない。
+- 相談画面のグラフは `GET /api/v1/history?device=node-01&analysis_days=7&catalog=1&metric=illuminance&metric=air-temp` のように `metric` を繰り返して指定できる。省略時は全定義。未知・重複は422。`dashboard_sample.sensor_times` を含めた場合は選択した項目の測定時刻も照合し、不一致は409。
 - Go版のグラフからの相談は `POST /api/v1/llm/chat` に `history_chart` を追加する。`dashboard_node` は子機の表示IDまたは空文字（圃場全体）、`metrics` は重複しない短縮キー1〜6個、`use_sensors: true`、`consultation` は必須。相談先と外部送信の同意は概要と同じ。`analysis_days`、`dashboard_sample`、天気の確認とは併用しない。
 - `history_chart` の `hours`、`interval_minutes`、`end_ms` は履歴応答と同じ整数。`series` は短縮キー別に表示した集計値の配列（単位変換前、欠測は `null`）、`units` は同じキー別に表示単位を指定する。標準単位のほか地温は °F、ECは mS/cm、pHは空文字を使用できる。5分刻みの先頭の記録なしの枠は最初の記録まで省略し、最低13枠は残す。全欠測なら省略しない。
 - 受信機は同じ終了時刻まで再集計し、画面の値と一致した項目だけを表示単位で最大48区間に要約する。終了時刻が未来または15分より前、照合不一致、全欠測は409、項目・単位・期間の不備は422。通常の履歴と同じ点数制限を適用する。
@@ -910,7 +946,7 @@ window.TANOKAMI_LIVE = true;
 
 ## 7. 初期機器（devices のシード）
 
-`field-data.js` と同じ 12 台を投入する（`display_id` 昇順＝受信一覧と同じ並び）。作物・区画・深さ・校正日・メモは `mockup/field-data.js` を正とする。
+Go版は既定で子機0台。新しい検証用DBで `TANOKAMI_SEED_DEMO=1` を明示した場合だけ、次のデモ用の12台を投入する（`display_id` 昇順＝受信一覧と同じ並び）。作物・区画・深さ・校正日・メモは `mockup/field-data.js` を正とする。
 
 | display_id | bed | block | crop | depth | 備考 |
 |---|---|---|---|---|---|
@@ -927,7 +963,7 @@ window.TANOKAMI_LIVE = true;
 | node-11 | C-3 | C | lettuce | 18 cm | |
 | node-12 | C-4 | C | lettuce | 18 cm | 全7項目 |
 
-シードは起動時に「devices が空なら投入」。計測値は入れない（`null` のまま）。デモ用の履歴は `tools/` のシーダで投入する。
+比較用Python版は初期化時に子機が未登録なら12台を投入する。どちらもこの初期登録では測定値を作らない。Go版でデモ設定を解除しても、すでに登録された子機は消えない。
 
 ---
 

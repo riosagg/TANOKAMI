@@ -64,9 +64,10 @@ func (s *Server) handlePostReadings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	catalog := make(map[string]bool)
+	timelines := make(map[string]store.SensorTimeline)
 	prepared := make([]preparedReading, 0, len(items))
 	for _, item := range items {
-		one, err := s.prepareReading(r.Context(), item, catalog)
+		one, err := s.prepareReading(r.Context(), item, catalog, timelines)
 		if err != nil {
 			s.writeValidation(w, err)
 			return

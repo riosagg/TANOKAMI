@@ -124,13 +124,20 @@ func (s *Server) sensorTrends(ctx context.Context, nodes []map[string]any, field
 	const day = 24 * hour
 	end := s.now()
 	var out strings.Builder
-	labels := make([]string, len(fields))
-	for i, m := range fields {
-		labels[i] = m.Label + "[" + m.Unit + "]"
-	}
-	fmt.Fprintf(&out, "\n\n## 測定履歴（日本時間、%sまで）\n列順: %s。括弧内は有効件数。空白期間は未観測。\n", timeutil.DateTimeText(end), strings.Join(labels, " | "))
+	fmt.Fprintf(&out, "\n\n## 測定履歴（日本時間、%sまで）\n括弧内は有効件数。空白期間は未観測。\n", timeutil.DateTimeText(end))
 	used := false
 	for _, node := range nodes {
+		fields, selectErr := s.historicalFields(ctx, node, fields, end-30*day, end)
+		if selectErr != nil {
+			return "", false, selectErr
+		}
+		if len(fields) == 0 {
+			continue
+		}
+		labels := make([]string, len(fields))
+		for i, m := range fields {
+			labels[i] = m.Label + "[" + m.Unit + "]"
+		}
 		var hours, days trendBuckets
 		overall := trendBucket{stats: make([]metricStats, len(fields))}
 		var last, gapStart, gapEnd int64
@@ -138,7 +145,7 @@ func (s *Server) sensorTrends(ctx context.Context, nodes []map[string]any, field
 		if id == "" {
 			continue
 		}
-		err := s.Store.VisitReadingsBetween(ctx, end-30*day, end+1, id, func(row store.Row) error {
+		err := s.Store.VisitMeasurements(ctx, end-30*day, end+1, id, extendedFields(fields), func(row store.Row) error {
 			ms, ok := nsInt64(row, "measured_at")
 			if !ok {
 				return nil
@@ -171,7 +178,7 @@ func (s *Server) sensorTrends(ctx context.Context, nodes []map[string]any, field
 			return "", false, err
 		}
 		coverage, comparable := observationRange(overall.stats, fields)
-		fmt.Fprintf(&out, "\n%s %s\n", strVal(node, "display_id"), coverage)
+		fmt.Fprintf(&out, "\n%s %s\n列順: %s\n", strVal(node, "display_id"), coverage, strings.Join(labels, " | "))
 		if !comparable {
 			continue
 		}

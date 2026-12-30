@@ -134,6 +134,8 @@ go/internal/api/management.go
 go/internal/api/management_test.go
 go/internal/api/management_windows.go
 go/internal/api/management_windows_test.go
+go/internal/api/measurement_catalog.go
+go/internal/api/measurement_catalog_test.go
 go/internal/api/meta.go
 go/internal/api/models.go
 go/internal/api/ota.go
@@ -169,6 +171,7 @@ go/internal/api/serial_linux_test.go
 go/internal/api/serial_unix.go
 go/internal/api/serial_windows.go
 go/internal/api/settings_write.go
+go/internal/api/soil_support_test.go
 go/internal/api/trend_summary.go
 go/internal/api/trend_summary_test.go
 go/internal/api/usb.go
@@ -229,6 +232,9 @@ go/internal/store/readers.go
 go/internal/store/register_map.go
 go/internal/store/schema.go
 go/internal/store/schema_test.go
+go/internal/store/sensor_history.go
+go/internal/store/sensor_history_test.go
+go/internal/store/soil_support.go
 go/internal/store/store.go
 go/internal/store/store_test.go
 go/internal/store/upgrade.go

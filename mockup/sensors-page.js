@@ -285,6 +285,11 @@
       otaButton.hidden=false;
       otaButton.onclick=()=>window.openWifiUpdate(n.id);
     }
+    const historyButton = document.getElementById('sensorHistory');
+    if (historyButton && window.TANOKAMI_LIVE) {
+      historyButton.hidden=false;
+      historyButton.onclick=()=>openSensorHistory(n.id);
+    }
     const pinButton = document.getElementById('sensorPins');
     if (pinButton && window.TANOKAMI_LIVE && window.openSensorPins) {
       pinButton.hidden=false;
@@ -792,6 +797,51 @@
     updateCalPreview();
     document.getElementById('calDialog').showModal();
   }
+  async function openSensorHistory(id) {
+    const dialog=document.getElementById('sensorHistoryDialog');
+    const list=document.getElementById('sensorHistoryList');
+    const controller=new AbortController();
+    dialog.addEventListener('close',()=>controller.abort(),{once:true});
+    document.getElementById('sensorHistoryNode').textContent=id;
+    list.textContent='構成履歴を読み込んでいます…';
+    dialog.showModal();
+    try {
+      const data=await window.tanokamiRequest('GET','api/v1/devices/'+encodeURIComponent(id)+'/sensor-history',undefined,12000,controller.signal);
+      if (controller.signal.aborted) return;
+      const fragment=document.createDocumentFragment();
+      function add(parent,tag,css,text) {
+        const el=document.createElement(tag);
+        el.className=css;
+        el.textContent=text;
+        parent.appendChild(el);
+        return el;
+      }
+      for (const change of data.changes) {
+        const row=add(fragment,'section','cal-log','');
+        const head=add(row,'div','cal-log-head','');
+        const at=change.effective_at;
+        const date=at ? new Date(at).toLocaleString('sv-SE',{timeZone:'Asia/Tokyo'})+' JST' : '移行時の構成';
+        add(head,'strong','',date);
+        function group(title,items) {
+          const line=add(row,'div','cal-log-types','');
+          add(line,'span','',title);
+          const names=add(line,'span','config-names','');
+          if (!items.length) names.textContent='搭載項目なし';
+          items.forEach(key=>add(names,'span','',typeByKey(key)?.name || key));
+        }
+        if (at && change.added.length) group('追加した項目',change.added);
+        if (change.removed.length) group('取り外した項目',change.removed);
+        if (change.changed.length) group('読み取り設定を変更した項目',change.changed);
+        if (!at || change.removed.length || change.changed.length || change.added.length!==change.sensors.length)
+          group('この時点の構成',change.sensors);
+      }
+      list.replaceChildren(fragment);
+      if (!data.changes.length) list.textContent='この子機には構成履歴がありません。';
+    } catch (_) {
+      if (!controller.signal.aborted) list.textContent='構成履歴を取得できません。もう一度開いてください。';
+    }
+  }
+
   function openCalHistoryDialog() {
     var n = nodeById(selectedId);
     if (!n) return;

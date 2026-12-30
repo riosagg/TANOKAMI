@@ -115,6 +115,7 @@ func (s *Server) Mux() *http.ServeMux {
 	mux.HandleFunc("GET /api/v1/devices", s.handleDevices)
 	mux.HandleFunc("GET /api/v1/readings", s.handleReadings)
 	mux.HandleFunc("GET /api/v1/readings/latest", s.handleReadingsLatest)
+	mux.HandleFunc("GET /api/v1/devices/{device_id}/sensor-history", s.handleSensorHistory)
 	mux.HandleFunc("GET /api/v1/devices/{device_id}/sensor-values/{sensor_type}", s.handleSensorValues)
 	mux.HandleFunc("GET /api/v1/sensor-models", s.handleModels)
 	mux.HandleFunc("PUT /api/v1/devices/{device_id}/models/{model}", s.handleDeviceModel)

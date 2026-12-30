@@ -161,7 +161,7 @@ window.TanokamiConsult = () => {
   });
   const checked=()=>all('#measures input:checked').map(input=>input.value);
   function update(node,items) {
-    const available=items.filter(m=>Object.hasOwn(fields,m.key)&&Number.isFinite(node?.values[m.key])&&!node.sensorTimes?.[m.key]);
+    const available=items.filter(m=>!m.unsupported&&Number.isFinite(node?.values[m.key]));
     const defaults=available.filter(m=>['moist','temp','ph'].includes(m.key));
     const chosen=defaults.length?defaults:available.slice(0,3);
     current={node,available:[...chosen,...available.filter(item=>!chosen.includes(item))],chosen};
@@ -181,7 +181,7 @@ window.TanokamiConsult = () => {
     if(session?.general||session?.chart)return;
     if(session && (node?.id!==session.node.id || node.time!==session.node.time || node.crop!==session.node.crop ||
       node.status!==session.node.status || node.cropLabel!==session.node.cropLabel ||
-      session.available.some(item=>!available.some(next=>next.key===item.key)||node.values[item.key]!==session.node.values[item.key]))){
+      session.available.some(item=>!available.some(next=>next.key===item.key)||node.values[item.key]!==session.node.values[item.key]||node.sensorTimes?.[item.key]!==session.node.sensorTimes?.[item.key]))){
       session.changed=true;
       validate();
     }else if(session&&!session.changed){
@@ -241,8 +241,9 @@ window.TanokamiConsult = () => {
     }
     if(!issue&&!question.value.trim())issue='質問を入力してください。';
     if(en && !issue) {
-      $('#hint').textContent=session.chart ? t(session.period)+' · '+t(session.step)+' intervals. Sends trends for '+keys.length+' metrics in up to 48 intervals.'
-        : keys.length ? 'Sends the latest values and trends for '+keys.length+' metrics, node ID, crop and checks.'
+      const count=keys.length+(keys.length===1?' metric':' metrics');
+      $('#hint').textContent=session.chart ? t(session.period)+' · '+t(session.step)+' intervals. Sends trends for '+count+' in up to 48 intervals.'
+        : keys.length ? 'Sends the latest values and trends for '+count+', node ID, crop and checks.'
         : session.general ? '' : 'No new readings will be sent.';
     } else $('#hint').textContent=issue||(session.chart?session.period+'・'+session.step+'ごと、選択した'+keys.length+'項目の推移を最大48区間に集計して送信':!keys.length?(session.general?'':'新しい測定値は送信しません。'):'最新値と推移（'+keys.length+'項目）、子機ID、作物名、判定結果を送信');
     $('#hint').classList.toggle('issue',!!issue);
@@ -292,7 +293,12 @@ window.TanokamiConsult = () => {
       input.checked=session.chosen.includes(item);
       input.setAttribute('aria-label',readingLabel(item));
       row.querySelector('.measureTitle').append(item.name);
-      row.title=item.name+'　'+item.quality;
+      row.title=[item.name,item.quality,item.when].filter(Boolean).join('　');
+      if(item.when){
+        const time=document.createElement('small');
+        time.textContent=item.when;
+        row.querySelector('.measureTitle').append(time);
+      }
       const unit=document.createElement('small');
       unit.textContent=item.unit;
       row.querySelector('.val').append(item.number,unit);
@@ -397,7 +403,9 @@ window.TanokamiConsult = () => {
   async function history(view,days) {
     const token=view.fetch=new AbortController();
     try{
-      const data=await window.tanokamiRequest('GET','api/v1/history?analysis_days='+days+'&device='+encodeURIComponent(view.node.id),null,15000,token.signal);
+      const params=new URLSearchParams({catalog:'1',analysis_days:days,device:view.node.id});
+      for(const m of view.available)params.append('metric',m.key);
+      const data=await window.tanokamiRequest('GET','api/v1/history?'+params,null,15000,token.signal);
       if(view!==session||token.signal.aborted)return;
       if(data.analysis_days!==days||!view.available.every(m=>Array.isArray(data.series?.[m.key]?.values)))throw Error();
       view.report=data;
@@ -552,7 +560,9 @@ window.TanokamiConsult = () => {
       payload.analysis_days=view.days;
       payload.analysis_end_ms=view.report.end_ms;
       payload.dashboard_sample={time:view.node.time,crop:view.node.cropLabel||'',
-      values:Object.fromEntries(payload.metrics.map(k=>[k,view.node.values[k]]))};
+        values:Object.fromEntries(metrics.map(k=>[k,view.node.values[k]]))};
+      const stamped=metrics.filter(k=>view.node.sensorTimes?.[k]);
+      if(stamped.length)payload.dashboard_sample.sensor_times=Object.fromEntries(stamped.map(k=>[k,view.node.sensorTimes[k]]));
     }
     pending=true;
     mode(false);
@@ -584,7 +594,7 @@ window.TanokamiConsult = () => {
     if(dialog.open && !session?.chart && window.TanokamiWeatherConsult) $('.weatherChoice').hidden=false;
   },{once:true});
   $('.weatherChoice').onclick=()=>{
-    const context={consultation:library.snapshot(),analysisDays:session.general?undefined:session.days,automatic:!session.general&&period.value==='auto',node:session.node.id,question:question.value.trim(),metrics:checked().map(k=>fields[k])};
+    const context={consultation:library.snapshot(),analysisDays:session.general?undefined:session.days,automatic:!session.general&&period.value==='auto',node:session.node.id,question:question.value.trim(),metrics:checked().map(k=>Object.hasOwn(fields,k)?fields[k]:'sensor:'+k)};
     window.TanokamiWeatherConsult(context);
   };
   $('#back').onclick=()=>{

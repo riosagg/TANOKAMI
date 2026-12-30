@@ -19,7 +19,7 @@ import (
 func newAlertStore(t *testing.T) (*Store, *sql.DB) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "alert.db")
-	db, err := sql.Open("sqlite", "file:"+path)
+	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}

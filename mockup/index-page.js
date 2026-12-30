@@ -1030,7 +1030,7 @@
     var csvSafe = function (cell) {
       var text = String(cell);
       if (!text) return text;
-      if ('=+-@\t\r\n'.indexOf(text.charAt(0)) === -1) return text;
+      if (!/^[\t\r\n]|^\s*[=+@-]/.test(text)) return text;
       if (!isNaN(Number(text))) return text;
       return "'" + text;
     };

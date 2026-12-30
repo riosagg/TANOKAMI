@@ -81,9 +81,9 @@ func TestInitSchemaFromEmpty(t *testing.T) {
 		t.Fatalf("InitSchema: %v", err)
 	}
 
-	// 共通の17テーブルに、Go 版の device_pins を加える。
-	if got := tableCount(t, st); got != 18 {
-		t.Fatalf("テーブル数 = %d, want 18", got)
+	// 共通の17テーブルに、Go 版の device_pins と sensor_configs を加える。
+	if got := tableCount(t, st); got != 19 {
+		t.Fatalf("テーブル数 = %d, want 19", got)
 	}
 	has, err = st.HasSchema(ctx)
 	if err != nil || !has {
@@ -289,7 +289,7 @@ func TestInitSchemaDisablesDemoSeed(t *testing.T) {
 // TestInitSchemaExistingDBWithMissingColumn は既存 DB に足りない列を足すことを確認する。
 func TestInitSchemaExistingDBWithMissingColumn(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "old.db")
-	db, err := sql.Open("sqlite", "file:"+path)
+	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}

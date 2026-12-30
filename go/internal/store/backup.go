@@ -22,11 +22,12 @@ import (
 var backupTables = []string{
 	"farm_settings", "crop_profiles", "alert_settings", "sensor_types", "register_map_presets",
 	"devices", "device_pins", "sensor_parts", "calibrations", "register_maps", "register_map_config",
-	"readings", "sensor_reading_values", "alerts", "alert_events",
+	"readings", "sensor_reading_values", "alerts", "alert_events", "sensor_configs",
 }
 
 const BackupLimit = 256 << 20
-const archiveFormat = "TANOKAMI/1"
+const archiveFormat = "TANOKAMI/2"
+const legacyArchiveFormat = "TANOKAMI/1"
 
 var ErrBackup = errors.New("invalid backup")
 var ErrSafety = errors.New("could not save current data")
@@ -172,7 +173,7 @@ func BackupHeader(r io.Reader) (BackupInfo, error) {
 		return b, ErrBackup
 	}
 	defer gz.Close()
-	if json.NewDecoder(io.LimitReader(gz, 1<<20)).Decode(&b) != nil || b.Format != archiveFormat || b.Created.IsZero() || b.Readings < 0 || b.Devices < 0 {
+	if json.NewDecoder(io.LimitReader(gz, 1<<20)).Decode(&b) != nil || (b.Format != archiveFormat && b.Format != legacyArchiveFormat) || b.Created.IsZero() || b.Readings < 0 || b.Devices < 0 {
 		return b, ErrBackup
 	}
 	return b, nil
@@ -252,6 +253,17 @@ func loadSection(ctx context.Context, tx *sql.Tx, scan *bufio.Scanner, table str
 		if err != nil {
 			return err
 		}
+		if table == "sensor_configs" {
+			var roster SoilRoster
+			for i, name := range cols {
+				if name == "roster_json" {
+					text, ok := row[i].(string)
+					if !ok || json.Unmarshal([]byte(text), &roster) != nil || roster == nil {
+						return ErrBackup
+					}
+				}
+			}
+		}
 		if apply {
 			if _, err = stmt.ExecContext(ctx, row...); err != nil {
 				return fmt.Errorf("%w: %w", ErrBackup, err)
@@ -271,7 +283,7 @@ func readArchive(ctx context.Context, tx *sql.Tx, r io.Reader, apply bool) (Back
 	limit := &io.LimitedReader{R: gz, N: 1 << 30}
 	scan := bufio.NewScanner(limit)
 	scan.Buffer(make([]byte, 65536), 8<<20)
-	if !scan.Scan() || json.Unmarshal(scan.Bytes(), &b) != nil || b.Format != archiveFormat || b.Created.IsZero() ||
+	if !scan.Scan() || json.Unmarshal(scan.Bytes(), &b) != nil || (b.Format != archiveFormat && b.Format != legacyArchiveFormat) || b.Created.IsZero() ||
 		b.Devices < 0 || b.Readings < 0 || (b.Readings == 0) != (b.Latest == nil) {
 		return b, ErrBackup
 	}
@@ -283,6 +295,9 @@ func readArchive(ctx context.Context, tx *sql.Tx, r io.Reader, apply bool) (Back
 		}
 	}
 	for _, table := range backupTables {
+		if table == "sensor_configs" && b.Format == legacyArchiveFormat {
+			continue
+		}
 		if err = loadSection(ctx, tx, scan, table, apply, b); err != nil {
 			return b, err
 		}
@@ -292,6 +307,9 @@ func readArchive(ctx context.Context, tx *sql.Tx, r io.Reader, apply bool) (Back
 		return b, ErrBackup
 	}
 	if apply {
+		if err = baselineConfigs(ctx, tx); err != nil {
+			return b, err
+		}
 		actual, err := summary(ctx, tx)
 		if err != nil {
 			return b, err

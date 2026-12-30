@@ -1,5 +1,15 @@
 // Offline UI catalogue. Keys are the Japanese source phrases.
 window.TANOKAMI_EN = Object.freeze({
+  "センサー構成の履歴": "Sensor configuration history",
+  "移行時の構成": "Configuration at migration",
+  "構成履歴を読み込んでいます…": "Loading sensor history…",
+  "この子機には構成履歴がありません。": "No configuration history for this node.",
+  "構成履歴を取得できません。もう一度開いてください。": "Unable to load sensor history. Close and reopen this window.",
+  "追加した項目": "Added",
+  "取り外した項目": "Removed",
+  "読み取り設定を変更した項目": "Reader changed",
+  "この時点の構成": "Configuration at this point",
+  "搭載項目なし": "No sensors installed",
   "TANOKAMI 圃場モニタ": "TANOKAMI Field Monitor",
   "CSV出力": "Export CSV",
   "天気": "Weather",
@@ -2561,6 +2571,7 @@ window.TANOKAMI_EN = Object.freeze({
   "電池残量の低下": "Low battery",
   "校正期限の超過": "Calibration overdue",
   "電池残量が低下しています。交換時期を計画してください。": "Battery low. Plan a replacement.",
+  "範囲外": "Out of range",
   "CRC異常": "CRC error",
   "電池低下": "Low battery",
   "古いデータ": "Stale data",

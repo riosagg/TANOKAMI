@@ -139,6 +139,14 @@ CREATE TABLE IF NOT EXISTS sensor_parts (
     FOREIGN KEY (device_id) REFERENCES devices (device_id)
 );
 
+CREATE TABLE IF NOT EXISTS sensor_configs (
+    id           INTEGER PRIMARY KEY,
+    device_id    TEXT NOT NULL REFERENCES devices(device_id),
+    effective_at INTEGER NOT NULL CHECK (effective_at >= 0),
+    roster_json  TEXT NOT NULL CHECK (json_valid(roster_json) AND json_type(roster_json)='object')
+);
+CREATE INDEX IF NOT EXISTS idx_sensor_config_time ON sensor_configs(device_id,effective_at,id);
+
 CREATE TABLE IF NOT EXISTS calibrations (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     device_id   TEXT NOT NULL,
@@ -333,6 +341,9 @@ func (s *Store) initSchema(ctx context.Context, seedDemo bool) error {
 		if err := seed(ctx, tx); err != nil {
 			return err
 		}
+	}
+	if err := baselineConfigs(ctx, tx); err != nil {
+		return err
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("初期化を確定できません: %w", err)

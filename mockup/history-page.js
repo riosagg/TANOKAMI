@@ -61,7 +61,7 @@
   };
   var current = location.protocol === 'file:' ? '7d' : '24h';
   var LIVE_RANGE = TrendView.ranges;
-  var LIVE_COL = { moisture: 'soil_moisture_pct', temp: 'soil_temperature_c', ph: 'soil_ph', ec: 'soil_ec_us_cm', n: 'nitrogen_est_mg_kg', p: 'phosphorus_est_mg_kg', k: 'potassium_est_mg_kg' };
+  var LIVE_COL = { moisture: 'soil_moisture_pct', temp: 'soil_temperature_c', ph: 'soil_ph', ec: 'soil_ec_us_cm', n: 'nitrogen_est_mg_kg', p: 'phosphorus_est_mg_kg', k: 'potassium_est_mg_kg', salt: 'salt_est_raw' };
   var live = { on: false, nodes: [], ranges: {}, today: '', updated: '', lastAt: 0, primary: null };
 
   function tsParts(ts) {
@@ -100,14 +100,16 @@
     var r = live.ranges[key];
     if (!r || !r.series || !r.series.moisture || !r.series.moisture.length) return '—';
     if ((LIVE_RANGE[key] || {}).hours > 168) return '—';
+    var channels = chartState.slots.filter(slot => slot.visible).map(slot => r.series[slot.key]).filter(Boolean);
+    if (!channels.length) return '—';
     var s = r.series.moisture;
     var start = -1;
     for (var i = 0; i < s.length; i += 1) {
-      if (s[i] !== null || r.series.temp[i] !== null || r.series.ph[i] !== null || r.series.ec[i] !== null) { start = i; break; }
+      if (channels.some(values => values[i] != null)) { start = i; break; }
     }
     if (start < 0) return '—';
-    var seg = s.slice(start);
-    var miss = seg.filter(function (v) { return v === null || v === undefined; }).length;
+    var seg = channels.flatMap(values => values.slice(start));
+    var miss = seg.filter(v => v == null).length;
     return ((miss / seg.length) * 100).toFixed(1);
   }
   var intervalSelect = document.getElementById('chartInterval');
@@ -132,8 +134,8 @@
     var minutes = TrendView.interval(intervalSelect, key);
     var device = envState.scope === 'node' ? '&device=' + encodeURIComponent(envState.node) : '';
     function history(hours, step) {
-      return liveFetchJson('api/v1/history?hours=' + hours + '&interval=' + step + device + '&chart=1')
-        .then(json => ({points:TrendView.visiblePoints(json.points || [], step), end:json.end_ms}));
+      return liveFetchJson('api/v1/history?hours=' + hours + '&interval=' + step + device + '&chart=1&catalog=1')
+        .then(json => ({points:TrendView.visiblePoints(json.points || [], step), end:json.end_ms, measurements:json.measurements}));
     }
     // 前日比較は表示中の子機と揃え、間隔変更で別の子機の値を混ぜない。
     live.pending = live.nodes.length > 0;
@@ -147,6 +149,7 @@
     var day = key === '24h' ? null : history(24, dayStep).catch(function () { return []; });
     return Promise.all([history(cfg.hours, minutes), day]).then(function (results) {
       if (request !== historyRequest) return;
+      registerMeasurements(results[0].measurements);
       if (day) liveRangesFromPoints('24h', results[1].points || [], dayStep);
       liveRangesFromPoints(key, results[0].points, minutes);
       live.ranges[key].end = results[0].end;
@@ -186,7 +189,7 @@
     if (notes) notes.textContent = '表示値はAPIの受信データ（SQLite）を集計。灌水・施肥の自動判断には使用しません。';
   }
   function liveRangesFromPoints(key, points, minutes) {
-    var series = { moisture: [], temp: [], ph: [], ec: [], n: [], p: [], k: [] };
+    var series = Object.fromEntries(Object.keys(LIVE_COL).map(key => [key,[]]));
     points.forEach(function (p) {
       Object.keys(series).forEach(function (mk) {
         var v = p[LIVE_COL[mk]];
@@ -235,7 +238,8 @@
   }
 
   function bootLive() {
-    liveFetchJson('api/v1/nodes').then(function (nj) {
+    liveFetchJson('api/v1/nodes?catalog=1').then(function (nj) {
+      registerMeasurements(nj.measurements);
       if (!Array.isArray(nj.nodes)) throw new Error('nodes');
       var nodes = nj.nodes.filter(function (n) { return liveNodeId(n); });
       live.nodes = nodes;
@@ -536,7 +540,7 @@
   // セキュリティレビュー指摘9: 表計算ソフトの数式インジェクションを防ぐ。
   function histCsvSafe(text) {
     if (!text) return text;
-    if ('=+-@\t\r\n'.indexOf(String(text).charAt(0)) === -1) return text;
+    if (!/^[\t\r\n]|^\s*[=+@-]/.test(text)) return text;
     if (!isNaN(Number(text))) return text;
     return "'" + text;
   }
@@ -704,7 +708,7 @@
   }
   function envNum(metric, value) {
     if (value === null || value === undefined) return '—';
-    return metric.dec ? value.toFixed(metric.dec) : String(Math.round(value));
+    return metric.id ? String(Number(value.toFixed(metric.dec))) : metric.dec ? value.toFixed(metric.dec) : String(Math.round(value));
   }
   function envDelta(cur, prev, dec) {
     if (cur === null || prev === null) return '—';
@@ -735,15 +739,22 @@
     if (min === max) { min -= 1; max += 1; }
     var w = 100, h = 24, p = 3;
     var points = values.map(function (v, i) {
-      if (v === null || v === undefined) return null;
+      if (v === null || v === undefined) return '';
       var x = p + (i / (values.length - 1)) * (w - p * 2);
       var y = h - p - ((v - min) / (max - min)) * (h - p * 2);
-      return x.toFixed(1) + ',' + y.toFixed(1);
-    }).filter(Boolean).join(' ');
-    return '<svg class="env-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + points + '" fill="none" stroke="var(--sage)" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+      const start = values[i-1] == null;
+      return (start?'M':'L') + x.toFixed(1) + ',' + y.toFixed(1) + (start && values[i+1]==null?'h0':'');
+    }).join(' ');
+    return '<svg class="env-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="' + points + '" fill="none" stroke="var(--sage)" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
   }
   function envQuality(metricKey, scope) {
-    if (envIsMissing(metricKey, scope)) return '<span class="qchip env-qchip none">未搭載</span>';
+    if (envIsMissing(metricKey, scope)) return '<span class="qchip env-qchip none">'+(live.on?'記録なし':'未搭載')+'</span>';
+    if (live.on) {
+      const node = scope==='node' ? live.nodes.find(n=>liveNodeId(n)===envState.node) : live.primary;
+      const flag = node?.quality_flags?.[LIVE_COL[metricKey]];
+      const warning = {crc_error:'CRC異常',out_of_range:'範囲外',stale:'古いデータ',low_battery:'電池低下',calibration_expired:'校正期限切れ'}[flag];
+      if (warning) return '<span class="qchip env-qchip ref">'+esc(warning)+'</span>';
+    }
     var quality = envMetrics[metricKey].quality;
     if (quality === 'ref') return '<span class="qchip env-qchip ref">参考値</span>';
     if (quality === 'derived') return '<span class="qchip env-qchip ref">EC由来</span>';
@@ -790,6 +801,25 @@
     if (el) el.style.display = show ? '' : 'none';
   }
   var chartFallbackKeys = ['moisture', 'temp', 'ec', 'ph', 'n', 'p', 'k'];
+  // Use the API column as the internal key for extras. A user-defined
+  // 'moisture' must not overwrite the old chart alias for 'moist'.
+  function registerMeasurements(fields) {
+    const list = fields || [{id:'salt',key:'salt_est_raw',name:'塩分',unit:'',decimals:0,derived:true}];
+    for (const f of list) {
+      if (f.id !== 'salt' && !/^sensor:[a-z0-9-]+$/.test(f.key)) continue;
+      const k = f.id === 'salt' ? 'salt' : f.key;
+      LIVE_COL[k] = f.key;
+      envMetrics[k] = {id:f.id,label:f.name,short:f.name,sub:f.unit || '—',unit:f.unit,units:[f.unit],
+        dec:f.decimals,target:null,targetText:'—',showBand:false,hasScore:false,quality:f.derived?'derived':'unverified'};
+      if (!envOrder.includes(k)) {envOrder.push(k); chartFallbackKeys.push(k);}
+    }
+  }
+  function relevantMetric(k) {
+    if (!live.on || chartMetricAvailable(k)) return true;
+    const id = envMetrics[k].id || (k==='moisture'?'moist':k);
+    return live.nodes.some(node=>(envState.scope!=='node'||liveNodeId(node)===envState.node) &&
+      (node.sensors?.some(s=>s.type===id) || Number.isFinite(liveNodeValue(node,k))));
+  }
   var SVG_NS = 'http://www.w3.org/2000/svg';
   function metricUnits(key) { return envMetrics[key].units; }
   function metricUnitDec(key, unit) {
@@ -808,7 +838,7 @@
   function formatMetricValue(key, value, unit) {
     if (value === null || value === undefined || !isFinite(value)) return '—';
     var dec = metricUnitDec(key, unit);
-    return dec ? value.toFixed(dec) : String(Math.round(value));
+    return envMetrics[key].id ? String(Number(value.toFixed(dec))) : dec ? value.toFixed(dec) : String(Math.round(value));
   }
   function formatChartTarget(key, unit) {
     var t = convertMetricTarget(key, unit);
@@ -1265,7 +1295,7 @@
         const m = envMetrics[key];
         const count = series.filter(Number.isFinite).length;
         return {
-          key:key === 'moisture' ? 'moist' : key, name:m.label, unit:slot.unit,
+          key:m.id || (key === 'moisture' ? 'moist' : key), name:m.label, unit:slot.unit,
           number:formatMetricValue(key,envAverage(series),slot.unit),
           delta:count+'/'+series.length, series, raw:range.series[key],
           quality:m.quality === 'derived' ? 'EC由来の参考値' : key === 'ph' ? '参考値' : '未検証'
@@ -1361,19 +1391,19 @@
       setText('envMeta', envState.node + ' ' + m.bed + ' ・ ' + m.crop + ' ・ ' + r.label);
     }
     var body = document.getElementById('envBody');
-    body.innerHTML = envOrder.map(function (metricKey) {
+    body.innerHTML = envOrder.filter(relevantMetric).map(function (metricKey) {
       var metric = envMetrics[metricKey];
       var missing = envIsMissing(metricKey, envState.scope);
       var cur = missing ? null : envCurrent(metricKey, envState.scope);
       var prev = missing ? null : envPrev(metricKey, envState.scope);
       var series = missing ? [] : envSeries(metricKey, key, envState.scope);
       var avg = series.length ? envAverage(series) : null;
-      var valueUnit = cur === null ? '' : metric.unit ? '<small class="env-unit">' + metric.unit + '</small>' : '';
+      var valueUnit = cur === null ? '' : metric.unit ? '<small class="env-unit">' + esc(metric.unit) + '</small>' : '';
       var change = envDelta(cur, prev, metric.dec);
       var score = envScore(metric, cur);
       var scoreClass = score === null ? ' muted' : (score < 40 ? ' warn' : '');
       return '<tr data-env-row="' + metricKey + '">' +
-        '<td class="env-metric" title="' + metric.sub + '"><strong>' + metric.label + '</strong><span>' + metric.sub + '</span></td>' +
+        '<td class="env-metric" title="' + esc(metric.sub) + '"><strong>' + esc(metric.label) + '</strong><span>' + esc(metric.sub) + '</span></td>' +
         '<td class="num env-current" data-label="現在値">' + envNum(metric, cur) + valueUnit + '</td>' +
         '<td class="num env-prev" data-label="24h前">' + envNum(metric, prev) + '</td>' +
         '<td class="num env-change" data-label="変化">' + change + '</td>' +
@@ -1424,7 +1454,7 @@
   function openChartSettings() {
     chartDraft = {mode: chartState.mode, slots: chartState.slots.map(s => ({...s}))};
     choices.replaceChildren();
-    for (const key of chartFallbackKeys) {
+    for (const key of chartFallbackKeys.filter(relevantMetric)) {
       const metric = envMetrics[key], available = chartMetricAvailable(key);
       const row = document.createElement('div');
       row.dataset.metric = key;
@@ -1545,64 +1575,74 @@
     el.textContent = message;
     el.classList.add('show');
   }
-  function rawJsonLive(key, intervalKey, scope, rows) {
-    var data = {
-      generatedAt: live.today,
-      farm: FARM,
-      mode: 'aggregated-points',
-      demo: false,
-      period: { key: key, label: ranges[key].label, start: rows.length ? rows[0].at : '', end: rows.length ? rows[rows.length - 1].at : '' },
-      interval: { key: intervalKey, label: exportIntervals[intervalKey].label, minutes: exportIntervals[intervalKey].minutes },
-      scope: scope === 'node' ? { type: 'node', nodeId: selectedExportNode() } : { type: 'all', nodes: live.nodes.length },
-      count: rows.length,
-      note: 'API（SQLite）の受信データを間隔ごとに平均した記録。欠測はnullで、0補完しません。',
-      records: rows.map(function (r) {
-        return { at: r.at, nodeId: r.nodeId, bed: r.bed, crop: r.crop, moisturePct: r.moisture, tempC: r.temp, ph: r.ph, ecUsCm: r.ec, quality: r.quality };
-      })
-    };
-    return JSON.stringify(data, null, 2) + '\n';
+  // Export every recorded or installed channel, independently of the six
+  // visible plots. Quality is supplied by the receiver, never inferred as OK.
+  function liveCsv(rows, fields) {
+    const header = ['日時','子機ID','ベッド','作物','品質'];
+    for (const m of fields) header.push(m.name+(m.unit?' ('+m.unit+')':'')+' ['+m.id+']','品質 ['+m.id+']');
+    const lines = [header.map(histCsvField).join(',')];
+    for (const r of rows) {
+      const cells = [r.at,r.nodeId,r.bed,r.crop,r.quality];
+      for (const m of fields) cells.push(r.values[m.id],r.qualityFlags[m.id]);
+      lines.push(cells.map(histCsvField).join(','));
+    }
+    return '\ufeff'+lines.join('\r\n')+'\r\n';
   }
-  function liveExportRows(key, interval, target) {
-    var cfg = LIVE_RANGE[key];
-    var jobs = target === 'node'
-      ? live.nodes.filter(function (node) { return liveNodeId(node) === selectedExportNode(); })
-      : live.nodes.slice();
-    return Promise.all(jobs.map(function (node) {
-      var url = 'api/v1/history?hours=' + cfg.hours + '&interval=' + exportIntervals[interval].minutes + '&device=' + encodeURIComponent(node.device_id);
-      return liveFetchJson(url).then(function (hj) {
-        var id = liveNodeId(node);
-        return (hj.points || []).map(function (p) {
-          var parts = tsParts(p.ts);
-          var vals = [p.soil_moisture_pct, p.soil_temperature_c, p.soil_ph, p.soil_ec_us_cm, p.nitrogen_est_mg_kg, p.phosphorus_est_mg_kg, p.potassium_est_mg_kg];
-          var any = vals.some(function (v) { return v !== null && v !== undefined; });
-          return {
-            at: parts ? parts.y + '-' + pad2(parts.mo) + '-' + pad2(parts.d) + ' ' + pad2(parts.h) + ':' + pad2(parts.mi) : '',
-            nodeId: id, bed: node.bed, crop: node.crop_label || node.cropLabel || node.crop || '',
-            moisture: p.soil_moisture_pct, temp: p.soil_temperature_c,
-            ph: p.soil_ph, ec: p.soil_ec_us_cm,
-            quality: any ? '正常' : '欠測', any: any
-          };
-        }).filter(function (r) { return r.any; }).map(function (r) { delete r.any; return r; });
-      });
-    })).then(function (groups) {
-      var rows = [];
-      groups.forEach(function (g) { rows = rows.concat(g); });
-      rows.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });
-      return rows;
-    });
+  function rawJsonLive(key, intervalKey, scope, rows, fields) {
+    return JSON.stringify({
+      generatedAt:live.today, farm:FARM, mode:'aggregated-points', demo:false,
+      period:{key,label:ranges[key].label,start:rows[0]?.at,end:rows.at(-1)?.at},
+      interval:{key:intervalKey,label:exportIntervals[intervalKey].label,minutes:exportIntervals[intervalKey].minutes},
+      scope:scope==='node'?{type:'node',nodeId:rows[0]?.nodeId}:{type:'all',nodes:live.nodes.length},
+      count:rows.length, measurements:fields, records:rows
+    },null,2)+'\n';
+  }
+  async function liveExportRows(key, interval, target) {
+    const cfg=LIVE_RANGE[key], rows=[], definitions=new Map(), included=new Set();
+    const jobs=target==='node'?live.nodes.filter(n=>liveNodeId(n)===selectedExportNode()):live.nodes;
+    for (const node of jobs) {
+      const url='api/v1/history?hours='+cfg.hours+'&interval='+exportIntervals[interval].minutes+'&catalog=1&device='+encodeURIComponent(node.device_id);
+      const data=await liveFetchJson(url);
+      const fields=data.measurements || Object.entries(LIVE_COL).map(([k,column])=>({
+        key:column,id:envMetrics[k].id||(k==='moisture'?'moist':k),name:envMetrics[k].label,unit:envMetrics[k].unit
+      }));
+      for (const m of fields) {
+        definitions.set(m.id,m);
+        if (!m.key.startsWith('sensor:') || node.sensors?.some(s=>s.type===m.id)) included.add(m.id);
+      }
+      for (const p of data.points) {
+        const values=Object.create(null),qualityFlags=Object.create(null);
+        for (const m of fields) {
+          if (!Number.isFinite(p[m.key]) || p.count===0) continue;
+          included.add(m.id);
+          values[m.id]=p[m.key];
+          qualityFlags[m.id]=p.quality_flags?.[m.id] || p.quality || 'unverified';
+        }
+        rows.push({at:p.ts.slice(0,16).replace('T',' '),nodeId:liveNodeId(node),bed:node.bed,crop:node.crop_label||node.cropLabel||node.crop||'',
+          moisturePct:values.moist??null,tempC:values.temp??null,ph:values.ph??null,ecUsCm:values.ec??null,
+          quality:Object.keys(values).length?(p.quality||'unverified'):'missing',values,qualityFlags});
+      }
+    }
+    const fields=[...definitions.values()].filter(m=>included.has(m.id));
+    for (const r of rows) for (const m of fields) {
+      r.values[m.id]??=null;
+      r.qualityFlags[m.id]??='missing';
+    }
+    rows.sort((a,b)=>a.at.localeCompare(b.at));
+    return {rows,fields};
   }
   function runLiveExport(key, interval, target) {
     var runBtn = document.getElementById('histExportRun');
     runBtn.disabled = true;
-    liveExportRows(key, interval, target).then(function (rows) {
+    liveExportRows(key, interval, target).then(function ({rows,fields}) {
       runBtn.disabled = false;
       if (!rows.length) { showHistError('書き出せるデータがありません。'); return; }
       var nodePart = target === 'node' ? selectedExportNode() : 'all';
       var base = 'tanokami-sensing-' + key + '-' + interval + '-' + nodePart + '-' + live.today;
       var isCsv = histFormat() === 'csv';
       var ok = isCsv
-        ? histDownload(base + '.csv', rawCsv(rows), 'text/csv;charset=utf-8')
-        : histDownload(base + '.json', rawJsonLive(key, interval, target, rows), 'application/json;charset=utf-8');
+        ? histDownload(base + '.csv', liveCsv(rows,fields), 'text/csv;charset=utf-8')
+        : histDownload(base + '.json', rawJsonLive(key, interval, target, rows,fields), 'application/json;charset=utf-8');
       if (!ok) { showHistError('書き出しに失敗しました。'); return; }
       document.getElementById('histExportDialog').close();
       window.showToast(rows.length + '件の計測記録を' + (isCsv ? 'CSV' : 'JSON') + 'で書き出しました（実データ）');

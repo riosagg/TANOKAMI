@@ -26,7 +26,11 @@ func (s *Server) sensorContext(
 	if err != nil {
 		return "", nil, err
 	}
-	return s.latestSensorContext(ctx, selected, selectedMeasurements(metrics))
+	fields, err := s.resolveMeasurements(ctx, metrics)
+	if err != nil {
+		return "", nil, err
+	}
+	return s.latestSensorContext(ctx, selected, fields)
 }
 
 func (s *Server) latestSensorContext(ctx context.Context, selected []map[string]any, definitions []config.Measurement) (string, []string, error) {
@@ -41,14 +45,18 @@ func (s *Server) latestSensorContext(ctx context.Context, selected []map[string]
 	lines := make([]string, 0, len(selected))
 	used := make([]string, 0, len(selected))
 	for _, node := range selected {
+		fields := supportedFields(node, definitions)
+		if len(fields) == 0 {
+			continue
+		}
 		displayID, _ := node["display_id"].(string)
 		used = append(used, displayID)
 		values, _ := node["values"].(map[string]any)
 
 		deviceIDs = append(deviceIDs, strVal(node, "device_id"))
-		items := make([]string, 0, len(definitions))
+		items := make([]string, 0, len(fields))
 		flags, _ := node["quality_flags"].(map[string]string)
-		for _, m := range definitions {
+		for _, m := range fields {
 			number, ok := toFloat64(values[m.Key])
 			if !ok {
 				items = append(items, m.Label+"=欠測")
@@ -69,6 +77,10 @@ func (s *Server) latestSensorContext(ctx context.Context, selected []map[string]
 			if note != "" {
 				note = "（" + note + "）"
 			}
+			times, _ := node["sensor_times"].(map[string]string)
+			if at := times[m.Short]; at != "" && at != strVal(node, "measured_at") {
+				note += "（測定時刻 " + at + "）"
+			}
 			items = append(items, fmt.Sprintf("%s=%s%s%s", m.Label, formatDecimals(number, m.Decimals), m.Unit, note))
 		}
 
@@ -79,6 +91,9 @@ func (s *Server) latestSensorContext(ctx context.Context, selected []map[string]
 			displayID, bed, cropLabel, status, strVal(node, "measured_at"), strings.Join(items, " / ")))
 	}
 
+	if len(lines) == 0 {
+		return "選択範囲に計測データはありません。", nil, nil
+	}
 	// プログラム側で計算した逸脱（目安帯との比較）
 	deviations := make([]string, 0, 16)
 	for _, node := range selected {
@@ -188,12 +203,16 @@ func formatDecimals(value float64, decimals int) string {
 //
 // 明示的な空配列または未知の項目だけのとき、送信対象は空になる。
 func selectedMeasurements(metrics []string) []config.Measurement {
+	return filterMeasurements(config.Measurements, metrics)
+}
+
+func filterMeasurements(catalog []config.Measurement, metrics []string) []config.Measurement {
 	wanted := make(map[string]bool, len(metrics))
 	for _, key := range metrics {
 		wanted[key] = true
 	}
 	out := make([]config.Measurement, 0, len(metrics))
-	for _, m := range config.Measurements {
+	for _, m := range catalog {
 		if wanted[m.Short] || wanted[m.Key] {
 			out = append(out, m)
 		}
@@ -230,6 +249,11 @@ func (s *Server) selectedSensorNodes(ctx context.Context, scope string) ([]map[s
 		selected = selected[:12]
 	}
 
+	if len(selected) > 0 {
+		if err := s.addSensorReadings(ctx, selected); err != nil {
+			return nil, err
+		}
+	}
 	return selected, nil
 }
 
@@ -262,12 +286,22 @@ func (s *Server) historicalSensorContext(ctx context.Context, scope string, metr
 	if err != nil {
 		return "", err
 	}
-	fields := selectedMeasurements(metrics)
+	fields, err := s.resolveMeasurements(ctx, metrics)
+	if err != nil {
+		return "", err
+	}
 	if len(nodes) == 0 || len(fields) == 0 {
 		return "選択範囲に計測データはありません。", nil
 	}
 	var lines []string
 	for _, node := range nodes {
+		fields, selectErr := s.historicalFields(ctx, node, fields, end-span, end)
+		if selectErr != nil {
+			return "", selectErr
+		}
+		if len(fields) == 0 {
+			continue
+		}
 		var at int64
 		var hasBucket bool
 		startLine := len(lines)
@@ -285,7 +319,7 @@ func (s *Server) historicalSensorContext(ctx context.Context, scope string, metr
 			}
 			lines = append(lines, fmt.Sprintf("%s %s %s", strVal(node, "display_id"), timeutil.ISO(at), strings.Join(items, " / ")))
 		}
-		err := s.Store.VisitReadingsBetween(ctx, end-span, end+1, strVal(node, "device_id"), func(row store.Row) error {
+		err := s.Store.VisitMeasurements(ctx, end-span, end+1, strVal(node, "device_id"), extendedFields(fields), func(row store.Row) error {
 			ms, _ := nsInt64(row, "measured_at")
 			bucket := ms
 			if step > 0 {

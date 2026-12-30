@@ -113,7 +113,9 @@
 #chartSettingsForm .plot-switch button { font-size:var(--fs-12); }
 .metric-summary { color:var(--ink-3); font-size:var(--fs-12); margin-top:6px; }
 .metric-summary strong { color:var(--sage); }
-#metricChoices { display:grid; gap:4px; }
+#metricChoices { display:grid; gap:4px; overflow-wrap:anywhere; }
+#metricChoices label { min-width:0; }
+#metricChoices small { max-width:38%; }
 #metricChoices > div { display:flex; align-items:center; border:1px solid var(--line-soft); border-radius:10px; padding:0 12px; min-height:44px; }
 #metricChoices .chosen { background:var(--sage-wash); border-color:var(--sage-line); }
 #metricChoices label { display:flex; gap:10px; align-items:center; min-height:42px; flex:1; cursor:pointer; font-weight:600; font-size:var(--fs-13); }
@@ -1181,4 +1183,10 @@ dialog.pin-editor { width:min(540px,calc(100vw - 24px)); }
   #ragDialog .mini-btn {min-height:42px}
   #ragDialog .modal-foot button {flex:1;padding-inline:9px;white-space:nowrap}
   .rag-head {flex-wrap:wrap;justify-content:end;gap:5px}
+}
+
+#sensorHistoryList .cal-log-types { display:grid; grid-template-columns:minmax(7em, 28%) 1fr; gap:10px; margin-top:8px; font-size:var(--fs-12); overflow-wrap:anywhere; }
+#sensorHistoryList .config-names { display:flex; flex-wrap:wrap; gap:4px 10px; color:var(--ink); }
+@media (max-width:480px) {
+  #sensorHistoryList .cal-log-types { grid-template-columns:1fr; gap:3px; }
 }

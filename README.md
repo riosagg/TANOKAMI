@@ -6,11 +6,11 @@ TANOKAMIは無料のOSS（オープンソースソフトウェア）です。畑
 
 **[公式サイト](https://tanokami.tooluu.co.uk/)**　·　[English](https://tanokami.tooluu.co.uk/en/)　·　[画面付き導入ガイド](GETTING_STARTED.md)　·　[対応センサーを検索](https://tanokami.tooluu.co.uk/sensors/)　·　[測定値の見方](https://tanokami.tooluu.co.uk/data/)　·　[ソースから試す](#ソースから試す)
 
-**[ベータ2のソースと変更点](https://github.com/riosagg/TANOKAMI/releases/tag/v1.0.0-beta.2-source)**　日本語と英語でダッシュボードを使えます。[表示言語の切り替え方](#ダッシュボードを英語で使う)
+**[ベータ3のソースと変更点](https://github.com/riosagg/TANOKAMI/releases/tag/v1.0.0-beta.3-source)**　センサーを交換しても、測定時の構成に沿って履歴を読み出せます。[表示言語の切り替え方](#ダッシュボードを英語で使う)
 
 **English**　[Get started](https://tanokami.tooluu.co.uk/en/guide/#source) · [Dashboard tour](https://tanokami.tooluu.co.uk/en/guide/#screens) · [English screenshot](public-site/images/en/dashboard.png)
 
-Open **Settings → Sampling & display → Language** to choose English or Japanese. The dashboard asks the AI to reply in the same language. Beta 2 includes source code only. The Windows installer is still in preparation. [Preview Windows setup in English](https://tanokami.tooluu.co.uk/en/guide/#install).
+Open **Settings → Sampling & display → Language** to choose English or Japanese. The dashboard asks the AI to reply in the same language. Beta 3 tracks changes to each node’s sensors and uses the configuration at measurement time, including delayed uploads. Beta 3 includes source code only. The Windows installer is still in preparation. [Preview Windows setup in English](https://tanokami.tooluu.co.uk/en/guide/#install).
 
 ![TANOKAMIの概要画面。1台の子機から届いた7項目、前日との比較、24時間の水分と地温の推移](public-site/images/dashboard.png)
 
@@ -22,7 +22,8 @@ Open **Settings → Sampling & display → Language** to choose English or Japan
 
 | やりたいこと | 最初に開くページ |
 |---|---|
-| WindowsでPCだけに導入する | [画面付き導入ガイド](GETTING_STARTED.md) · [コマンドで導入](WINDOWS_SETUP.md#コマンドで新規導入する場合) |
+| 公開中のソースから試す | [Go版を起動する](#ソースから試す) |
+| Windows用の配布ファイルを持っている | [画面付き導入ガイド](GETTING_STARTED.md) · [コマンドで導入](WINDOWS_SETUP.md#コマンドで新規導入する場合) |
 | Wi-Fiで最初の1台をつなぐ | [機材と接続手順](GETTING_STARTED.md#子機をつなぐ準備) · [対応基板と初期配線](firmware/README.md#対応範囲と初期配線) |
 | Linux・macOSに導入する | [OS別の導入手順](P6_RELEASE.md#ユーザーごとのインストール) · [コマンド一覧](P6_RELEASE.md#ターミナルだけで管理する) |
 | 使っている環境を管理する | [バックアップ・復元](WINDOWS_SETUP.md#データ管理) · [受信機と子機の更新](WINDOWS_SETUP.md#すでに使っている場合) · [削除](WINDOWS_SETUP.md#アンインストール) |
@@ -32,6 +33,16 @@ Open **Settings → Sampling & display → Language** to choose English or Japan
 [センサーカタログ](firmware/SENSOR_MODELS.md)には、土壌・気象・光・水・作物・畜舎や設備の6分野で、**42通りの機種・用途**に合わせた読み取り設定があります。
 
 TANOKAMIは、露点などの計算値を含めて**59項目**を扱える設計です。多くの項目はまだ実機で確認していません。
+
+Go版では、登録した独自項目も［時系列］でグラフにしたり、CSV・JSONに書き出したり、AIへの相談に使ったりできます。項目名を登録しただけでは測定は始まりません。子機がセンサーから値を読み取り、登録した単位で送信する必要があります。
+
+塩分に対応しない7項目の土壌計では、受信機が塩分の欄に届いた「0」を集計から外します。履歴のCSVでは塩分の欄が空になり、AI相談にも使いません。塩分に対応する土壌計では、［子機とセンサー］で塩分も登録してください。対応する項目で測った「0」は記録に残ります。
+
+［子機とセンサー］で子機を選び、［センサー構成の履歴］を開くと、項目の追加や取り外し、読み取り設定の変更を新しい順に確認できます。測定値が後から届いても、履歴やCSV、AI相談では測定時の構成を使います。例えば、塩分を測れる土壌計に交換しても、以前の土壌計が送った塩分欄の「0」は空欄のままです。
+
+旧版から移行する場合は、**センサーを交換する前に受信機を更新してください**。更新前の記録には移行時の構成を使います。移行前に行った変更の日時は復元できません。ベータ3では旧版のバックアップも復元できます。ベータ3で作成したバックアップの復元には、ベータ3以降が必要です。
+
+受信機の[自動テスト](go/internal/api/measurement_catalog_test.go)では、組み込み59項目と独自1項目に別々のテスト値を送り、履歴、CSV、AI相談用の集計値が元の値と一致することを確認します。センサーの精度や実機との通信は、機種ごとに確認が必要です。
 
 | 確かめたいこと | センサーの例 | 測定項目の例 |
 |---|---|---|
@@ -59,7 +70,7 @@ TANOKAMIは、露点などの計算値を含めて**59項目**を扱える設計
 
 ## 測定データの保存先とAIの選び方
 
-Go版の受信機はPC内のSQLiteに測定履歴を保存します。測定とグラフ表示にAIやクラウドの契約は不要です。LAN受信を有効にすると、同じLANの端末からログインせずに測定値を閲覧できます。自分で管理するネットワークで使ってください。
+Go版の受信機はPC内のSQLiteに測定履歴を保存します。測定とグラフ表示にAIやクラウドの契約は不要です。Windows版でLAN受信を有効にすると、同じLANの端末からログインせずに測定値を閲覧できます。自分で管理するネットワークで使い、端末に受信PCの証明書を設定してください。Linux・macOSのユーザー別インストールでは、LANは子機からの受信に使い、画面は受信PCで開きます。手動起動時の公開範囲は待受設定によります。
 
 Windows版では、別の端末から設定を変更するときに[管理パスワード](WINDOWS_SETUP.md#管理パスワードを設定する)でログインします。[外出先からのアクセス](WINDOWS_SETUP.md#外出先からスマホで開く)に使うTailscale連携は試験機能です。初期状態ではオフで、スマホとの実機接続は未確認です。
 
@@ -427,6 +438,8 @@ python -m unittest discover -s tests -v
 
 ## 4. API 一覧（v1）
 
+Go版で土壌8項目に加えて照度、気温、独自項目などを取得するときは、[共通測定項目の仕様](API_CONTRACT.md#go版の共通測定項目)に沿って `catalog=1` を付けます。例えば `/api/v1/history?catalog=1&hours=24&interval=15` は15分ごとの平均、`/api/v1/history.csv?catalog=1&hours=24` は集計前の測定記録です。
+
 PC 内の既定 URL は `http://127.0.0.1:8000`、子機用には受信機に設定した HTTPS の URL を使います。フィールドの型と認証条件は [API 契約](API_CONTRACT.md) §1・§4 にまとめています。
 
 | メソッド | パス | 用途 |
@@ -542,6 +555,16 @@ python scripts/backup_db.py --keep-daily 14 --keep-monthly 12 --out D:\backup\ta
 
 ### 毎日自動で取る（Windows タスクスケジューラ）
 
+このタスクはSQLiteファイルを保存します。画面で復元する場合は、［設定］の［データ管理］で作成した `.tanokami` を使ってください。
+
+手動で起動するGo版では、実際に使うDBを `-Db` で指定します。次は起動時に `-db D:\Farm\data\tanokami.db` を指定した場合の例です。表示されたパスを確認してから `-DryRun` を外して登録してください。別のDBとは保存先を分けます。
+
+```powershell
+pwsh -File scripts/register_backup_task.ps1 -Db "D:\Farm\data\tanokami.db" -Out "E:\Backups\Go" -DryRun
+```
+
+以下はPython版の例です。`-Db` を省略すると `backend/data/tanokami.db` が対象です。
+
 ```powershell
 pwsh -File scripts/register_backup_task.ps1              # 毎日 03:00 に登録
 pwsh -File scripts/register_backup_task.ps1 -At 02:30    # 時刻を変える
@@ -552,19 +575,12 @@ Start-ScheduledTask -TaskName TANOKAMI-DB-Backup         # 手動で 1 回走ら
 管理者権限は不要（現在のユーザーのタスクとして登録）。電源がバッテリー駆動でも実行し、
 スリープ等で時刻を逃した場合は起動後に実行します（`-StartWhenAvailable`）。
 
-### 復旧手順
+### SQLiteファイルからの復旧手順
 
-```powershell
-# 1) サーバを止める
-# 2) 現在の DB を退避（上書きしない）
-Move-Item backend\data\tanokami.db backend\data\tanokami.db.before-restore
-# 3) バックアップを戻す（WAL の残骸も消す）
-Copy-Item backend\backups\tanokami-20261127-132716.db backend\data\tanokami.db
-Remove-Item backend\data\tanokami.db-wal,backend\data\tanokami.db-shm -ErrorAction SilentlyContinue
-# 4) 起動して health と件数を確認
-python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
-curl.exe -s http://127.0.0.1:8000/api/v1/health
-```
+1. 復旧するDBのパスを確認し、受信機とDBを開いているアプリを停止します。
+2. 現在のDBと、同名の `-wal`、`-shm` ファイルがあれば、まとめて別の場所に退避します。
+3. 検証済みのバックアップを元のDBの場所へコピーし、元のファイル名に戻します。
+4. 以前と同じ起動設定で受信機を起動し、接続先のDB、子機の数、直近の測定日時を確認します。
 
 > **バックアップ先は別ドライブか NAS にしてください。** 同じ PC の同じディスクに置くと、
 > ディスク障害やランサムウェアで両方失います。`--out` で外付けドライブを指定する運用が安全です。

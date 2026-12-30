@@ -70,7 +70,7 @@ func (s *Store) SetSensorModel(ctx context.Context, device string, setup config.
 				return "", err
 			}
 		}
-		return old, tx.Commit()
+		return old, commitConfig(ctx, tx, device)
 	}
 	if other >= config.ModelCatalog.LegacyMax {
 		var firmware string
@@ -111,5 +111,5 @@ func (s *Store) SetSensorModel(ctx context.Context, device string, setup config.
 			return "", err
 		}
 	}
-	return token, tx.Commit()
+	return token, commitConfig(ctx, tx, device)
 }

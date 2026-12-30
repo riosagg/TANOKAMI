@@ -155,5 +155,5 @@ func (s *Store) SaveReaders(ctx context.Context, device string, before Wiring, l
 			return nil, err
 		}
 	}
-	return tokens, tx.Commit()
+	return tokens, commitConfig(ctx, tx, device)
 }

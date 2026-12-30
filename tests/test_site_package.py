@@ -183,12 +183,13 @@ class SiteTests(unittest.TestCase):
         self.assertIn("percentage points", files["en/data/index.html"].decode())
         self.assertNotIn("ダッシュボードの使い方", files["en/guide/index.html"].decode())
 
-    def test_beta2_guide_uses_localized_images_and_controls(self):
+    def test_beta3_guide_uses_localized_images_and_controls(self):
         files = site.production()
         guide = files["en/guide/index.html"].decode()
         self.assertIn('id="language"', guide)
         self.assertIn("Sampling &amp; display", guide)
-        self.assertIn("v1.0.0-beta.2-source", guide)
+        self.assertIn("v1.0.0-beta.3-source", guide)
+        self.assertIn("Sensor configuration history", guide)
         for path in ("index.html", "guide/index.html", "data/index.html"):
             ja = files[path].decode()
             en = files["en/" + path].decode()

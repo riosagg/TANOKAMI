@@ -1045,6 +1045,23 @@
 
   /* init */
   if (bootFromServer()) {
+    // Include installed channels, numeric readings and any saved selection.
+    var snapshot = window.TANOKAMI_DATA || {};
+    var relevant = new Set(state.metrics);
+    for (const n of snapshot.nodes || []) {
+      for (const part of n.sensors || []) relevant.add(part.type);
+      for (const [key,value] of Object.entries(n.values || {})) if (Number.isFinite(value)) relevant.add(key);
+    }
+    for (const field of snapshot.measurements || []) {
+      if (!relevant.has(field.id) || $('llmChips').querySelector('[data-metric="'+field.id+'"]')) continue;
+      metricLabels[field.id]=field.name;
+      var chip = document.createElement('button');
+      chip.type='button';
+      chip.className='llm-chip';
+      chip.dataset.metric=field.id;
+      chip.textContent=field.name;
+      $('llmChips').append(chip);
+    }
     // 自動切替は未実装。旧設定で対象 ID が固定の範囲は新たに選ばせない。
     document.querySelector('.llm-fallback').hidden = true;
     document.querySelector('.llm-status .card-meta').textContent = '現在の接続先';

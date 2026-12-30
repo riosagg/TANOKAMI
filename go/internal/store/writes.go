@@ -146,8 +146,13 @@ func (s *Store) RecordReportedInterval(ctx context.Context, deviceID string, int
 
 // AddSensorPart は搭載センサーを追加・更新する（calibrated_at は新しい方を残す）。
 func (s *Store) AddSensorPart(ctx context.Context, deviceID, sensorType string, depth, calibratedAt, note any) (Row, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 	ts := nowMS()
-	_, err := s.db.ExecContext(ctx, `
+	_, err = tx.ExecContext(ctx, `
 		INSERT INTO sensor_parts
 			(device_id, sensor_type, depth, calibrated_at, note, installed_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -165,6 +170,9 @@ func (s *Store) AddSensorPart(ctx context.Context, deviceID, sensorType string, 
 	if err != nil {
 		return nil, err
 	}
+	if err = commitConfig(ctx, tx, deviceID); err != nil {
+		return nil, err
+	}
 	rows, err := s.queryRows(ctx,
 		"SELECT * FROM sensor_parts WHERE device_id = ? AND sensor_type = ?", deviceID, sensorType)
 	if err != nil || len(rows) == 0 {
@@ -175,13 +183,24 @@ func (s *Store) AddSensorPart(ctx context.Context, deviceID, sensorType string, 
 
 // RemoveSensorPart は搭載センサーを外す。外せたら true。
 func (s *Store) RemoveSensorPart(ctx context.Context, deviceID, sensorType string) (bool, error) {
-	result, err := s.db.ExecContext(ctx,
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	result, err := tx.ExecContext(ctx,
 		"DELETE FROM sensor_parts WHERE device_id = ? AND sensor_type = ? AND (model_config IS NULL OR model_config GLOB 'r~*')", deviceID, sensorType)
 	if err != nil {
 		return false, err
 	}
 	affected, err := result.RowsAffected()
-	return affected > 0, err
+	if err != nil || affected == 0 {
+		return false, err
+	}
+	if err = commitConfig(ctx, tx, deviceID); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // AddSensorType は種別を追加・更新する。

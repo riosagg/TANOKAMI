@@ -47,7 +47,8 @@ async function check(b) {
         const days=Number(u.searchParams.get('analysis_days'));
         const step=days===1?1:days<=3?3:days<=7?6:days<=14?12:24;
         const n=days*24/step;
-        const series=Object.fromEntries(['moist','temp','ec','ph','n','p','k','salt'].map((key,j)=>[key,{
+        assert.equal(u.searchParams.get('catalog'),'1');
+        const series=Object.fromEntries(u.searchParams.getAll('metric').map((key,j)=>[key,{
           count:50,first:'2026-11-19T06:00:00+09:00',last:'2026-11-20T05:00:00+09:00',hours:18,
           values:Array.from({length:n},(_,i)=>i<2?null:i===2?0:6.3+Math.cos(i/2+j)/10)
         }]));
@@ -114,6 +115,10 @@ async function check(b) {
   await page.waitForSelector('#fieldConsult[open] .weatherChoice');
   await page.unroute('**/api/v1/settings',hold);
   await page.click('#fieldConsult .expander');
+  assert.equal(await page.locator('#measures input[value="custom"]').count(),1);
+  assert.equal(await page.locator('#measures input[value="illuminance"]').count(),1); // measured zero
+  assert.equal(await page.locator('#measures input[value="air-temp"]').count(),1); // separately timestamped
+  assert.equal(await page.locator('#measures input[value="rain"]').count(),0); // null
   const change=page.locator('#measures .reading:has(input[value="moist"]) .delta');
   assert.equal(await change.innerText(),'—');
   await page.fill('#question','入力は保持');

@@ -22,6 +22,9 @@ func (s *Store) AddUSBNode(ctx context.Context, id, bed, crop string, parts map[
 			return err
 		}
 	}
+	if err = recordConfig(ctx, tx, id, ts); err != nil {
+		return err
+	}
 	if err = publish(); err != nil {
 		return err
 	}

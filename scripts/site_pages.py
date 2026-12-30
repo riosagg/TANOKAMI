@@ -19,9 +19,9 @@ GUIDE = f"""<section class="reading">
 <div><dt>通信と書き込み</dt><dd>子機を2.4 GHzのWi-Fiにつなぎます。パソコンは同じネットワークなら有線でも使えます。初回の書き込みにはデータ転送用のUSBケーブルが必要です。</dd></div>
 </dl>
 <details class="source" id="source"><summary>ソースコードから画面を開く</summary>
-<p><a href="{REPO}/releases/tag/v1.0.0-beta.2-source">ベータ2のソースと変更点</a></p>
+<p><a href="{REPO}/releases/tag/v1.0.0-beta.3-source">ベータ3のソースと変更点</a></p>
 <p>GitとGo 1.27.5を用意し、ターミナルで次のコマンドを順に実行します。</p>
-<pre><code>git clone --branch v1.0.0-beta.2-source --depth 1 https://github.com/riosagg/TANOKAMI.git
+<pre><code>git clone --branch v1.0.0-beta.3-source --depth 1 https://github.com/riosagg/TANOKAMI.git
 cd TANOKAMI/go
 go run ./cmd/tanokami -addr 127.0.0.1:8000 -mockup ../mockup -db ./dev.db</code></pre>
 <p>ブラウザーで <code>http://127.0.0.1:8000/</code> を開きます。終了時はターミナルで Ctrl+C を押します。</p>
@@ -41,6 +41,7 @@ RECEIVED = """<section class="reading finish">
 <p>［概要］で子機の名前と最終受信時刻を確かめます。次の測定時刻にもう一度開き、受信時刻が進んでいれば、値が同じでも新しい記録が届いています。</p>
 <details><summary>「子機からの受信待ち」が続くとき</summary>
 <p>子機の電源と、パソコンで受信機が起動しているかを確認します。子機とパソコンが同じネットワークにあっても、ゲスト用Wi-Fiなどで端末同士の通信を制限していると受信できません。</p>
+<p>［子機とセンサー］で子機を選び、［センサー構成の履歴］を開くと、項目を追加した日や取り外した日を確認できます。旧版をお使いの方は、センサーの交換前にベータ3を起動してください。更新前の記録には移行時の構成を使います。</p>
 <p>最終受信時刻が進んでも一部の項目だけ空欄なら、［子機とセンサー］で登録した項目を確認します。配線を見直す前に電源を切ってください。</p></details>
 </section>"""
 

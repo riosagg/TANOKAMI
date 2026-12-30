@@ -128,6 +128,25 @@ func historyCSVRow(row store.Row) []string {
 	return append(cells, quality.BucketQualityOrdered(quality.FlagsOrdered(row["quality_json"])))
 }
 
+func measurementCSVRow(row store.Row, fields []config.Measurement) []string {
+	ms, _ := nsInt64(row, "measured_at")
+	cells := []string{timeutil.ISO(ms), strVal(row, "device_id"), "missing"}
+	flags := quality.FlagsFromJSON(row["quality_json"])
+	worst := ""
+	for _, m := range fields {
+		flag := "missing"
+		if quality.Numeric(row[m.Key]) != nil {
+			flag = measurementFlag(m, flags, row)
+			worst = worseFlag(worst, flag)
+		}
+		cells = append(cells, numCSV(row[m.Key]), flag)
+	}
+	if worst != "" {
+		cells[2] = worst
+	}
+	return cells
+}
+
 // calibrationCSV は GET /api/v1/calibrations.csv の本文を作る。
 func calibrationCSV(rows []store.Row, displayIDs map[string]string) []byte {
 	header := []string{"device_id", "display_id", "performed_at", "types", "performed_by", "note", "recorded_at"}

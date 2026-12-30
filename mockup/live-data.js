@@ -11,7 +11,8 @@
   for (var i = 0; i < sources.length; i++) {
     try {
       var xhr = new XMLHttpRequest();
-      xhr.open('GET', sources[i], false);
+      var catalog = /\/(index|llm)(-dark)?\.html$|\/$/.test(location.pathname) ? '?catalog=1' : '';
+      xhr.open('GET', sources[i]+catalog, false);
       var home = /\/(index(-dark)?\.html)?$/.test(location.pathname);
       if (home && location.protocol === 'https:') xhr.setRequestHeader('X-Tanokami-UI','1');
       xhr.send(null);
@@ -20,7 +21,7 @@
         window.TANOKAMI_UNIX = xhr.getResponseHeader('X-Tanokami-Setup') === 'unix';
         window.TANOKAMI_PC_ONLY = xhr.getResponseHeader('X-Tanokami-Scope') === 'pc';
         window.tanokamiSnapshot = async function (signal) {
-          var res = await fetch('/api/v1/data.js', { cache: 'no-store', signal: signal });
+          var res = await fetch('/api/v1/data.js'+catalog, { cache: 'no-store', signal: signal });
           if (!res.ok) throw new Error('Dashboard unavailable');
           return parseSnapshot(await res.text());
         };

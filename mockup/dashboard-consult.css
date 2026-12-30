@@ -34,7 +34,7 @@
   & .expander::after {content:'';width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg) translateY(-2px)}
   & .expander[aria-expanded=true]::after {transform:rotate(225deg) translate(-1px,-1px)}
   & .selectAll {font-size:var(--fs-13)}
-  & :is(.columns,.reading) {display:grid;grid-template-columns:1.1fr 1.15fr .78fr 1fr;align-items:center;gap:8px;text-align:right;padding:0 10px}
+  & :is(.columns,.reading) {display:grid;grid-template-columns:1.32fr 1fr .78fr 1fr;align-items:center;gap:8px;text-align:right;padding:0 10px}
   & .columns {font-size:var(--fs-12);color:var(--ink-2);margin-bottom:6px}
   & .columns span:first-child {text-align:left}
   & .columns span:nth-child(3) {text-align:center}
@@ -44,9 +44,10 @@
   & .reading:hover:has(input:enabled) {border-color:var(--sage)}
   & .reading:has(:disabled) {cursor:default}
   & input {width:17px;height:17px;accent-color:var(--sage);margin:0;flex:none}
-  & .measureTitle {display:flex;gap:8px;align-items:center;font-size:var(--fs-13);font-weight:600;text-align:left;white-space:nowrap}
+  & .measureTitle {display:grid;grid-template-columns:17px minmax(0,1fr);gap:2px 8px;align-items:center;min-width:0;font-size:var(--fs-13);font-weight:600;text-align:left;overflow-wrap:anywhere}
+  & .measureTitle small {grid-column:2;color:var(--ink-2);font-weight:400}
   & .val {font-size:var(--fs-16);font-weight:650;line-height:1.25;overflow-wrap:anywhere}
-  & .val small {margin-left:3px;color:var(--ink-2);font-weight:500;white-space:nowrap;display:inline-block}
+  & .val small {margin-left:3px;color:var(--ink-2);font-weight:500;overflow-wrap:anywhere}
   & .delta {font-size:var(--fs-12);color:var(--ink-2);overflow-wrap:anywhere}
   & .chart {text-align:center;color:var(--ink-2)}
   & .chart svg {width:100%;max-height:25px;display:block;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}

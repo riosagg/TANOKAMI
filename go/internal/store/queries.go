@@ -2,7 +2,7 @@ package store
 
 import (
 	"context"
-	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -180,6 +180,14 @@ func (s *Store) ListCalibrations(ctx context.Context, deviceID string, limit int
 //
 // 全機器を対象にするときは Python 版と同じく MAX(id) の JOIN を使う（1クエリ）。
 func (s *Store) LatestReadings(ctx context.Context, deviceIDs []string) (map[string]Row, error) {
+	device := ""
+	if len(deviceIDs) == 1 {
+		device = deviceIDs[0]
+	}
+	masks, err := s.sensorTimelines(ctx, device)
+	if err != nil {
+		return nil, err
+	}
 	out := make(map[string]Row, len(deviceIDs))
 	if len(deviceIDs) == 0 {
 		rows, err := s.queryRows(ctx, `
@@ -191,6 +199,7 @@ func (s *Store) LatestReadings(ctx context.Context, deviceIDs []string) (map[str
 		}
 		for _, row := range rows {
 			id, _ := row["device_id"].(string)
+			masks[id].applyLatest(row)
 			out[id] = row
 		}
 		return out, nil
@@ -202,6 +211,7 @@ func (s *Store) LatestReadings(ctx context.Context, deviceIDs []string) (map[str
 			return nil, err
 		}
 		if len(rows) > 0 {
+			masks[id].applyLatest(rows[0])
 			out[id] = rows[0]
 		}
 	}
@@ -216,16 +226,71 @@ func (s *Store) RecentReadings(ctx context.Context, deviceID string, limit int) 
 	if limit > 1000 {
 		limit = 1000
 	}
-	if deviceID != "" {
-		return s.queryRows(ctx,
-			"SELECT * FROM readings WHERE device_id = ? ORDER BY id DESC LIMIT ?", deviceID, limit)
+	masks, err := s.sensorTimelines(ctx, deviceID)
+	if err != nil {
+		return nil, err
 	}
-	return s.queryRows(ctx, "SELECT * FROM readings ORDER BY id DESC LIMIT ?", limit)
+	var rows []Row
+	if deviceID != "" {
+		rows, err = s.queryRows(ctx, "SELECT * FROM readings WHERE device_id = ? ORDER BY id DESC LIMIT ?", deviceID, limit)
+	} else {
+		rows, err = s.queryRows(ctx, "SELECT * FROM readings ORDER BY id DESC LIMIT ?", limit)
+	}
+	for _, r := range rows {
+		masks[strVal(r, "device_id")].apply(r)
+	}
+	return rows, err
+}
+
+// Keep each observation on one row, even for a device with multiple outputs.
+// The primary key starts with reading_id. Never join by time alone (replays).
+const extendedReadingColumns = `readings.*, (
+ SELECT json_group_object(sensor_type, value)
+ FROM sensor_reading_values v WHERE v.reading_id = readings.id
+) AS extra_json`
+
+func expandReading(row Row) error {
+	raw, _ := row["extra_json"].(string)
+	if raw == "" || raw == "{}" {
+		return nil
+	}
+	var values map[string]*float64
+	if err := json.Unmarshal([]byte(raw), &values); err != nil {
+		return err
+	}
+	for key, v := range values {
+		if v != nil {
+			row["sensor:"+key] = *v
+		}
+	}
+	return nil
 }
 
 // VisitReadingsBetween processes the ordered SQLite cursor without retaining the period in memory.
 func (s *Store) VisitReadingsBetween(ctx context.Context, startMS, endMS int64, deviceID string, visit func(Row) error) error {
-	query := "SELECT * FROM readings WHERE measured_at >= ? AND measured_at < ?"
+	return s.VisitMeasurements(ctx, startMS, endMS, deviceID, false, visit)
+}
+
+func (s *Store) VisitMeasurements(ctx context.Context, startMS, endMS int64, deviceID string, extended bool, visit func(Row) error) error {
+	masks, err := s.sensorTimelines(ctx, deviceID)
+	if err != nil {
+		return err
+	}
+	columns := "*"
+	if extended {
+		columns = extendedReadingColumns
+	}
+	next := visit
+	visit = func(row Row) error {
+		if extended {
+			if err := expandReading(row); err != nil {
+				return err
+			}
+		}
+		masks[strVal(row, "device_id")].apply(row)
+		return next(row)
+	}
+	query := "SELECT " + columns + " FROM readings WHERE measured_at >= ? AND measured_at < ?"
 	args := []any{startMS, endMS}
 	if deviceID != "" {
 		query += " AND device_id = ?"
@@ -236,6 +301,18 @@ func (s *Store) VisitReadingsBetween(ctx context.Context, startMS, endMS int64, 
 
 // VisitReadingPages releases SQLite between CSV writes. The upper ID excludes new arrivals.
 func (s *Store) VisitReadingPages(ctx context.Context, start, end int64, device string, visit func(Row) error) error {
+	return s.VisitMeasurementPages(ctx, start, end, device, false, visit)
+}
+
+func (s *Store) VisitMeasurementPages(ctx context.Context, start, end int64, device string, extended bool, visit func(Row) error) error {
+	masks, err := s.sensorTimelines(ctx, device)
+	if err != nil {
+		return err
+	}
+	columns := "*"
+	if extended {
+		columns = extendedReadingColumns
+	}
 	var upper int64
 	if err := s.db.QueryRowContext(ctx, "SELECT COALESCE(MAX(id),0) FROM readings").Scan(&upper); err != nil {
 		return err
@@ -243,7 +320,7 @@ func (s *Store) VisitReadingPages(ctx context.Context, start, end int64, device 
 	at, id := start, int64(-1)
 	const pageSize = 128
 	for {
-		query := "SELECT * FROM readings WHERE (measured_at,id) > (?,?) AND measured_at < ? AND id <= ?"
+		query := "SELECT " + columns + " FROM readings WHERE (measured_at,id) > (?,?) AND measured_at < ? AND id <= ?"
 		args := []any{at, id, end, upper}
 		if device != "" {
 			query += " AND device_id=?"
@@ -254,6 +331,12 @@ func (s *Store) VisitReadingPages(ctx context.Context, start, end int64, device 
 			return err
 		}
 		for _, row := range page {
+			if extended {
+				if err := expandReading(row); err != nil {
+					return err
+				}
+			}
+			masks[strVal(row, "device_id")].apply(row)
 			if err := visit(row); err != nil {
 				return err
 			}
@@ -341,56 +424,46 @@ type RangeStats struct {
 func (s *Store) RangeStats(ctx context.Context, deviceID string, startMS, endMS int64) (RangeStats, error) {
 	stats := RangeStats{Range: map[string]any{}}
 
-	var total int64
-	err := s.db.QueryRowContext(ctx,
-		"SELECT COUNT(*) FROM readings WHERE device_id = ? AND measured_at >= ? AND measured_at < ?",
-		deviceID, startMS, endMS).Scan(&total)
+	type aggregate struct {
+		n           int
+		sum, lo, hi float64
+	}
+	values := make([]aggregate, len(measurementColumns))
+	err := s.VisitReadingsBetween(ctx, startMS, endMS, deviceID, func(row Row) error {
+		stats.Count++
+		for i, key := range measurementColumns {
+			v := quality.Numeric(row[key])
+			if v == nil {
+				continue
+			}
+			a := &values[i]
+			if a.n == 0 || *v < a.lo {
+				a.lo = *v
+			}
+			if a.n == 0 || *v > a.hi {
+				a.hi = *v
+			}
+			a.sum += *v
+			a.n++
+		}
+		return nil
+	})
 	if err != nil {
 		return stats, err
 	}
-	if total == 0 {
-		for _, key := range measurementColumns {
-			stats.Range[key] = nil
-		}
-		stats.MissingPct = 100.0
-		return stats, nil
-	}
-	stats.Count = int(total)
-
-	for _, key := range measurementColumns {
-		query := fmt.Sprintf(
-			"SELECT MIN(%s) AS lo, MAX(%s) AS hi, AVG(%s) AS avg, COUNT(%s) AS n "+
-				"FROM readings WHERE device_id = ? AND measured_at >= ? AND measured_at < ?",
-			key, key, key, key)
-		var lo, hi, avg sql.NullFloat64
-		var n int64
-		err := s.db.QueryRowContext(ctx, query, deviceID, startMS, endMS).Scan(&lo, &hi, &avg, &n)
-		if err != nil {
-			return stats, err
-		}
-		if n == 0 {
+	for i, key := range measurementColumns {
+		a := values[i]
+		if a.n == 0 {
 			stats.Range[key] = nil
 			continue
 		}
-		entry := map[string]any{"count": int(n)}
-		if lo.Valid {
-			entry["min"] = quality.RoundDecimal(lo.Float64, 3)
-		} else {
-			entry["min"] = nil
-		}
-		if hi.Valid {
-			entry["max"] = quality.RoundDecimal(hi.Float64, 3)
-		} else {
-			entry["max"] = nil
-		}
-		if avg.Valid {
-			entry["avg"] = quality.RoundDecimal(avg.Float64, 3)
-		} else {
-			entry["avg"] = nil
-		}
-		stats.Range[key] = entry
+		stats.Range[key] = map[string]any{"count": a.n, "min": quality.RoundDecimal(a.lo, 3), "max": quality.RoundDecimal(a.hi, 3), "avg": quality.RoundDecimal(a.sum/float64(a.n), 3)}
 	}
-
+	total := stats.Count
+	if total == 0 {
+		stats.MissingPct = 100
+		return stats, nil
+	}
 	// 欠測率は土壌水分の件数を基準にする（Python 版と同じ）
 	var moistureCount int64
 	if entry, ok := stats.Range["soil_moisture_pct"].(map[string]any); ok {

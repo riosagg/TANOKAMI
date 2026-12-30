@@ -27,15 +27,31 @@ func (s *Server) handleNodes(w http.ResponseWriter, r *http.Request) {
 		s.writeServerError(w, "ノード一覧を取得できません", err)
 		return
 	}
+	var measurements []map[string]any
+	if r.URL.Query().Get("catalog") == "1" {
+		fields, err := s.measurementCatalog(r.Context())
+		if err == nil {
+			err = s.addSensorReadings(r.Context(), snapshot)
+		}
+		if err != nil {
+			s.writeServerError(w, "測定項目を取得できません", err)
+			return
+		}
+		measurements = describeMeasurements(fields)
+	}
 	updatedMS := lastUpdatedMS(snapshot)
 	farm, _ := s.Settings.Farm(r.Context()), error(nil)
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	result := map[string]any{
 		"farm":    farm.FarmName,
 		"today":   timeutil.DateText(updatedMS),
 		"updated": timeutil.DateTimeText(updatedMS),
 		"nodes":   snapshot,
-	})
+	}
+	if measurements != nil {
+		result["measurements"] = measurements
+	}
+	writeJSON(w, 200, result)
 }
 
 // 子機一覧・機器管理・画面用 data.js の共通データ。並び順は ListDevices に従う。
@@ -240,7 +256,15 @@ func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	end := s.now()
-	points, err := s.bucketHistoryAt(r.Context(), hours, interval, resolved, end)
+	var fields []config.Measurement
+	if r.URL.Query().Get("catalog") == "1" {
+		fields, err = s.measurementCatalog(r.Context())
+		if err != nil {
+			s.writeServerError(w, "測定項目を取得できません", err)
+			return
+		}
+	}
+	points, err := s.aggregateHistory(r.Context(), hours, interval, resolved, end, fields)
 	if err != nil {
 		if _, ok := err.(detailStringError); ok {
 			s.writeValidation(w, err)
@@ -269,6 +293,14 @@ func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
 
 // bucketHistoryAt はグラフとその相談で同じ集計終了時刻を使う。
 func (s *Server) bucketHistoryAt(ctx context.Context, hours, intervalMinutes int, deviceID string, end int64) (map[string]any, error) {
+	return s.aggregateHistory(ctx, hours, intervalMinutes, deviceID, end, nil)
+}
+
+func (s *Server) aggregateHistory(ctx context.Context, hours, intervalMinutes int, deviceID string, end int64, fields []config.Measurement) (map[string]any, error) {
+	detailed := fields != nil
+	if !detailed {
+		fields = config.Measurements
+	}
 	stepMS := int64(intervalMinutes) * 60_000
 	start := end - int64(hours)*3_600_000
 
@@ -281,28 +313,47 @@ func (s *Server) bucketHistoryAt(ctx context.Context, hours, intervalMinutes int
 			hours, intervalMinutes, pointCount, config.MaxHistoryPoints, hint)}
 	}
 	firstBucket := (start / stepMS) * stepMS
+	if detailed && len(fields)*int((end-firstBucket)/stepMS+1) > 500000 {
+		return nil, detailStringError{message: "集計する項目と時間枠の組み合わせが多すぎます。期間を短くするか、集計間隔を広げてください。"}
+	}
 	type bucket struct {
-		sums   []float64
-		counts []int
-		rows   int
-		worst  string
-		score  int
+		sums     []float64
+		counts   []int
+		rows     int
+		perField []string
+		worst    string
+		score    int
 	}
 	buckets := make(map[int64]*bucket)
-	err := s.Store.VisitReadingsBetween(ctx, firstBucket, end+1, deviceID, func(row store.Row) error {
+	err := s.Store.VisitMeasurements(ctx, firstBucket, end+1, deviceID, extendedFields(fields), func(row store.Row) error {
 		ms, _ := nsInt64(row, "measured_at")
 		at := (ms / stepMS) * stepMS
 		group := buckets[at]
 		if group == nil {
-			group = &bucket{sums: make([]float64, len(config.Measurements)), counts: make([]int, len(config.Measurements)), score: -1}
+			group = &bucket{sums: make([]float64, len(fields)), counts: make([]int, len(fields)), score: -1}
+			if detailed {
+				group.perField = make([]string, len(fields))
+			}
 			buckets[at] = group
 		}
 		group.rows++
-		for i, m := range config.Measurements {
+		var flags map[string]string
+		if detailed {
+			flags = quality.FlagsFromJSON(row["quality_json"])
+		}
+		for i, m := range fields {
 			if v := quality.Numeric(row[m.Key]); v != nil {
 				group.sums[i] += *v
 				group.counts[i]++
+				if detailed {
+					flag := measurementFlag(m, flags, row)
+					group.perField[i] = worseFlag(group.perField[i], flag)
+					group.worst = worseFlag(group.worst, flag)
+				}
 			}
+		}
+		if detailed {
+			return nil
 		}
 		for _, flag := range quality.FlagsOrdered(row["quality_json"]) {
 			if score := config.QualitySeverity[flag.Value]; flag.Value != "" && score > group.score {
@@ -320,25 +371,44 @@ func (s *Server) bucketHistoryAt(ctx context.Context, hours, intervalMinutes int
 		point := map[string]any{"ts": timeutil.ISO(at), "count": 0, "quality": "missing"}
 		if group != nil {
 			point["count"] = group.rows
-			point["quality"] = quality.BucketQuality([]string{group.worst})
+			if !detailed {
+				point["quality"] = quality.BucketQuality([]string{group.worst})
+			} else if group.worst != "" {
+				point["quality"] = group.worst
+			}
 		}
-		for i, m := range config.Measurements {
+		var flags map[string]string
+		if detailed {
+			flags = make(map[string]string, len(fields))
+			point["quality_flags"] = flags
+		}
+		for i, m := range fields {
+			if detailed {
+				flags[m.Short] = "missing"
+			}
 			point[m.Key] = nil
 			if group != nil && group.counts[i] > 0 {
+				if detailed {
+					flags[m.Short] = group.perField[i]
+				}
 				point[m.Key] = quality.RoundDecimal(group.sums[i]/float64(group.counts[i]), 3)
 			}
 		}
 		points = append(points, point)
 	}
 
-	return map[string]any{
+	result := map[string]any{
 		"device":           nullableString(deviceID),
 		"hours":            hours,
 		"interval_minutes": intervalMinutes,
 		"start":            timeutil.ISO(firstBucket),
 		"end":              timeutil.ISO(end),
 		"points":           points,
-	}, nil
+	}
+	if detailed {
+		result["measurements"] = describeMeasurements(fields)
+	}
+	return result, nil
 }
 
 // handleHistoryCSV は GET /api/v1/history.csv。
@@ -363,6 +433,14 @@ func (s *Server) handleHistoryCSV(w http.ResponseWriter, r *http.Request) {
 	}
 	end := s.now()
 	start := end - int64(hours)*3_600_000
+	var fields []config.Measurement
+	if r.URL.Query().Get("catalog") == "1" {
+		fields, err = s.measurementCatalog(r.Context())
+		if err != nil {
+			s.writeServerError(w, "測定項目を取得できません", err)
+			return
+		}
+	}
 	started := false
 	out := bufio.NewWriter(w)
 	startCSV := func() error {
@@ -370,16 +448,29 @@ func (s *Server) handleHistoryCSV(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Disposition", `attachment; filename="tanokami-history.csv"`)
 		started = true
 		header := append([]string{"ts", "device_id"}, config.MeasurementKeys()...)
-		_, err := out.WriteString("\ufeff" + strings.Join(append(header, "quality"), ",") + "\r\n")
+		header = append(header, "quality")
+		if fields != nil {
+			header = []string{"ts", "device_id", "quality"}
+			for _, m := range fields {
+				header = append(header, m.Key+" "+m.Label+" ["+m.Unit+"]", "quality:"+m.Short)
+			}
+		}
+		_, err := out.WriteString("\ufeff" + strings.Join(csvCells(header), ",") + "\r\n")
 		return err
 	}
-	err = s.Store.VisitReadingPages(r.Context(), start, end+1, resolved, func(row store.Row) error {
+	err = s.Store.VisitMeasurementPages(r.Context(), start, end+1, resolved, fields != nil, func(row store.Row) error {
 		if !started {
 			if err := startCSV(); err != nil {
 				return err
 			}
 		}
-		_, err := out.WriteString(strings.Join(csvCells(historyCSVRow(row)), ",") + "\r\n")
+		var cells []string
+		if fields == nil {
+			cells = historyCSVRow(row)
+		} else {
+			cells = measurementCSVRow(row, fields)
+		}
+		_, err := out.WriteString(strings.Join(csvCells(cells), ",") + "\r\n")
 		return err
 	})
 	if err != nil {
@@ -605,6 +696,24 @@ func (s *Server) handleReadings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"readings": out})
 }
 
+func (s *Server) handleSensorHistory(w http.ResponseWriter, r *http.Request) {
+	device, err := s.resolveDeviceAnyState(r.Context(), r.PathValue("device_id"))
+	if err != nil {
+		s.writeServerError(w, "子機を確認できません", err)
+		return
+	}
+	if device == nil {
+		s.writeDeviceNotFound(w)
+		return
+	}
+	timeline, err := s.Store.SensorTimeline(r.Context(), strVal(device, "device_id"))
+	if err != nil {
+		s.writeServerError(w, "構成履歴を取得できません", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"changes": timeline.Changes()})
+}
+
 // handleSensorValues returns actual observations for an additional measurement.
 func (s *Server) handleSensorValues(w http.ResponseWriter, r *http.Request) {
 	limit, err := intQuery(r, "limit", 50, 1, 1000)
@@ -621,15 +730,32 @@ func (s *Server) handleSensorValues(w http.ResponseWriter, r *http.Request) {
 		s.writeDeviceNotFound(w)
 		return
 	}
+	metric := r.PathValue("sensor_type")
+	timeline, err := s.Store.SensorTimeline(r.Context(), strVal(device, "device_id"))
+	if err != nil {
+		s.writeServerError(w, "構成履歴を取得できません", err)
+		return
+	}
+	column := "sensor:" + metric
+	for _, m := range config.Measurements {
+		if m.Short == metric {
+			column = m.Key
+			break
+		}
+	}
 	rows, err := s.Store.QueryRows(r.Context(), "SELECT measured_at, value FROM sensor_reading_values WHERE device_id=? AND sensor_type=? ORDER BY measured_at DESC, reading_id DESC LIMIT ?",
-		device["device_id"], r.PathValue("sensor_type"), limit)
+		device["device_id"], metric, limit)
 	if err != nil {
 		s.writeServerError(w, "測定履歴を取得できません", err)
 		return
 	}
 	out := make([]store.Row, 0, len(rows))
 	for _, row := range rows {
-		row["measured_at"] = timeutil.ISO(intVal(row, "measured_at", 0))
+		at := intVal(row, "measured_at", 0)
+		if timeline.UnsupportedAt(at)[column] {
+			continue
+		}
+		row["measured_at"] = timeutil.ISO(at)
 		out = append(out, row)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"readings": out})
