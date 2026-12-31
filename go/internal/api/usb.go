@@ -100,19 +100,22 @@ var radioDetect func(string, []string, usbRequest) (usbEvent, error)
 var radioUpdate func(string, string) bool
 var radioStart func(*Server, string)
 
-func (s *Server) StartRadio(root string) error {
+// PrepareRadio verifies the credentials, but opens serial ports only after
+// the installer has committed the database and executable together.
+func (s *Server) PrepareRadio(root string) (func(), error) {
 	if runtime.GOOS == "windows" && os.Getenv("TANOKAMI_ADMIN_KEY") != "" {
 		if tools, e := localUSB(); e == nil {
 			root = tools.Root
 			if err := loadRadioSeed(root); err != nil {
-				return err
+				return nil, err
 			}
 		}
 	}
-	if root != "" && radioStart != nil {
-		radioStart(s, root)
-	}
-	return nil
+	return func() {
+		if root != "" && radioStart != nil {
+			radioStart(s, root)
+		}
+	}, nil
 }
 
 var nativeWrite func(*Server, string, usbPlan, usbRequest, bool) string

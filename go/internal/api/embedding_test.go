@@ -12,7 +12,7 @@ import (
 )
 
 func TestHybridSelectionAndIndependentProviders(t *testing.T) {
-	s, db := newWriteServer(t)
+	s, db := newEmptyServer(t)
 	defer db.Close()
 	ctx := context.Background()
 	t.Setenv("TANOKAMI_SEED_DEMO", "0")
@@ -139,7 +139,7 @@ func TestHybridSelectionAndIndependentProviders(t *testing.T) {
 }
 
 func TestPDFRegistrationAndAttachment(t *testing.T) {
-	s, db := newWriteServer(t)
+	s, db := newEmptyServer(t)
 	defer db.Close()
 	ctx := context.Background()
 	t.Setenv("TANOKAMI_SEED_DEMO", "0")

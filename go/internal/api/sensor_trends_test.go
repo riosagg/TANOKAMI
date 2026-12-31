@@ -112,7 +112,7 @@ func TestAdvicePrompt(t *testing.T) {
 }
 
 func TestTrendPromptAndOptOut(t *testing.T) {
-	s, db := newWriteServer(t)
+	s, db := newEmptyServer(t)
 	defer db.Close()
 	t.Setenv("TANOKAMI_SEED_DEMO", "0")
 	if err := s.Store.InitSchema(context.Background()); err != nil {
@@ -127,7 +127,7 @@ func TestTrendPromptAndOptOut(t *testing.T) {
 			t.Fatalf("%s: status %d", path, status)
 		}
 	}
-	if _, err := db.Exec("INSERT INTO devices(device_id,display_id,active,interval_minutes) VALUES ('soil-node-01','node-01',1,5)"); err != nil {
+	if _, err := db.Exec("INSERT INTO devices(device_id,display_id,active,interval_minutes,registered_at) VALUES ('soil-node-01','node-01',1,5,1)"); err != nil {
 		t.Fatal(err)
 	}
 	earlier := s.now() - 3600000

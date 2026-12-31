@@ -1124,6 +1124,10 @@ func (s *Server) handlePostSensorType(w http.ResponseWriter, r *http.Request) {
 	}
 
 	row, err := s.Store.AddSensorType(r.Context(), key, name, units, validatedUnit, int(calDays), false)
+	if err == store.ErrTypeReserved {
+		s.writeDetailString(w, http.StatusConflict, "このIDは過去の記録で使われています。別のIDを指定してください。")
+		return
+	}
 	if err != nil {
 		s.writeServerError(w, "種別を保存できません", err)
 		return
@@ -1160,8 +1164,11 @@ func (s *Server) handleDeleteSensorType(w http.ResponseWriter, r *http.Request) 
 			"この種別は子機に搭載されているため削除できません。先に搭載を外してください。")
 		return
 	}
-	if _, err := s.Store.RemoveSensorType(r.Context(), key); err != nil {
+	if removed, err := s.Store.RemoveSensorType(r.Context(), key); err != nil {
 		s.writeServerError(w, "種別を削除できません", err)
+		return
+	} else if !removed {
+		s.writeDetailString(w, http.StatusConflict, "記録がある種別は削除できません。測定をやめる場合は子機から取り外してください。")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "deleted": key})

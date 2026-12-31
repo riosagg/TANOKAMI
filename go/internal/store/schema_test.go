@@ -81,7 +81,7 @@ func TestInitSchemaFromEmpty(t *testing.T) {
 		t.Fatalf("InitSchema: %v", err)
 	}
 
-	// 共通の17テーブルに、Go 版の device_pins と sensor_configs を加える。
+	// ベータ3と同じ19表。
 	if got := tableCount(t, st); got != 19 {
 		t.Fatalf("テーブル数 = %d, want 19", got)
 	}
@@ -307,8 +307,15 @@ func TestInitSchemaExistingDBWithMissingColumn(t *testing.T) {
 	st := New(db, path)
 	defer st.Close()
 
-	if err := st.InitSchema(context.Background()); err != nil {
-		t.Fatalf("InitSchema: %v", err)
+	// A partial legacy fixture is not an eligible receiver database.
+	if err := st.InitSchema(context.Background()); err == nil {
+		t.Fatal("accepted partial schema")
+	}
+	if _, err := db.Exec(schemaSQL); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.migrate(context.Background()); err != nil {
+		t.Fatal(err)
 	}
 	// 列が足されている
 	columns, err := st.columnNames(context.Background(), st.db, "devices")

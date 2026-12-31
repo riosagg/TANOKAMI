@@ -188,7 +188,7 @@ class SiteTests(unittest.TestCase):
         guide = files["en/guide/index.html"].decode()
         self.assertIn('id="language"', guide)
         self.assertIn("Sampling &amp; display", guide)
-        self.assertIn("v1.0.0-beta.3-source", guide)
+        self.assertIn("v1.0.0-beta.3-source.1", guide)
         self.assertIn("Sensor configuration history", guide)
         for path in ("index.html", "guide/index.html", "data/index.html"):
             ja = files[path].decode()

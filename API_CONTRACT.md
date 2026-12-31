@@ -551,8 +551,8 @@ Go版で `device` と `dashboard=1` を指定すると、通常の履歴に `com
 | PATCH | `/api/v1/devices/{device_id}/sensors/{type}` | 深さ・メモ・校正日の更新 |
 | DELETE | `/api/v1/devices/{device_id}/sensors/{type}` | 搭載を外す。404 は未搭載 |
 | GET | `/api/v1/sensor-types` | 種別カタログ（農業用59項目＋独自項目。`key`/`name`/`units`/`unit`/`calDays`/`builtin`） |
-| POST | `/api/v1/sensor-types` | 種別の追加。`key` は `^[a-z0-9][a-z0-9-]{0,46}$`、`cal_days` は 7〜730 |
-| DELETE | `/api/v1/sensor-types/{key}` | 独自種別のみ削除可。組み込みは 409、搭載中も 409 |
+| POST | `/api/v1/sensor-types` | 種別の追加。`key` は `^[a-z0-9][a-z0-9-]{0,46}$`、`cal_days` は 7〜730。旧版で削除済みでも記録が参照するIDの再使用は 409 |
+| DELETE | `/api/v1/sensor-types/{key}` | 未使用の独自種別だけ削除可。組み込み、搭載中、過去の記録や読み取り設定で参照中は 409 |
 | GET | `/api/v1/calibrations?device=&limit=` | 校正履歴（新しい順） |
 | GET | `/api/v1/calibrations.csv` | 校正履歴の CSV（BOM付き） |
 | POST | `/api/v1/devices/{device_id}/calibrations` | 校正を記録。`{performed_at, types[], performed_by, note}`。**追記のみ** |

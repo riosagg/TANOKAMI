@@ -439,63 +439,120 @@ if [[ $action == --pc-only ]]; then
     done
     fail 'LANの停止状態を確認してください。'
 fi
-if [[ $action == --upgrade ]]; then
-    owned && healthy || fail 'このインストーラーで導入したHTTPS受信機を確認してください。'
+# Old local HTTP installations need the same staged DB checks as HTTPS.
+legacy_http=0
+if [[ $action == --upgrade || $action == --lan || $action == --lora ]] &&
+    owned && ! exists "$root/pc" && [[ -f $root/start.sh && -O $root/start.sh && ! -L $root/start.sh ]] &&
+    grep -Fq '127.0.0.1:8000' "$root/start.sh"; then
+    legacy_http=1
+fi
+if [[ $action == --upgrade || $legacy_http == 1 ]]; then
+    pending="$root/.db-pending"
+    if exists "$pending"; then fail '前回の更新が未確定です。DBと退避先を確認してください。'; fi
+    if (( legacy_http )); then
+        healthy_http() {
+            running && curl -q --noproxy '*' -fs --max-time 3 http://127.0.0.1:8000/api/v1/health |
+                grep -E '"ok"[[:space:]]*:[[:space:]]*true' >/dev/null
+        }
+        healthy_http || fail '旧版のHTTP受信機の起動状態を確認してください。'
+        if (exec 3<>/dev/tcp/127.0.0.1/8443) 2>/dev/null; then fail 'ポート8443は使用中です。'; fi
+        had_hashes=0
+        if exists "$root/device-hashes.json"; then
+            [[ -f $root/device-hashes.json && -O $root/device-hashes.json && ! -L $root/device-hashes.json ]] ||
+                fail '子機の鍵の保存先を確認してください。'
+            had_hashes=1
+        fi
+    else
+        owned && healthy || fail 'このインストーラーで導入したHTTPS受信機を確認してください。'
+    fi
     [[ -f $root/tanokami && ! -L $root/tanokami && -x $src/tanokami && ! -L $src/tanokami ]] || fail '本体を確認してください。'
     "$src/tanokami" -version >/dev/null
-    if cmp -s "$src/tanokami" "$root/tanokami"; then
+    if (( ! legacy_http )) && cmp -s "$src/tanokami" "$root/tanokami"; then
         install_shortcuts || fail 'アイコンを追加できません。展開先を確認してください。'
         echo '同じ版が導入済みです。'; exit 0
     fi
+    db="$root/data/tanokami.db"
+    [[ -d $root/data && ! -L $root/data && -O $root/data && -f $db && ! -L $db && -O $db && -s $db ]] ||
+        fail '現在の測定DBを確認してください。'
     archive=$(mktemp -d "$root/receiver-backup.XXXXXXXX")
+    marker=$(basename "$archive")
+    [[ $marker =~ ^receiver-backup\.[a-zA-Z0-9]{8}$ ]] || fail '退避先を確認してください。'
     cp "$src/tanokami" "$archive/new"
     chmod 700 "$archive/new"
     cp "$root/tanokami" "$archive/old"
+    if (( legacy_http )); then cp "$root/start.sh" "$archive/start.sh"; fi
+    # Keep the original DB and executable together, and never undo a
+    # promoted DB after reception starts.
+    space=$(df -Pk "$root" | awk 'END {print $4}')
+    size=$(wc -c < "$db")
+    [[ $space =~ ^[0-9]+$ ]] && (( space > 3 * (size / 1024 + 1) + 131072 )) ||
+        fail 'DBを移行するための空き容量を確認してください。'
+    [[ $(df -Pk "$root" | awk 'END {print $1}') == "$(df -Pk "$root/data" | awk 'END {print $1}')" ]] ||
+        fail '測定DBと退避先を同じドライブに置いてください。'
+    no_journal() {
+        ! exists "$db-wal" && ! exists "$db-shm" && ! exists "$db-journal"
+    }
     stop
     restore_previous() {
         trap - EXIT
-        stop || true
-        mv "$archive/old" "$root/tanokami"
+        if exists "$archive/committed"; then
+            fail '更新は確定済みです。新しいDBを保持したまま受信機の起動状態を確認してください。'
+        fi
+        if exists "$pending" && [[ $(cat "$pending") == "$marker" ]]; then
+            if running; then stop || fail '受信機を停止できません。DBは退避先に残っています。'; fi
+            no_journal || fail 'DBの書き込み状態を確認してください。退避先はそのままです。'
+            mv "$archive/old.db" "$db"
+            mv "$archive/old" "$root/tanokami"
+            if (( legacy_http )); then
+                cp "$archive/start.sh" "$root/start.sh"
+                if exists "$root/pc"; then mv "$root/pc" "$archive/pc"; fi
+                if (( ! had_hashes )) && exists "$root/device-hashes.json"; then
+                    mv "$root/device-hashes.json" "$archive/device-hashes.json"
+                fi
+            fi
+            mv "$pending" "$archive/rolled-back"
+        fi
         start
-        wait_for_pc || fail '旧版の再起動を確認できません。'
-        fail '新しい受信機の起動を確認できず旧版に戻しました。'
+        if (( legacy_http )); then
+            for attempt in {1..30}; do
+                if healthy_http; then break; fi
+                sleep 0.5
+            done
+            healthy_http || fail '旧版のHTTP受信機を再起動できません。退避先を確認してください。'
+        else
+            wait_for_pc || fail '旧版の再起動を確認できません。'
+        fi
+        fail '移行または起動の確認に失敗したため、旧版と元のDBで再開しました。'
     }
     trap restore_previous EXIT
+    no_journal || fail 'DBの書き込みが残っています。停止状態を確認してください。'
+    cp "$db" "$archive/old.db"
+    "$archive/new" -db "$db" -migrate-db-to "$archive/new.db"
+    no_journal
+    cmp -s "$db" "$archive/old.db"
+    (set -C; printf '%s' "$marker" > "$pending")
     mv "$archive/new" "$root/tanokami"
+    mv "$archive/new.db" "$db"
+    if (( legacy_http )); then prepare_https; fi
     start
     wait_for_pc
+    # Confirm the maintenance process, not a previous server on the same port.
+    curl -q --cacert "$root/pc/ca.pem" --noproxy '*' -fs --max-time 5 -D "$archive/headers" -o /dev/null "$url/"
+    tr -d '\r' < "$archive/headers" | grep -Fxi "X-Tanokami-Probe: $marker" >/dev/null
+    mv "$pending" "$archive/committed"
     trap - EXIT
-    echo "HTTPS受信機を更新しました。旧版の保存先: $archive"
+    resumed=0
+    for attempt in {1..30}; do
+        if curl -q --cacert "$root/pc/ca.pem" --noproxy '*' -fs --max-time 3 -o /dev/null "$url/api/v1/settings"; then resumed=1; break; fi
+        sleep 0.5
+    done
+    (( resumed )) || fail '更新は確定済みです。新しいDBを保持したまま起動状態を確認してください。'
+    echo "HTTPS受信機を更新しました。旧版とDBの保存先: $archive"
     install_shortcuts || echo "起動アイコンを作成できませんでした。./install.sh shortcut で再試行してください。" >&2
-    exit 0
+    if [[ $action == --upgrade ]]; then exit 0; fi
 fi
 if [[ $action == --trust || $action == --usb || $action == --update || ( ( $action == --lan || $action == --lora ) && -d $root ) ]]; then
     owned || fail '導入済みの受信機を確認してください。'
-    if [[ ( $action == --lan || $action == --lora ) && ! -e $root/pc && -f $root/start.sh && ! -L $root/start.sh ]] &&
-        grep -q '127.0.0.1:8000' "$root/start.sh"; then
-        # Only upgrade this installer's previous, loopback HTTP layout.
-        [[ -x $src/tanokami && ! -L $src/tanokami && ! -L $root/tanokami ]] || fail '新しい配布ZIPを確認してください。'
-        "$src/tanokami" -version >/dev/null
-        mkdir "$root/before-https"
-        cp "$root/tanokami" "$root/start.sh" "$root/before-https/"
-        stop
-        restore_http() {
-            trap - EXIT
-            stop || true
-            cp "$root/before-https/"{tanokami,start.sh} "$root/"
-            if [[ -d $root/pc ]]; then mv "$root/pc" "$root/before-https/"; fi
-            start
-            fail 'HTTPSへの移行に失敗したため、元の起動設定に戻しました。'
-        }
-        trap restore_http EXIT
-        cp "$src/tanokami" "$root/tanokami"
-        chmod 700 "$root/tanokami"
-        prepare_https
-        start
-        wait_for_pc
-        trap - EXIT
-        install_shortcuts || echo "起動アイコンを作成できませんでした。./install.sh shortcut で再試行してください。" >&2
-    fi
     healthy || fail 'HTTPSで受信機を確認できません。'
     if [[ $action == --lora || $action == --update ]]; then
         cmp -s "$src/tanokami" "$root/tanokami" || fail '配布版が異なります。先に新しいZIPの展開先で ./install.sh --upgrade を実行してください。'

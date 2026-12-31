@@ -6,6 +6,7 @@ The Darwin branch checks the generated plist, not a Darwin executable.
 import hashlib
 import secrets
 import shlex
+import sqlite3
 import time
 import json
 import os
@@ -125,22 +126,55 @@ esac
     run("--install", code=1)
     assert not root.exists() and not unit.exists()
     (home / "fail").unlink()
+    bad_probe = script.replace('grep -Fxi "X-Tanokami-Probe: $marker"', 'grep -Fxi "wrong probe"')
+    assert bad_probe != script
     try:
         if not mac and "TEST_HTTPS" in os.environ:
             old=Path(os.environ["TEST_HTTPS"])
             subprocess.run(["bash",old/"install.sh","--silent","--no-open"],env=env,check=True,capture_output=True,timeout=40)
             saved={path:path.read_bytes() for path in [root/"admin.key",root/"pc/ca.pem",root/"device-hashes.json"]}
-            db_inode=(root/"data/tanokami.db").stat().st_ino
+            database = root / "data/tanokami.db"
+            assert database.is_file()
+            # Test only this temporary, simulated receiver. Exercise a delayed
+            # reading and a change to settings before replacing the executable.
+            with sqlite3.connect(database) as con:
+                con.execute("UPDATE farm_settings SET farm_name='migration-test'")
+                con.execute("INSERT INTO devices(device_id,display_id,registered_at) VALUES('beta3','before',1)")
+                con.execute("INSERT INTO readings(device_id,measured_at,received_at,soil_moisture_pct,soil_ph) VALUES('beta3',9,12,0,NULL)")
+            con.close()
+            # A failed maintenance probe must roll back both files.
+            current_binary = (root/"tanokami").read_bytes()
+            installer.write_text(bad_probe)
+            run("upgrade",code=1)
+            installer.write_text(script)
+            assert (root/"tanokami").read_bytes() == current_binary
+            with sqlite3.connect(database) as con:
+                assert con.execute("PRAGMA user_version").fetchone()[0] in (0,1)
+                assert con.execute("SELECT count(*) FROM readings").fetchone()==(1,)
+            con.close()
             output=run("upgrade")
             assert (root/"tanokami").read_bytes()==(src/"tanokami").read_bytes()
-            assert (root/"data/tanokami.db").stat().st_ino==db_inode
+            assert not (root/".db-pending").exists()
+            with sqlite3.connect(database) as con:
+                assert con.execute("PRAGMA user_version").fetchone()==(1,)
+                assert con.execute("SELECT count(*) FROM sensor_configs").fetchone()==(0,)
+                assert con.execute("SELECT farm_name FROM farm_settings").fetchone()==("migration-test",)
+                assert con.execute("SELECT measured_at,received_at,soil_moisture_pct,soil_ph FROM readings").fetchall()==[(9,12,0,None)]
+            con.close()
             assert all(path.read_bytes()==data for path,data in saved.items())
-            print("PASS upgrade of existing HTTPS receiver preserving DB/CA/registry")
+            print("PASS maintenance rollback and upgrade of HTTPS receiver preserving readings, settings, CA and registry")
         elif mac or "TEST_NSS" in os.environ or shutil.which("certutil"):
             output = run("install","--accept-local-ca")
         else:
             output = run("--silent", "--no-open")
         assert "PCのみ".encode() in run("status")
+        # A previous upgrade may have switched the binary but not committed
+        # the DB. Never report an identical binary as a completed upgrade.
+        pending = root / ".db-pending"
+        pending.write_text("receiver-backup.abcdefgh")
+        assert "前回の更新が未確定".encode() in run("--upgrade", code=1)
+        assert pending.read_text() == "receiver-backup.abcdefgh"
+        pending.unlink()
         run("--upgrade")
         run("update")
         assert not (root/"usb-launch.html").exists()
@@ -227,7 +261,8 @@ esac
         with http.open("https://127.0.0.1:8443/api/v1/health",timeout=5) as resp:
             assert resp.headers["X-Tanokami-Setup"]=="unix" and resp.headers["X-Tanokami-Scope"]=="pc"
         health = json.load(http.open("https://127.0.0.1:8443/api/v1/health", timeout=5))
-        assert health["ok"] and health["devices"] == health["readings"] == 0
+        expected_count = 1 if not mac and "TEST_HTTPS" in os.environ else 0
+        assert health["ok"] and health["devices"] == health["readings"] == expected_count
         assert health["db"] == str(root / "data/tanokami.db")
         assert b"TANOKAMI" in http.open("https://127.0.0.1:8443/", timeout=5).read()
         if os.environ.get("TEST_LAN") and (root/"trusted").exists():
@@ -328,10 +363,32 @@ esac
             subprocess.run(["bash", previous/"install.sh"],env=env,check=True,capture_output=True,timeout=40)
             old_key = key.read_bytes()
             db = root/"data/tanokami.db"
-            inode = db.stat().st_ino
-            run("--lan","--accept-local-ca","--no-open")
-            assert key.read_bytes()==old_key and db.stat().st_ino==inode
-            assert (root/"before-https/start.sh").is_file()
+            old_start = (root / "start.sh").read_bytes()
+            previous_backup = root / "before-https"
+            previous_backup.mkdir()
+            (previous_backup / "keep").write_bytes(b"previous")
+            with sqlite3.connect(db) as conn:
+                conn.execute("UPDATE farm_settings SET farm_name='HTTP migration'")
+            conn.close()
+            installer.write_text(bad_probe)
+            assert "元のDBで再開".encode() in run("--lan", "--no-open", code=1)
+            installer.write_text(script)
+            assert key.read_bytes() == old_key and (root / "start.sh").read_bytes() == old_start
+            assert not (root / "pc").exists() and not (root / ".db-pending").exists()
+            assert not (root / "device-hashes.json").exists()
+            with sqlite3.connect(db) as conn:
+                assert conn.execute("PRAGMA user_version").fetchone() == (0,)
+            conn.close()
+            run("--lan", "--accept-local-ca", "--no-open")
+            assert key.read_bytes() == old_key
+            assert (previous_backup / "keep").read_bytes() == b"previous"
+            archive, = (p.parent for p in root.glob("receiver-backup.*/committed"))
+            assert (archive / "start.sh").read_bytes() == old_start
+            for path, version in ((db, 1), (archive / "old.db", 0)):
+                with sqlite3.connect(path) as conn:
+                    assert conn.execute("PRAGMA user_version").fetchone() == (version,)
+                    assert conn.execute("SELECT farm_name FROM farm_settings").fetchone() == ("HTTP migration",)
+                conn.close()
             run("--uninstall")
             print("PASS upgrade from previous HTTP ZIP")
             time.sleep(0.7)

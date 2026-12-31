@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"tanokami/internal/store"
 )
@@ -42,6 +43,10 @@ func TestMeasurementCatalogFlow(t *testing.T) {
 	request("POST", "sensor-types", `{"key":"count","name":"=収量,試験","unit":"kg","units":["kg"],"cal_days":0}`)
 	request("POST", "readings", `{"device_id":"soil-node-01","received_at":"2020-01-01T00:00:00Z","soil_moisture_pct":120,"soil_ph":6,"nitrogen_est_mg_kg":11,"salt_est_raw":0,"sensor_values":{"count":-3.5,"illuminance":0,"air-temp":null}}`)
 	request("POST", "readings", `{"device_id":"soil-node-01","received_at":"2020-01-01T00:00:00Z","sensor_values":{"count":null,"illuminance":8}}`)
+	// A posted value must keep its definition even if no part is installed.
+	if status, _ := doRequest(t, h, "DELETE", "/api/v1/sensor-types/count", "", nil); status != 409 {
+		t.Fatalf("deleted measurement with history: %d", status)
+	}
 	path := "history?hours=1&interval=15&device=soil-node-01"
 	if bytes.Contains(request("GET", path, ""), []byte("sensor:")) {
 		t.Fatal("legacy format changed")
@@ -184,5 +189,47 @@ func TestMeasurementCatalogFlow(t *testing.T) {
 		if status, _ := doRequest(t, h, "GET", "/api/v1/history?device=node-02&catalog=1&analysis_days=7&"+suffix, "", nil); status != 422 {
 			t.Errorf("%s: %d", suffix, status)
 		}
+	}
+}
+
+func TestDetachedCustomTypeKeepsBufferedReadings(t *testing.T) {
+	t.Setenv("TANOKAMI_SEED_DEMO", "0")
+	t.Setenv("TANOKAMI_ALLOW_BACKFILL", "1")
+	db, err := store.Open(filepath.Join(t.TempDir(), "buffered.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err = db.InitSchema(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	s := New(db, nil)
+	s.Now = func() int64 { return time.Now().UnixMilli() }
+	h := s.Mux()
+	check := func(method, route, body string, code int) []byte {
+		t.Helper()
+		status, raw := doRequest(t, h, method, "/api/v1/"+route, body, nil)
+		if (code == 0 && status/100 != 2) || (code != 0 && status != code) {
+			t.Fatalf("%s %s: %d %.200s", method, route, status, raw)
+		}
+		return raw
+	}
+	check("POST", "sensor-types", `{"key":"trial-lux","name":"Light","unit":"lx","units":["lx"],"cal_days":7}`, 0)
+	check("POST", "devices", `{"device_id":"soil-node-77","bed":"test","sensors":["trial-lux"]}`, 0)
+	time.Sleep(15 * time.Millisecond)
+	at := time.Now().UTC().Format(time.RFC3339Nano)
+	time.Sleep(15 * time.Millisecond)
+	check("DELETE", "devices/soil-node-77/sensors/trial-lux", "", 0)
+	check("DELETE", "sensor-types/trial-lux", "", 409)
+	body := `{"readings":[{"schema_version":2,"device_id":"soil-node-77","timestamp":"` + at + `","boot_id":"sensor-probe","sequence":1,"soil_temperature_c":19.0},{"schema_version":2,"device_id":"soil-node-77","timestamp":"` + at + `","boot_id":"sensor-probe","sequence":2,"sensor_values":{"trial-lux":850}}]}`
+	check("POST", "readings", body, 0)
+	check("POST", "readings", body, 0)
+	out := string(check("GET", "history.csv?hours=1&catalog=1", "", 200))
+	if !strings.Contains(out, "sensor:trial-lux Light [lx]") || !strings.Contains(out, "850") {
+		t.Fatal("buffered reading missing from CSV")
+	}
+	rows, err := db.QueryRows(t.Context(), "SELECT value FROM sensor_reading_values WHERE sensor_type='trial-lux'")
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("unexpected buffered rows: %d, %v", len(rows), err)
 	}
 }

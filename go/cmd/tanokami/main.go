@@ -10,13 +10,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
 	"tanokami/internal/api"
 	"tanokami/internal/config"
 	"tanokami/internal/personal"
-	"tanokami/internal/platform"
 	"tanokami/internal/store"
 	"tanokami/internal/web"
 )
@@ -32,12 +32,21 @@ func main() {
 		mockup   = flag.String("mockup", "", "画面のディレクトリ（既定は mockup/。配布時は埋め込みを使う）")
 		logLevel = flag.String("log", "info", "ログ出力（debug/info/warn/error）")
 		version  = flag.Bool("version", false, "バージョンを表示して終了")
+		copyTo   = flag.String("migrate-db-to", "", "受信機停止中に -db の旧DBを新しいファイルへ移行して終了")
 		migrate  = flag.Bool("init-db", false, "DB のスキーマを作成して初期データを投入して終了")
 		insecure = flag.Bool("insecure-no-auth", false,
 			"APIキー未設定のまま非ループバックで待ち受ける（LAN の誰でも書き込める。非推奨）")
 	)
 	flag.Parse()
 
+	if *copyTo != "" {
+		if *dbPath == "" || *migrate || *setup != "" || store.MigrateDatabaseCopy(context.Background(), *dbPath, *copyTo) != nil {
+			fmt.Fprintln(os.Stderr, "DBを移行できませんでした。受信機の停止、元のDB、未使用の出力先と空き容量を確認してください。")
+			os.Exit(1)
+		}
+		fmt.Println("DBの移行と照合が完了しました。元のDBはそのままです。")
+		return
+	}
 	if *setup != "" {
 		if err := personal.Setup(*setup, *lanIP); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -76,18 +85,33 @@ func main() {
 	}
 	prepare := os.Getenv("TANOKAMI_UPDATE_COPY") == "1"
 	probe := os.Getenv("TANOKAMI_UPDATE_PROBE")
+	approval := ""
+	if root != "" {
+		pending, marker, e := pendingUpdate(root)
+		if e != nil {
+			logger.Error("更新の確認ファイルを読み取れません")
+			os.Exit(1)
+		}
+		if pending != "" {
+			probe, approval = pending, marker
+		}
+	}
 	if prepare || probe != "" {
-		if info, err := os.Stat(path); err != nil || info.Size() == 0 || os.Getenv("TANOKAMI_DESKTOP") != "1" {
+		if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() || info.Size() == 0 || (approval == "" && os.Getenv("TANOKAMI_DESKTOP") != "1") {
 			logger.Error("更新対象のDBがありません")
 			os.Exit(1)
 		}
 	}
 	// 初回起動時にデータディレクトリを作る（配布物は空の状態から始まる）
-	if err := platform.EnsureDataDir(); err != nil {
-		logger.Error("データディレクトリを作れません", "dir", platform.DataDir(), "err", err)
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		logger.Error("データディレクトリを作れません", "dir", filepath.Dir(path), "err", err)
 		os.Exit(1)
 	}
 
+	if info, e := os.Lstat(path); e == nil && (!info.Mode().IsRegular() || info.Size() == 0 && !*migrate) {
+		logger.Error("空のファイルや通常以外のDBは使用できません。保存先を確認してください。")
+		os.Exit(1)
+	}
 	st, err := store.Open(path)
 	if err != nil {
 		logger.Error("DB を開けません", "path", path, "err", err)
@@ -95,8 +119,6 @@ func main() {
 	}
 	defer st.Close()
 
-	// **初回起動時のスキーマ生成**。
-	// 既存 DB でも冪等なので、毎回呼んで「足りない列を足す」migrate も兼ねる。
 	ctx := context.Background()
 	if prepare {
 		if err := st.PrepareDesktopCopy(ctx); err != nil || st.Close() != nil {
@@ -120,6 +142,8 @@ func main() {
 	// Do not start another write transaction while rollback is still possible.
 	if probe == "" {
 		err = st.InitSchema(ctx)
+	} else {
+		err = st.RequireCurrentDB(ctx)
 	}
 	if err != nil {
 		logger.Error("スキーマを初期化できません", "err", err)
@@ -131,7 +155,8 @@ func main() {
 	}
 
 	server := api.New(st, logger)
-	if err := server.StartRadio(root); err != nil {
+	startRadio, err := server.PrepareRadio(root)
+	if err != nil {
 		logger.Error("LoRa の登録情報を復号できません。導入時の Windows ユーザーを確認してください。")
 		os.Exit(1)
 	}
@@ -139,9 +164,33 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("/", staticOrAPI(*mockup, server))
 	activated := make(chan struct{})
-	if root != "" {
-		stopLAN := personal.Watch(root, mux)
-		defer stopLAN()
+	// Gate Wi-Fi and serial ingress as well as the dashboard. No samples can
+	// enter the new database while the installer can still roll it back.
+	ready := (<-chan struct{})(nil)
+	if probe != "" {
+		ready = activated
+	}
+	if ready == nil {
+		startRadio()
+		if root != "" {
+			defer personal.Watch(root, mux)()
+		}
+	} else {
+		watchCtx, stopWatch := context.WithCancel(ctx)
+		defer stopWatch()
+		go func() {
+			select {
+			case <-ready:
+			case <-watchCtx.Done():
+				return
+			}
+			startRadio()
+			if root != "" {
+				stopLAN := personal.Watch(root, mux)
+				<-watchCtx.Done()
+				stopLAN()
+			}
+		}()
 	}
 
 	httpServer := &http.Server{
@@ -154,10 +203,6 @@ func main() {
 	}
 
 	if *tlsCert != "" && !*insecure {
-		var ready <-chan struct{}
-		if probe != "" {
-			ready = activated
-		}
 		stopRemote := server.StartRemote(httpServer.Handler, ready)
 		defer stopRemote()
 	}
@@ -179,7 +224,9 @@ func main() {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 	listenForDesktopStop(stop)
-	if probe != "" {
+	if approval != "" {
+		go awaitApproval(approval, probe, activated)
+	} else if probe != "" {
 		go func() {
 			if !activateDesktop(os.Stdin, activated) {
 				// The installer exited without committing. Release SQLite for recovery.

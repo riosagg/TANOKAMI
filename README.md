@@ -6,11 +6,11 @@ TANOKAMIは無料のOSS（オープンソースソフトウェア）です。畑
 
 **[公式サイト](https://tanokami.tooluu.co.uk/)**　·　[English](https://tanokami.tooluu.co.uk/en/)　·　[画面付き導入ガイド](GETTING_STARTED.md)　·　[対応センサーを検索](https://tanokami.tooluu.co.uk/sensors/)　·　[測定値の見方](https://tanokami.tooluu.co.uk/data/)　·　[ソースから試す](#ソースから試す)
 
-**[ベータ3のソースと変更点](https://github.com/riosagg/TANOKAMI/releases/tag/v1.0.0-beta.3-source)**　センサーを交換しても、測定時の構成に沿って履歴を読み出せます。[表示言語の切り替え方](#ダッシュボードを英語で使う)
+**[ベータ3.1のソースと変更点](https://github.com/riosagg/TANOKAMI/releases/tag/v1.0.0-beta.3-source.1)**　記録のある独自項目は、子機から取り外しても残ります。過去の記録があるIDは、別の項目に使い回せません。[表示言語の切り替え方](#ダッシュボードを英語で使う)
 
 **English**　[Get started](https://tanokami.tooluu.co.uk/en/guide/#source) · [Dashboard tour](https://tanokami.tooluu.co.uk/en/guide/#screens) · [English screenshot](public-site/images/en/dashboard.png)
 
-Open **Settings → Sampling & display → Language** to choose English or Japanese. The dashboard asks the AI to reply in the same language. Beta 3 tracks changes to each node’s sensors and uses the configuration at measurement time, including delayed uploads. Beta 3 includes source code only. The Windows installer is still in preparation. [Preview Windows setup in English](https://tanokami.tooluu.co.uk/en/guide/#install).
+Open **Settings → Sampling & display → Language** to choose English or Japanese. The dashboard asks the AI to reply in the same language. Custom measurements with records remain available after removal from a node. An ID referenced by older records cannot be reused for another measurement. Beta 3 databases and backups still work. To upgrade from Beta 2 or the older HTTP release, stop the receiver and migrate to a new file. Keep the original database. [Migration steps](#beta-31-upgrade). Beta 3.1 includes source code only. The Windows installer is still in preparation. [Preview Windows setup in English](https://tanokami.tooluu.co.uk/en/guide/#install).
 
 ![TANOKAMIの概要画面。1台の子機から届いた7項目、前日との比較、24時間の水分と地温の推移](public-site/images/dashboard.png)
 
@@ -40,7 +40,24 @@ Go版では、登録した独自項目も［時系列］でグラフにしたり
 
 ［子機とセンサー］で子機を選び、［センサー構成の履歴］を開くと、項目の追加や取り外し、読み取り設定の変更を新しい順に確認できます。測定値が後から届いても、履歴やCSV、AI相談では測定時の構成を使います。例えば、塩分を測れる土壌計に交換しても、以前の土壌計が送った塩分欄の「0」は空欄のままです。
 
-旧版から移行する場合は、**センサーを交換する前に受信機を更新してください**。更新前の記録には移行時の構成を使います。移行前に行った変更の日時は復元できません。ベータ3では旧版のバックアップも復元できます。ベータ3で作成したバックアップの復元には、ベータ3以降が必要です。
+### Beta 3.1 upgrade
+
+**受信機の更新と旧版からの移行**
+
+ベータ3のDBはそのまま使えます。バックアップの形式は `TANOKAMI/2` のままです。旧形式の `TANOKAMI/1` も復元できます。子機のファームを更新する必要はありません。
+
+ベータ2または旧HTTP版からの移行は、**センサーを交換する前**に行います。移行時の構成を過去の測定に適用します。以前の交換日時や削除済みの項目名は復元できません。
+
+1. 旧受信機を停止し、DBと設定の控えを別に保管します。
+2. ソースのルートで次のコマンドを実行します。パスは実際の絶対パスに置き換え、出力には新しいファイル名を指定します。
+3. 成功したら、従来の起動設定の `-db` を新しいDBに変更して起動します。履歴、子機、設定を確認してから測定を続けます。失敗した場合は元のDBを旧受信機で開きます。
+
+```sh
+go -C go run ./cmd/tanokami -db "/path/to/old.db" -migrate-db-to "/path/to/new.db"
+```
+
+For Beta 2 and legacy HTTP receivers, stop the receiver and save the database and settings **before changing sensors**. Run the command above with absolute paths and a new output filename. Start the new receiver with the same settings and `-db` pointing at the verified copy. Check history and settings. If migration fails, restart the old receiver with the original DB. Older readings use the configuration at migration. Earlier change dates and deleted names cannot be reconstructed. Beta 3 needs no conversion.
+
 
 受信機の[自動テスト](go/internal/api/measurement_catalog_test.go)では、組み込み59項目と独自1項目に別々のテスト値を送り、履歴、CSV、AI相談用の集計値が元の値と一致することを確認します。センサーの精度や実機との通信は、機種ごとに確認が必要です。
 

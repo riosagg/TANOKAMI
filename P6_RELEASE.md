@@ -289,7 +289,7 @@ LinuxとmacOSでは、OSとCPUに合うZIPを実行権限を保持して展開�
 |---|---|
 | `./install.sh --check` | 新規導入前の確認 |
 | `./install.sh --trust` | 保留したCAの登録 |
-| `./install.sh --upgrade` | 導入済みのHTTPS受信機を新しいZIPで更新。DB・設定・証明書を残し、起動確認に失敗したら旧本体を戻す |
+| `./install.sh --upgrade` | 旧HTTP版またはHTTPS受信機を新しいZIPで更新。DBはコピーで移行し、起動確認が通るまで受信を止める。確定前の失敗時は旧本体と元のDBで再開 |
 | `./install.sh --lora` | [E220子機と中継機](firmware/E220_SETUP.md)をUSBで登録。初回導入も可能。LAN受信は不要 |
 | `./install.sh --update` | 登録済みの子機を選択し、USBでファームを更新。画面を開いただけでは書き込まない |
 | `./install.sh --usb` | LAN受信中にUSB画面を開き直す。前回の許可は失効。30分以内に操作する |
@@ -303,7 +303,7 @@ LinuxとmacOSでは、OSとCPUに合うZIPを実行権限を保持して展開�
 - USB操作の許可は30分間です。期限が切れたら同じコマンドを実行します。PCにWi-Fiパスワードを保存しません。
 - 更新対象はこの受信機で登録した共通Wi-Fi子機とUSB設定版のLoRa子機です。［子機とセンサー］で対象の子機を選び、ファームウェア更新から［USBで確認］を押します。表示された版を確認してから開始します。測定は一時停止します。再起動と履歴の確認が済むまでUSBを抜かないでください。個別ビルドは更新対象外です。
 - USB設定版の中継機は `./install.sh --lora` で選択し、［中継機を更新］を押します。1台の中継機に最大8台まで登録できます。追加のたびに同じ中継機を選び、新しい子機だけを書き込みます。
-- 直前のユーザー向けHTTP版は、新しい展開先で `./install.sh --lan` を実行すると、同じ保存先でHTTPSに移行します。旧ランチャーは `before-https` に残します。新規登録失敗時は `Incomplete-...`、Linuxでは `journalctl --user -u tanokami-local.service`、macOSでは保存先の `logs` を確認します。以下の手動常駐設定とは併用しません。
+- 旧HTTP版からは、新しい展開先で `./install.sh --upgrade` を実行してHTTPSへ移行します。退避先は更新ごとに異なる `receiver-backup.XXXXXXXX` です。元のDBや設定を含むため他人に渡さないでください。既存の `before-https` は上書きしません。LAN受信には別途、専用CAの登録と `./install.sh --lan` が必要です。新規登録失敗時は `Incomplete-...`、Linuxでは `journalctl --user -u tanokami-local.service`、macOSでは保存先の `logs` を確認します。以下の手動常駐設定とは併用しません。
 
 ### ターミナルだけで管理する
 
@@ -333,6 +333,8 @@ LinuxとmacOSでは、ユーザー用配布ZIPを展開し、ログイン中の�
 | LAN停止・USB許可の取り消し | `./install.sh pc-only` |
 | 受信機の更新 | 新しいZIPを別の場所に展開し、そこで `./install.sh upgrade` |
 | 削除とデータの退避 | `./install.sh uninstall` |
+
+ソースから構築する場合のDB移行は [README](README.md#beta-31-upgrade) を参照してください。
 
 更新後は `status` でHTTPSとLAN受信を確認します。`update` も受信機の更新に使えますが、従来の `--update` は**子機ファーム用の画面**を開く別の操作です。削除では自動起動と専用CAの登録を解除し、鍵と履歴を含む保存先を `Saved-...` に退避します。再導入では自動復元しません。終了コードは成功が0、処理失敗が非0、コマンドの指定ミスが2です。
 

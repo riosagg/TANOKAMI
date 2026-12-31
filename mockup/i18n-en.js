@@ -1614,6 +1614,8 @@ window.TANOKAMI_EN = Object.freeze({
   "PDFを読み込んでいます…": "Reading PDF…",
   "資料を登録しています…": "Adding document…",
   "登録済みの資料は無効です。一覧で有効にしてください。": "Already added but inactive. Enable it in the list.",
+  "このIDは過去の記録で使われています。別のIDを指定してください。": "This ID was used in earlier records. Choose another ID.",
+  "記録がある種別は削除できません。測定をやめる場合は子機から取り外してください。": "This type has records and cannot be deleted. Remove it from the node to stop measuring.",
   "すでに登録済みです。": "Already added.",
   "登録しました。": "Added.",
   "キーワードだけで検索します。": "Keyword search only.",

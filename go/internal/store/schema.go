@@ -5,8 +5,7 @@ package store
 // Python 版 db.py の SCHEMA / init_db / _migrate / _seed_* を移植したもの。
 // **配布物は空の状態から起動する**ため、この処理が無いと動かない。
 //
-// 冪等性: 何度呼んでも安全（CREATE TABLE IF NOT EXISTS / INSERT OR IGNORE /
-// 件数チェック）。既存 DB に対しては「足りない列を足す」だけ。
+// 旧版のDBは更新用コピーだけで移行する。通常起動では不明な表や列を補修しない。
 
 import (
 	"context"
@@ -18,6 +17,16 @@ import (
 	"tanokami/internal/config"
 	"tanokami/internal/quality"
 )
+
+const rosterSQL = `
+CREATE TABLE IF NOT EXISTS sensor_configs (
+    id           INTEGER PRIMARY KEY,
+    device_id    TEXT NOT NULL REFERENCES devices(device_id),
+    effective_at INTEGER NOT NULL CHECK (effective_at >= 0),
+    roster_json  TEXT NOT NULL CHECK (json_valid(roster_json) AND json_type(roster_json)='object')
+);
+CREATE INDEX IF NOT EXISTS idx_sensor_config_time ON sensor_configs(device_id,effective_at,id);
+`
 
 // schemaSQL は全テーブルとインデックスの定義（Python 版 SCHEMA と同じ）。
 const schemaSQL = `
@@ -139,13 +148,7 @@ CREATE TABLE IF NOT EXISTS sensor_parts (
     FOREIGN KEY (device_id) REFERENCES devices (device_id)
 );
 
-CREATE TABLE IF NOT EXISTS sensor_configs (
-    id           INTEGER PRIMARY KEY,
-    device_id    TEXT NOT NULL REFERENCES devices(device_id),
-    effective_at INTEGER NOT NULL CHECK (effective_at >= 0),
-    roster_json  TEXT NOT NULL CHECK (json_valid(roster_json) AND json_type(roster_json)='object')
-);
-CREATE INDEX IF NOT EXISTS idx_sensor_config_time ON sensor_configs(device_id,effective_at,id);
+` + rosterSQL + `
 
 CREATE TABLE IF NOT EXISTS calibrations (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -302,26 +305,34 @@ CREATE TABLE IF NOT EXISTS alert_settings (
 );
 `
 
-// InitSchema はスキーマを作成し、初期データを投入する（冪等）。
-//
-// 配布物の初回起動で呼ぶ。既存 DB に対しても安全。
-//
-// **1トランザクションで実行する**。理由:
-//   - 途中で失敗したときに「テーブルだけあって初期データが無い」半端な状態を作らない
-//   - 個別にコミットすると、SQLite の fsync が行数分だけ走って初回起動が遅くなる
-//     （実測: 61行の INSERT を個別コミットすると 11.8秒、まとめると 0.1秒未満）
+// InitSchema creates a fresh database atomically. A known older schema is
+// eligible for PrepareDesktopCopy, never an in-place migration at startup.
 func (s *Store) InitSchema(ctx context.Context) error {
-	return s.initSchema(ctx, strings.TrimSpace(getenv("TANOKAMI_SEED_DEMO")) == "1")
-}
-
-// Desktop migration must exercise all normal startup SQL, with demo data disabled.
-func (s *Store) initSchema(ctx context.Context, seedDemo bool) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("トランザクションを開始できません: %w", err)
+		return err
 	}
-	defer func() { _ = tx.Rollback() }()
+	defer tx.Rollback()
+	state, err := inspectSchema(ctx, tx)
+	if err != nil {
+		return err
+	}
+	switch state {
+	case legacyHTTPDB, beta2DB:
+		return ErrUpgradeRequired
+	case currentDB:
+		if err = repairLegacy(ctx, tx); err != nil {
+			return err
+		}
+		return tx.Commit()
+	}
+	if err = s.createBase(ctx, tx, strings.TrimSpace(getenv("TANOKAMI_SEED_DEMO")) == "1"); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
 
+func (s *Store) createBase(ctx context.Context, tx *sql.Tx, seedDemo bool) error {
 	if _, err := tx.ExecContext(ctx, schemaSQL); err != nil {
 		return fmt.Errorf("スキーマを作成できません: %w", err)
 	}
@@ -342,13 +353,16 @@ func (s *Store) initSchema(ctx context.Context, seedDemo bool) error {
 			return err
 		}
 	}
-	if err := baselineConfigs(ctx, tx); err != nil {
+	return baselineConfigs(ctx, tx)
+}
+
+// Only repair missing initial rosters and legacy URL redaction. Do not
+// re-seed user-deleted records, or generate new revisions on every start.
+func repairLegacy(ctx context.Context, tx *sql.Tx) error {
+	if err := repairDocumentSources(ctx, tx); err != nil {
 		return err
 	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("初期化を確定できません: %w", err)
-	}
-	return nil
+	return baselineConfigs(ctx, tx)
 }
 
 // migrate は既存 DB に後から増えた列を足す（単体実行用）。
@@ -392,6 +406,10 @@ func (s *Store) migrateTx(ctx context.Context, ex execer) error {
 			return fmt.Errorf("%s.%s を追加できません: %w", m.table, m.column, err)
 		}
 	}
+	return repairDocumentSources(ctx, ex)
+}
+
+func repairDocumentSources(ctx context.Context, ex execer) error {
 	// Repair old source URLs and URL-derived titles together inside the startup transaction.
 	var lastID int64
 	for {

@@ -24,6 +24,16 @@ import (
 )
 
 // newWriteServer は書き込みテスト用のサーバを返す（最小スキーマ）。
+func newEmptyServer(t *testing.T) (*Server, *sql.DB) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "fresh.db")
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return New(store.New(db, path), nil), db
+}
+
 func newWriteServer(t *testing.T) (*Server, *sql.DB) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "write.db")
@@ -57,6 +67,7 @@ func newWriteServer(t *testing.T) (*Server, *sql.DB) {
 			updated_at INTEGER, acknowledged_at INTEGER, resolved_at INTEGER,
 			note TEXT, auto_resolved INTEGER DEFAULT 0
 		);
+		CREATE TABLE register_maps(device_id TEXT, metric_key TEXT);
 		CREATE TABLE sensor_reading_values(reading_id INTEGER, device_id TEXT,sensor_type TEXT, value REAL, measured_at INTEGER,model_config TEXT);
 		CREATE TABLE sensor_configs(id INTEGER PRIMARY KEY, device_id TEXT, effective_at INTEGER, roster_json TEXT);
         CREATE TABLE sensor_parts (

@@ -221,7 +221,10 @@ go/internal/store/alerts_test.go
 go/internal/store/backup.go
 go/internal/store/backup_test.go
 go/internal/store/clock.go
+go/internal/store/copy.go
+go/internal/store/layout.go
 go/internal/store/llm.go
+go/internal/store/migration_test.go
 go/internal/store/models.go
 go/internal/store/numeric.go
 go/internal/store/pins.go

@@ -152,10 +152,11 @@ func (s *Store) AddSensorPart(ctx context.Context, deviceID, sensorType string, 
 	}
 	defer tx.Rollback()
 	ts := nowMS()
-	_, err = tx.ExecContext(ctx, `
+	result, err := tx.ExecContext(ctx, `
 		INSERT INTO sensor_parts
 			(device_id, sensor_type, depth, calibrated_at, note, installed_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)
+		SELECT ?, key, ?, ?, ?, ?, ? FROM sensor_types
+		WHERE key = ?
 		ON CONFLICT(device_id, sensor_type) DO UPDATE SET
 			depth = excluded.depth,
 			calibrated_at = CASE
@@ -166,9 +167,14 @@ func (s *Store) AddSensorPart(ctx context.Context, deviceID, sensorType string, 
 			END,
 			note = excluded.note,
 			updated_at = excluded.updated_at`,
-		deviceID, sensorType, depth, calibratedAt, note, ts, ts)
+		deviceID, depth, calibratedAt, note, ts, ts, sensorType)
 	if err != nil {
 		return nil, err
+	}
+	if n, e := result.RowsAffected(); e != nil {
+		return nil, e
+	} else if n == 0 {
+		return nil, ErrTypeUnavailable
 	}
 	if err = commitConfig(ctx, tx, deviceID); err != nil {
 		return nil, err
@@ -203,21 +209,29 @@ func (s *Store) RemoveSensorPart(ctx context.Context, deviceID, sensorType strin
 	return true, nil
 }
 
-// AddSensorType は種別を追加・更新する。
+var ErrTypeReserved = fmt.Errorf("measurement key in use or previously recorded")
+var ErrTypeUnavailable = fmt.Errorf("measurement definition no longer exists")
+
+// These records can outlive their measurement definition on older receivers.
+// Even a NULL reading, an empty source tag or an old calibration reserves the ID.
+const typeReferences = `
+ SELECT sensor_type AS id FROM sensor_reading_values
+ UNION ALL SELECT j.key FROM sensor_configs c, json_each(c.roster_json) j
+ UNION ALL SELECT j.value FROM calibrations c, json_each(c.types_json) j
+ UNION ALL SELECT metric_key FROM register_maps
+ UNION ALL SELECT sensor_type FROM sensor_parts`
+
 func (s *Store) AddSensorType(ctx context.Context, key, name string, units []string, unit string, calDays int, builtin bool) (Row, error) {
-	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO sensor_types (key, name, units_json, unit, cal_days, builtin, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT(key) DO UPDATE SET
-			name = excluded.name, units_json = excluded.units_json,
-			unit = excluded.unit, cal_days = excluded.cal_days`,
-		key, name, asJSON(units), unit, calDays, boolToInt(builtin), nowMS())
+	// Never upsert. In particular, a stale form must not relabel an old series.
+	rows, err := s.queryRows(ctx, `INSERT INTO sensor_types (key,name,units_json,unit,cal_days,builtin,created_at)
+		SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM (`+typeReferences+`) WHERE id=?)
+		ON CONFLICT(key) DO NOTHING RETURNING *`,
+		key, name, asJSON(units), unit, calDays, boolToInt(builtin), nowMS(), key)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.queryRows(ctx, "SELECT * FROM sensor_types WHERE key = ?", key)
-	if err != nil || len(rows) == 0 {
-		return nil, err
+	if len(rows) == 0 {
+		return nil, ErrTypeReserved
 	}
 	return rows[0], nil
 }
@@ -225,7 +239,8 @@ func (s *Store) AddSensorType(ctx context.Context, key, name string, units []str
 // RemoveSensorType は独自種別のみ削除する（組み込みは消さない）。
 func (s *Store) RemoveSensorType(ctx context.Context, key string) (bool, error) {
 	result, err := s.db.ExecContext(ctx,
-		"DELETE FROM sensor_types WHERE key = ? AND builtin = 0", key)
+		`DELETE FROM sensor_types WHERE key = ? AND builtin = 0
+          AND NOT EXISTS (SELECT 1 FROM (`+typeReferences+`) WHERE id=?)`, key, key)
 	if err != nil {
 		return false, err
 	}
@@ -357,9 +372,19 @@ func (s *Store) InsertReadings(ctx context.Context, records []Row) ([]any, error
 		extra, _ := record["sensor_values"].(map[string]*float64)
 		tags, _ := record["model_tags"].(map[string]string)
 		for key, value := range extra {
-			if _, err := tx.ExecContext(ctx, "INSERT INTO sensor_reading_values (reading_id, device_id, sensor_type, measured_at, value,model_config) VALUES (?,?,?,?,?,?)",
-				id, record["device_id"], key, record["measured_at"], value, tags[key]); err != nil {
+			// Check the key again under the write lock in case a stale request
+			// raced with deletion of a never-used custom definition.
+			res, err := tx.ExecContext(ctx, `INSERT INTO sensor_reading_values
+                (reading_id,device_id,sensor_type,measured_at,value,model_config)
+                SELECT ?,?,key,?,?,? FROM sensor_types WHERE key=?`,
+				id, record["device_id"], record["measured_at"], value, tags[key], key)
+			if err != nil {
 				return nil, err
+			}
+			if n, err := res.RowsAffected(); err != nil {
+				return nil, err
+			} else if n == 0 {
+				return nil, ErrTypeUnavailable
 			}
 		}
 		ids = append(ids, id)

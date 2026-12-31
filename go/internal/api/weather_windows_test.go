@@ -64,12 +64,12 @@ func TestWeatherAccess(t *testing.T) {
 func TestWeatherChatOnce(t *testing.T) {
 	t.Setenv("TANOKAMI_DATA_DIR", t.TempDir())
 	t.Setenv("TANOKAMI_SEED_DEMO", "0")
-	s, db := newWriteServer(t)
+	s, db := newEmptyServer(t)
 	defer db.Close()
 	if err := s.Store.InitSchema(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec("INSERT INTO devices(device_id,display_id,bed,active,interval_minutes) VALUES ('soil-node-01','node-01','private-site',1,5)"); err != nil {
+	if _, err := db.Exec("INSERT INTO devices(device_id,display_id,bed,active,interval_minutes,registered_at) VALUES ('soil-node-01','node-01','private-site',1,5,1)"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec("INSERT INTO readings(device_id,measured_at,received_at,soil_moisture_pct,soil_temperature_c) VALUES('soil-node-01',?,?,26,48.7)", s.now(), s.now()); err != nil {
